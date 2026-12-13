@@ -1326,7 +1326,9 @@ MacのブラウザでDGX端末に表示されたPrivate URLを開き、非機密
 
 Fabric stopの成功後、同じ設定でplanし、fabric_agent.assistantのupdate（terraform_data.agent_assistantのupdateも許容）以外の変更、deferred、unverifiedがあればapplyしない。sandbox・gateway・推論エンジンの削除/作成は許容しない。apply成功後、新runtime ID・dashboard port・token hashの変化・vLLM healthを確認する。成功結果はpre-dashboard-token-rotation/rotation-apply.json。旧結果は履歴。トークン更新は実機成功済み。旧tokenによるWebSocket認証の拒否、ブラウザ再接続、履歴継続は未検証。失敗時はforwardを閉じたままログとstateを保持し、再実行しない。停止後にplanが不一致ならruntimeは停止したままとなり得る。必要データの厳密な整合性・復元は別途確認する。
 
-### 3.27 OpenShell dashboard forwardの一時systemd管理（次の作業・未実施）
+### 3.27 OpenShell dashboard forwardの一時systemd管理（実機成功）
+
+2026-12-13のユーザー実機出力：local-ai-openclaw-forward.service active、openshellが127.0.0.1:18789のみListen、OpenClaw HTTP200、vLLM HTTP200。現boot限りの一時unitで、端末から独立して稼働。新tokenによる認証・推論、旧token拒否、端末終了後の再接続、再起動復旧は未検証。再実行不要。
 
 端末を閉じても接続用プロセスが稼働するよう、既存root専用bundleとstateを使用し、OpenShellの公式forward serviceコマンドをsystemdの一時unitで起動する。現在のsandbox/runtime/modelを停止・変更しない。実機WORKへ置換。18789が空いていることを確認し、loopbackのみで待ち受ける。認証トークンを引数・環境変数・journal・画面に出力しない。unitはこのboot限りで、enableや再起動時の復旧設定はまだ行わない。既存unit名競合の場合は停止し原因確認する。
 
@@ -1362,7 +1364,20 @@ sudo ss -lntp '( sport = :18789 )'
 BASH
 ~~~
 
-期待はunit active、待受127.0.0.1:18789のみ、dashboard HTTP応答、vLLM HTTP200。HTTP応答だけではtoken認証や推論を証明しない。実機未検証。切戻しは `sudo systemctl stop local-ai-openclaw-forward.service`（forwardのみ停止）。起動・HTTP確認に失敗したら既存unitを再作成せずstatusと必要なjournalを秘密を除いて確認する。次にMacのloopback SSH forwardを背景起動し、新tokenを非共有の私用経路で取得して認証・推論・旧token拒否を検証する。現在のtokenPathはrotation-apply.jsonから選択する。再起動時のguard/credential/unit順序とgateway/runtime復旧は別工程、未検証。
+期待はunit active、待受127.0.0.1:18789のみ、dashboard HTTP応答、vLLM HTTP200。HTTP応答だけではtoken認証や推論を証明しない。実機起動・待受・HTTP確認は成功済み。切戻しは `sudo systemctl stop local-ai-openclaw-forward.service`（forwardのみ停止）。起動・HTTP確認に失敗したら既存unitを再作成せずstatusと必要なjournalを秘密を除いて確認する。次にMacのloopback SSH forwardを背景起動し、新tokenを非共有の私用経路で取得して認証・推論・旧token拒否を検証する。現在のtokenPathはrotation-apply.jsonから選択する。再起動時のguard/credential/unit順序とgateway/runtime復旧は別工程、未検証。
+
+### 3.28 Mac側SSHトンネルの背景起動（次の作業・未実施）
+
+既存のMac側18080/18789用forwardがあれば対象だけ終了する（別のSSH接続は停止しない）。Macのターミナルで次を実行し、Open WebUIとOpenClawを1本のSSH接続にまとめる。接続先は通常のSSH接続先を使用し、実機固有の情報を記録しない。
+
+~~~bash
+ssh -fN -o ExitOnForwardFailure=yes \
+  -L 127.0.0.1:18080:127.0.0.1:8080 \
+  -L 127.0.0.1:18789:127.0.0.1:18789 \
+  USER@SPARK_HOST
+~~~
+
+Macのブラウザから http://127.0.0.1:18080/ と http://127.0.0.1:18789/ へ接続。新tokenが必要な場合、現在のpre-dashboard-token-rotation/rotation-apply.jsonのinterfaceにあるtokenPathを使用し、3.24節の認証済みsandbox execでtokenのみを私用端末に取得する。forwardを重複起動しない。tokenの値を共有・コミットしない。旧tokenが拒否されることと新tokenでの非機密推論を別々に確認する。背景SSHはMacの再起動やネットワーク切断後の自動復旧を設定するものではない。ポート競合や接続エラー時には既存プロセスを無差別に終了しない。実機背景SSH接続・token再認証は未確認。
 
 ## 4. 模擬試験結果（2026-12-13）
 

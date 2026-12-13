@@ -53,6 +53,7 @@
 | P2 MacブラウザUI応答成功 | OpenShell loopback forward成功、Macブラウザで日本語応答確認。基本ローカルAIエージェント環境成立。次は[トークン更新準備](agent-proxy.md)、新sandboxの隔離回帰と永続化。認証情報・画面・生ログなし |
 | P2 dashboard forward停止確認 | 18789待受なし、vLLM HTTP200。[runtime更新スクリプト案](configs/agent-pilot-rotate-dashboard.py)を準備。退避・承認・update限定planでtoken更新を試みる。実機停止/更新/旧token拒否は未実施 |
 | P2 dashboard token更新成功 | backup PASS、承認後stop、fabric_agent.assistant updateのみ、apply exit 0、token変更確認、vLLM HTTP200。sandbox置換なし。次は[一時systemd forward](agent-proxy.md)。旧token拒否・再接続・再起動復旧未検証 |
+| P2 dashboard forward背景起動成功 | 一時systemd unit active、127.0.0.1:18789のみ、OpenClaw/vLLM HTTP200。次は[Mac SSH背景起動](agent-proxy.md)と新token再接続。再起動復旧未検証 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

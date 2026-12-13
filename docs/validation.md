@@ -163,6 +163,10 @@ OpenShell forward 127.0.0.1:18789からsandbox内のloopback port 18789へのgRP
 
 SHA-256照合成功、before-plan exit 0、sandbox archive exit 0・backup PASS、明示承認後stop exit 0、restart-plan exit 0、fabric_agent.assistant updateのみ、runtime-only plan PASS、apply exit 0、token変更確認、vLLM HTTP200、Rotation PASS。sandbox置換なし。新runtime/interfaceはpre-dashboard-token-rotation/rotation-apply.json。旧token拒否・再接続・履歴復元・再起動後復旧は未確認。
 
+### P2 dashboard forwardの一時systemd管理（2026-12-13、ユーザー実機出力）
+
+local-ai-openclaw-forward.service active、openshell Listen 127.0.0.1:18789のみ、OpenClaw HTTP200、vLLM HTTP200。現boot限り。Macの背景SSH・新token認証・旧token拒否・再接続後の推論・ホスト再起動後復旧は未検証。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。
