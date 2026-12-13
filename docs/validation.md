@@ -61,6 +61,18 @@ QwenのDocker statsは4.744 GiB/121.7 GiB、CPU 3.09%、PIDS 240、Block I/O 80.
 
 今回の確認は既存サービスの停止・再構成を伴わない。Web検索・推論・Tool Callingの新規回帰試験、再起動試験、復元試験は未実施。
 
+### P2 OpenClawイメージ取得後（2026-12-13、ユーザー提供）
+
+| 項目 | 結果 |
+|---|---|
+| OpenClaw image | Linux ARM64、固定digest一致、700445724 bytes |
+| メモリ | total 121 GiB、used 107 GiB、free 1.1 GiB、buff/cache 14 GiB、available 14 GiB |
+| Swap | 5.0 GiB / 15 GiB（si/soは今回未測定） |
+| ルートFS | 使用201 GiB、空き3.3 TiB、表示使用率6% |
+| 既存vLLM | /health HTTP 200 |
+
+イメージ取得のみ。OpenClaw・OpenShell gatewayの稼働負荷や推論・ツールの回帰試験は未確認。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

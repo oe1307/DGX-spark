@@ -1,6 +1,6 @@
 # NemoClaw（P2）導入準備
 
-2026-12-13（JST）。**NemoClaw/OpenShell CLI導入・配布元検証済み。OpenShell gateway・OpenClaw sandboxは未構築。** ユーザーの実機出力と、NemoClaw v0.1.0の固定版公式文書に基づく。MacでのOpenCodeは当面保留し、Spark側の汎用エージェントを優先する。
+2026-12-13（JST）。**NemoClaw/OpenShell CLI導入・配布元検証、OpenClaw ARM64イメージ取得済み。OpenShell gateway・OpenClaw sandboxは未構築。** ユーザーの実機出力と、NemoClaw v0.1.0の固定版公式文書に基づく。MacでのOpenCodeは当面保留し、Spark側の汎用エージェントを優先する。
 
 ## 1. 導入前確認
 
@@ -74,7 +74,7 @@ BASH
 
 実機結果（2026-12-13、ユーザー提供）：150 MiBのLinux ARM64アーカイブ取得、SHA256SUMS照合・固定SHA-256照合ともOK。SHA256SUMSとアーカイブ双方についてGitHub attestation検証成功（SLSA provenance v1、source NVIDIA/NemoClaw、build workflow release.yml@refs/tags/v0.1.0、signer workflow release-attest.yml@refs/tags/v0.1.0）。SHA256SUMSのSHA-256は cd6280f26f36eaf699b8ab05ed6497f347059eec16dde1f94aeabd6e5d086d0e。バージョン出力は nemoclaw 0.1.0 / openshell 0.1.10。配置先は上記の専用ディレクトリ。Docker権限や既存サービス設定は変更していない。CLIにPATHが通ったことやテレメトリ設定の永続化は意味しない。
 
-## 3. 次の作業：OpenClawイメージ取得とネットワーク確認（未実施）
+## 3. OpenClawイメージ取得とネットワーク確認（実施済み）
 
 [同じv0.1.0リリース](https://github.com/NVIDIA/NemoClaw/releases/tag/v0.1.0)が指定するOpenClawイメージをdigestで取得する。通常ユーザーが標準Docker socketにアクセスできないため、人がsudoを用いて取得・確認する。Dockerグループへの加入やsocket権限変更は行わない。イメージ取得はコンテナ起動ではない。既存コンテナの停止・再作成・削除、モデルのダウンロードは不要。
 
@@ -109,6 +109,8 @@ BASH
 
 イメージのOS/Archがlinux/arm64であり、既存vLLMがHTTP 200であることを確認する。ネットワーク・Listen情報には実機固有アドレスが含まれ得るため、必要なサブネット・ポートだけを共有し公開リポジトリへ生の出力を記録しない。
 
+実機結果（2026-12-13）：指定digestの取得成功、OS=linux、Arch=arm64、Size=700445724 bytes。既存Docker bridgeは172.17.0.0/16、SearXNG bridgeは172.18.0.0/16。提示されたmain routing table・Listenの範囲で後述の候補CIDR/ポートと競合なし。MemAvailable 14 GiB、Swap 5.0 GiB、SSD空き3.3 TiB（使用201 GiB）、既存vLLM /health HTTP 200。実機固有のLANアドレスや全Listen出力は記録しない。OpenClawのコンテナは未起動。
+
 ## 4. 接続・権限設計（候補・未実施）
 
 NemoClawの管理CLIにはDocker管理アクセスが必要。人の明示的な管理操作に限定する案を優先し、ユーザー書き込み可能なbundleをそのままroot権限で実行せず、管理者所有の検証済みbundle・専用stateなど実行環境を設計する。常時Docker権限を付与しない。OpenShell gatewayの管理コンポーネントとsandbox内のエージェント権限は区別する。
@@ -119,7 +121,106 @@ managed gateway＋外部管理の推論provider（openai / openai-completions、
 
 参照：[初回デプロイ](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/get-started/first-deployment.md)、[構成スキーマ](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/schemas/nemoclaw-v1alpha1.schema.json)、[sandbox network](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/security/sandbox-network.md)。
 
-## 5. 後続作業（未実施）
+## 5. 次の作業：planのみ実行（未実施）
+
+| 項目 | 初回候補 |
+|---|---|
+| Managed Docker networkCIDR | 172.30.96.0/24（提示されたmain route・Dockerネットワークと競合なし。planで再確認） |
+| Managed gateway port | 17681、loopback |
+| 外部推論 endpoint | http://172.30.96.1:14001/v1（将来の認証付きプロキシの候補、未稼働） |
+| Model | local-fast、openai-completions |
+| Sandbox | OpenClaw 1個、cpu "2"、memory "4Gi"、GPUなし |
+| Network | isolated、追加grant・MCP・service exposureなし |
+| Agent output | maxTokens 4096（初回の暫定値、adapterの対応はplanで確認） |
+
+bridge IPは候補であり作成前には存在しない。isolatedの標準はLandlock best_effortのため、実際の隔離を確認するまで機密・外部連携・実タスクを扱わない。HTTPはplanのみの仮設定で、実キーを渡さない。本運用のプロキシ接続・認証・通信保護は未設計。4 GiBはsandboxのみの上限であり、gateway等の消費は別。既存4サービスを維持する。
+
+管理者による一回のplanのため、先に検証した公式アーカイブをroot専用の新規領域にコピーし、固定digestを再照合した後に展開する。通常ユーザー所有の実行ファイル・設定をrootで直接実行しない。dockerグループの加入・socket chmod・sudoers変更はしない。環境変数の引継ぎを避け、管理用のstateとbundleを同一の専用領域に保管する。ネットワーク作成・コンテナ起動・applyは行わない。planはローカルstateを作り得る。
+
+~~~bash
+/bin/bash <<'BASH'
+set -eu
+ARCHIVE=$(find "$HOME/.local/opt/nemoclaw" -maxdepth 2 -type f \
+  -name 'nemoclaw-v0.1.0-linux_arm64.tar.gz' -print -quit)
+test -n "$ARCHIVE"
+
+sudo /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
+  NEMOCLAW_DISABLE_TELEMETRY=1 /bin/bash -s -- "$ARCHIVE" <<'ROOT'
+set -eu
+umask 077
+
+WORK=$(mktemp -d /var/lib/local-ai-nemoclaw-pilot.XXXXXXXX)
+printf 'Pilot directory: %s\n' "$WORK"
+cd "$WORK"
+install -m 0600 -- "$1" bundle.tar.gz
+printf '%s  %s\n' \
+  e402418bd8e477bbba66480dc35fd8d55d4427aae2bded62667172101c270bf0 \
+  bundle.tar.gz | sha256sum -c -
+tar --no-same-owner --no-same-permissions -xzf bundle.tar.gz
+NC="$WORK/dist/linux_arm64/bin/nemoclaw"
+"$NC" --version
+
+DEPLOY_UID=$(cat /proc/sys/kernel/random/uuid)
+
+cat > deployment.yaml <<YAML
+apiVersion: nemoclaw.nvidia.com/v1alpha1
+kind: NemoClawConfig
+metadata:
+  name: local-ai-pilot
+  uid: $DEPLOY_UID
+spec:
+  gateway:
+    management: managed
+    target:
+      docker:
+        engine: unix:///var/run/docker.sock
+        networkCIDR: 172.30.96.0/24
+        port: 17681
+  inferenceProviders:
+    local:
+      provider: openai
+      api: openai-completions
+      endpoint: http://172.30.96.1:14001/v1
+      credential:
+        env: LOCAL_AI_AGENT_KEY
+  sandboxes:
+    assistant:
+      image:
+        ref: ghcr.io/nvidia/nemoclaw/v1/openclaw@sha256:7f075e75b59e49120cc3fbb4cefbb8c6b4d70bf2d71f8693bbce4006119b4b6a
+      cpu: "2"
+      memory: "4Gi"
+      network:
+        tier: isolated
+      harness:
+        kind: nvidia.fabric.openclaw
+      agent:
+        name: primary
+        inference:
+          routes:
+            - name: primary
+              providerRef: local
+              overrides:
+                model: local-fast
+                maxTokens: 4096
+YAML
+
+"$NC" plan --non-interactive -o json --progress off \
+  --state-dir "$WORK/state" "$WORK/deployment.yaml" > plan.json
+
+/usr/bin/python3 - <<'PY'
+import json
+with open("plan.json") as f:
+    p = json.load(f)
+keys = ("outcome", "complete", "changes", "deferred", "unverified", "warnings")
+print(json.dumps({k: p[k] for k in keys if k in p}, ensure_ascii=False, indent=2))
+PY
+ROOT
+BASH
+~~~
+
+planはgateway未作成・推論キー未設定などでcomplete:falseやdeferredとなり得る。endpointはまだ存在しないためカタログ取得も未確認。成功終了でも推論や隔離の動作確認を意味しない。エラー時は修正前に出力を確認し、専用ディレクトリとstateを保持する。plan結果に既存サービスの変更・削除がないことを確認する。未解決のdeferredやadvisoryを検討し、プロキシ設計、接続保護、rollback、ユーザーの確認が揃うまでapplyしない。planの全ログは秘密・実機情報の有無を確認してから共有する。
+
+## 6. 後続作業（未実施）
 
 - 管理者が標準Dockerのsocketに限定した操作経路を検討する。dockerグループへの加入はroot相当の権限付与であり、無断で実施しない。socketのchmod 666、エージェントへのsocket mount、無制限sudoは禁止。OpenShellの信頼された管理コンポーネントとエージェント自身を区別する。
 - 既存LiteLLM local-fastを外部管理のOpenAI Chat Completions endpointとして再利用する案を優先する。新規のmanaged vLLM/Ollama等は作らない。
