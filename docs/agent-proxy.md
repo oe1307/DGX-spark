@@ -474,14 +474,16 @@ PY
 
 参照：[固定版の中断時復旧](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md#recovering-an-interrupted-operation)、[CLIのJSON結果](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/reference/cli.md)。公式の復旧経路は元のYAMLとstate全体を保持することが前提。先行applyの結果が判明するまでは復旧applyやdestroyを行わない。
 
-### 3.9 成功済みapplyからの続行：専用bridge限定許可（未実施）
+### 3.9 成功済みapplyからの続行：専用bridge限定許可（host networking検出で停止）
+
+2026-12-13の実機結果：接続専用スクリプトのSHA-256 OK、vLLM health 200、その後 `New container has host networking.` で停止。コード上、成功済みapply・既存コンテナ稼働・guard・Listen・所有bridge・実アドレスの検査後、新規コンテナのhost networking検査で中断した。今回の呼出しではaccept rule追加・再apply・invokeは行われていない。host networkingのコンテナの役割は未確認。3.11節の診断を先に行う。以下の旧接続手順は再実行しない。
 
 初回applyやplanを再実行しない[接続専用スクリプト](configs/agent-pilot-connect.sh)を追加。root専用の既存WORKと結果・pre-initial-apply/running-containers.txtを再利用する。初回apply前のネットワークID一覧は保存されていないため、現在の所有ラベル・CIDRの一意性・実bridgeを検証する。前回のスクリプトが許可追加に至らなかった原因は不明。所有コンテナの正常終了1件だけで障害とは断定しない。
 
 Bash/Python構文検査と合成データ9ケース（bridge所有、重複/異常ネットワーク、既存コンテナ混在、公開ポート等）はPASS。実機未実施。固定commitのソースを確認してSHA-256照合後に通常ユーザーから既存WORKを引数に実行する。新規plan/apply、キーの読取り、モデル生成はしない。既存コンテナのID・稼働、所有ネットワーク、実bridgeアドレス、既存サービスhealth、正確なListen、既存全拒否guard、追加コンテナのhost network/非loopback公開ポート有無を確認し、すべて正常ならnft -c後に限定acceptを1件だけ追加する。末尾のdropは維持する。他の管理操作・ネットワーク変更と同時実行しない。
 
 ~~~bash
-REF=REPLACE_WITH_REVIEWED_COMMIT
+REF=f87a07c61b466d02cf08c877cc8e3bb16ceb24add7f87bcf151726508a76d887
 SCRIPT=$(mktemp)
 /usr/bin/curl -fsSL "https://raw.githubusercontent.com/oe1307/localLLM/$REF/docs/configs/agent-pilot-connect.sh" -o "$SCRIPT"
 printf '%s  %s\n' \
@@ -541,6 +543,86 @@ PY
 ~~~
 
 WORKを実機の既存パスへ置換。この手順は公式のJSON結果仕様に従うが実機未検証。初回挨拶だけではTool Calling、実際の隔離、他ネットワークからの拒否、機密通信保護、長時間負荷、永続化は保証しない。引き続き非機密pilotに限定する。
+
+### 3.11 OpenShell Dockerの役割別ネットワーク確認（次の作業）
+
+NemoClaw v0.1.0の[Docker compute実装](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/crates/nemoclaw-sdk/src/docker_compute.rs)ではmanaged gatewayを専用bridgeに接続し、loopbackにportを公開する。固定版OpenShellの[Docker driver README](https://github.com/ai-openshell/openshell/blob/152c59d3178039e3fbb4a5595f9fff7216a6be92/crates/openshell-driver-docker/README.md)と[実装](https://github.com/ai-openshell/openshell/blob/152c59d3178039e3fbb4a5595f9fff7216a6be92/crates/openshell-driver-docker/src/lib.rs)では、信頼されたSupervisorが既定でhost networkingを用い、ワークロード本体はnetwork=noneで動く。Supervisorが許可された上流通信を代理し、ワークロードに直接の外部ネットワークを与えない設計。rolesはopenshell.ai/isolation-roleのsandbox/supervisor等、管理ラベルはopenshell.ai/managed-by=openshell、対の識別はopenshell.ai/sandbox-id。旧スクリプトが全新規コンテナにhost network禁止を課したのはこの役割分離を考慮していなかった。実機のコンテナの役割・image・実net namespace・権限はまだ未確認のため、検査を単純に緩和しない。実機でエージェント本体がhost networking、privileged、Docker socketを持つ場合は先に隔離を修正する。
+
+以下は読み取り診断のみ。WORKを既存のpilotディレクトリに置換。フルinspect、環境変数、マウント元パス、sandbox識別子の実値、キーは出さない。公開リポジトリへ生出力を転記しない。
+
+~~~bash
+sudo /usr/bin/python3 - /var/lib/local-ai-nemoclaw-pilot.REPLACE_ME <<'PY'
+import json
+import os
+import pathlib
+import subprocess
+import sys
+
+work = pathlib.Path(sys.argv[1])
+docker = ["/usr/bin/docker", "--host", "unix:///var/run/docker.sock"]
+
+def read(args):
+    return subprocess.check_output(args, text=True)
+
+before = set((work / "pre-initial-apply/running-containers.txt").read_text().split())
+active = set(read(docker + ["ps", "-q", "--no-trunc"]).split())
+print("Existing containers preserved:", before <= active, flush=True)
+
+ids = sorted(active - before)
+host_ns = os.readlink("/proc/1/ns/net")
+pairs = {}
+print("=== New running containers ===", flush=True)
+for c in json.loads(read(docker + ["inspect"] + ids)) if ids else []:
+    cfg = c.get("Config") or {}
+    hc = c.get("HostConfig") or {}
+    labels = cfg.get("Labels") or {}
+    state = c.get("State") or {}
+    mounts = c.get("Mounts") or []
+    role = labels.get("openshell.ai/isolation-role", "unlabelled")
+    sid = labels.get("openshell.ai/sandbox-id")
+    if sid:
+        pairs.setdefault(sid, []).append(role)
+    print(json.dumps({
+        "image": cfg.get("Image"),
+        "role": role,
+        "openshell_managed": labels.get("openshell.ai/managed-by") == "openshell",
+        "deployment_label_present": bool(labels.get("nemoclaw.nvidia.com/uid")),
+        "network_mode": hc.get("NetworkMode"),
+        "host_netns": os.readlink(f"/proc/{state['Pid']}/ns/net") == host_ns,
+        "user": cfg.get("User"),
+        "privileged": hc.get("Privileged"),
+        "cap_add": hc.get("CapAdd"),
+        "cap_drop": hc.get("CapDrop"),
+        "security_opt": hc.get("SecurityOpt"),
+        "host_pid": hc.get("PidMode") == "host",
+        "host_ipc": hc.get("IpcMode") == "host",
+        "docker_socket_mount": any(
+            "docker.sock" in (m.get("Source", "") + m.get("Destination", ""))
+            or "podman.sock" in (m.get("Source", "") + m.get("Destination", ""))
+            for m in mounts
+        ),
+        "bind_mount_count": sum(m.get("Type") == "bind" for m in mounts),
+        "published_host_ips": sorted({
+            b.get("HostIp", "")
+            for bs in (c.get("NetworkSettings", {}).get("Ports") or {}).values()
+            for b in (bs or [])
+        }),
+    }, ensure_ascii=False), flush=True)
+
+print("Sandbox/supervisor pairs:", [sorted(x) for x in pairs.values()])
+print("=== Route from host to pilot endpoint ===", flush=True)
+for route in json.loads(read(["/usr/sbin/ip", "-j", "-4", "route", "get", "172.30.96.1"])):
+    print({k: route.get(k) for k in ("type", "dev", "prefsrc", "src")})
+
+print("=== Guard ===", flush=True)
+subprocess.run(["/usr/sbin/nft", "list", "table", "inet", "local_ai_pilot_guard"], check=True)
+print("=== Existing vLLM ===", flush=True)
+subprocess.run(["/usr/bin/curl", "-fsS", "--max-time", "10", "-o", "/dev/null",
+                "-w", "HTTP %{http_code}\n", "http://127.0.0.1:8000/health"], check=True)
+PY
+~~~
+
+次の候補（未承認・未適用）：実機が公式どおりSupervisor=host、workload=noneであれば、Supervisorから既存の172.30.96.1:14001への通信はホスト内のlocal route（lo）を通る可能性が高い。実際のroute getとnamespaceを確認する。元のbridge限定acceptはこの通信を許可しない可能性がある。既存のendpoint・state・プロキシを保持し、専用guardにiifname loと確認済みのローカル送信元/宛先IP・TCP 14001に限るacceptを追加し、bridge/LAN/その他インターフェースのdropを維持する案を比較する。この案はローカルプロセスに経路を許可するもので、Supervisorだけを識別するルールではない。独立Bearerキーが引き続き必要。既存127.0.0.1:14001もホスト内から到達可能であり、直接推論APIへの迂回防止はワークロードのnetwork=noneとOpenShellのポリシーの実証が必要。通信保護や正式利用は未確立。専用bridgeのみを許可する既承認方針と経路が異なるため、診断結果とユーザー確認を得てから変更する。alternatively supervisor bridge modeはGatewayのloopback待受との到達性・再構築影響を検討する必要がある。今はnft変更・再apply・invokeを行わない。
 
 ## 4. 模擬試験結果（2026-12-13）
 

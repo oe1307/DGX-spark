@@ -15,7 +15,7 @@
 | [agent_proxy.py](agent_proxy.py) | 一時検証ディレクトリ（[試験手順](../agent-proxy.md)） | localhost専用試作・実機ASGI基本試験PASS、常駐化未適用。既存Gatewayの設定を変更しない |
 | [agent-pilot-prepare.sh](agent-pilot-prepare.sh) | 管理者が通常ユーザーから既存pilot WORKを引数に実行 | 承認済み専用guard・一時unit・再plan。実機第1段階成功。[手順・切戻し](../agent-proxy.md) |
 | [agent-pilot-apply.sh](agent-pilot-apply.sh) | 通常ユーザーから既存pilot WORKを引数に実行 | 第2段階：全拒否applyと所有bridge限定許可。構文・合成9ケース確認、実機apply成功、許可未追加。[手順・切戻し](../agent-proxy.md) |
-| [agent-pilot-connect.sh](agent-pilot-connect.sh) | 通常ユーザーから既存pilot WORKを引数に実行 | 成功済みapplyの続行専用、限定許可のみ、構文・合成9ケースPASS、実機未適用。[手順](../agent-proxy.md) |
+| [agent-pilot-connect.sh](agent-pilot-connect.sh) | 通常ユーザーから既存pilot WORKを引数に実行 | 成功済みapplyの続行専用、限定許可のみ、構文・合成9ケースPASS、実機host networking検出で停止、3.11節診断優先（再実行しない）。[手順](../agent-proxy.md) |
 
 ## 1. 適用時の注意
 

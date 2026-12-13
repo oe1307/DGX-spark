@@ -107,6 +107,10 @@ UFW status inactive。iptables/ip6tablesのINPUTはACCEPT・0ルール。専用n
 
 保存された結果はoutcome=succeeded、changes=9、assistant runtimeあり、errorなし、stderr 0 bytes。所有コンテナは稼働1・正常終了1、所有local bridge 1、関連プロセスなし。専用guardは全拒否のみ、proxy/relay socket/LiteLLM active、vLLM health HTTP 200。MemAvailable 13 GiB、used 108 GiB、free 1.6 GiB、buff/cache 12 GiB、Swap 5.0 GiB。先行時点のavailable 14 GiBとの差は約1 GiBだが単一時点の比較であり負荷測定ではない。再apply不要。接続専用スクリプトのBash/Python構文と合成9ケースPASS、実機限定許可・初回推論・隔離未検証。
 
+### P2 接続専用スクリプトの安全停止（2026-12-13）
+
+ユーザー実機出力はSHA-256 OK、vLLM health HTTP 200、New container has host networking.。スクリプトは許可rule挿入前に停止した。固定版上流でSupervisor既定host・workload noneを確認したが、実機の役割/namespace/権限の確認は未実施。[診断と設計候補](agent-proxy.md)を追加。初回invoke・通信許可・隔離検証未実施。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。
