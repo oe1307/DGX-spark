@@ -95,6 +95,10 @@ QwenのDocker statsは4.744 GiB/121.7 GiB、CPU 3.09%、PIDS 240、Block I/O 80.
 
 短縮版の試験で推論2回。実機既存venvで動作したが、常駐サービス、実HTTPの逐次転送、合成Tool Calling往復、OpenShell/OpenClaw、bridge接続、隔離は未確認。新規待受・ネットワーク変更なし。[次の手順](agent-proxy.md)参照。
 
+### P2 中継・ファイアウォール・LSMの導入前確認（2026-12-13）
+
+ユーザー提供出力：systemd 255.4-1ubuntu8.19、systemd-socket-proxyd実行可能、UFW unit active、firewalld/nftables unit inactive、iptables 1.8.10 nf_tables、nftables 1.0.9。nft base chain一覧にはINPUT hookなし。UFWの実効状態は未確定。候補TCP 14001/17681未使用、LSMにLandlock/AppArmorあり。OpenShellでの強制適用は未確認。読み取りのみ。次は[UFW実効状態・専用ルールdry-runと合成Tool Calling](agent-proxy.md)。今回Tool Calling結果は未共有。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

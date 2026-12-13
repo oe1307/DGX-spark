@@ -227,7 +227,9 @@ systemd-socket-proxydはTCP中継であり、認証・TLS終端・接続元情�
 
 参考：[systemd.socket / FreeBind](https://www.freedesktop.org/software/systemd/man/latest/systemd.socket.html)、[systemd-socket-proxyd](https://www.freedesktop.org/software/systemd/man/latest/systemd-socket-proxyd.html)。
 
-### 3.2 実機での読み取り確認（未実施）
+### 3.2 実機での読み取り確認（実施済み）
+
+2026-12-13、ユーザー提供出力：systemd 255（255.4-1ubuntu8.19）、/usr/lib/systemd/systemd-socket-proxyd実行可能、UFW unit active、firewalld/nftables unit inactive、iptables 1.8.10 (nf_tables)、nftables 1.0.9。nft JSONのbase chainにはDocker等のIPv4/IPv6 NAT・FORWARD・rawが存在する一方でINPUT hookは見当たらない。UFW unitのactiveだけでは実際のフィルタ有効性を確定できない。TCP 14001/17681にListenなし。LSMにlandlock/apparmorほかが存在（sandbox内の強制適用やABIは未確認）。firewall・socket・ネットワーク・サービスには変更を加えていない。
 
 ~~~bash
 /bin/bash <<'BASH'
@@ -268,6 +270,59 @@ BASH
 ~~~
 
 読み取りのみ。nftの個別ruleや実機のLANアドレス、秘密は共有しない。nftがなければ不足を記録し、勝手にインストール・有効化しない。iptables legacy・既存管理ツール等の状態に応じて接続制限方式を再検討する。
+
+### 3.3 UFW実効状態と専用遮断ルールのdry-run（次の作業・未実施）
+
+UFW unit activeとINPUT hook未検出を区別するため、UFWの実効状態とINPUTの既定policy・ルール件数を採取する。iptables legacyのfilter tableが既に存在する場合のみ追加で確認する。新規nftables tableによる限定遮断の候補は、既存チェーンと独立したINPUT base chain（policy accept）を作り、専用宛先172.30.96.1のTCP 14001だけをまず全拒否する構成。新規テーブルのみを構文・カーネル検査し、実際には適用しない。別のbase chainのacceptは他チェーンでのdropを上書きしない。
+
+~~~bash
+/bin/bash <<'BASH'
+set -eu
+echo '=== UFW effective status ==='
+sudo /usr/bin/env LC_ALL=C /usr/sbin/ufw status verbose |
+  /usr/bin/awk '/^(Status:|Default:)/ {print}'
+
+echo '=== INPUT policies and rule counts ==='
+for exe in /usr/sbin/iptables /usr/sbin/ip6tables; do
+  echo "$exe"
+  sudo "$exe" -S INPUT |
+    /usr/bin/awk '/^-P INPUT / {print} /^-A INPUT / {n++} END {print "INPUT rules:", n+0}'
+done
+for family in ip ip6; do
+  if [ "$family" = ip ]; then
+    tables=/proc/net/ip_tables_names
+    legacy=/usr/sbin/iptables-legacy
+  else
+    tables=/proc/net/ip6_tables_names
+    legacy=/usr/sbin/ip6tables-legacy
+  fi
+  if [ -x "$legacy" ] && [ -r "$tables" ] && grep -qx filter "$tables"; then
+    echo "$legacy"
+    sudo "$legacy" -S INPUT |
+      /usr/bin/awk '/^-P INPUT / {print} /^-A INPUT / {n++} END {print "INPUT rules:", n+0}'
+  fi
+done
+
+echo '=== Candidate guard: check only ==='
+sudo /usr/sbin/nft -c -f - <<'NFT'
+create table inet local_ai_pilot_guard
+add chain inet local_ai_pilot_guard input { type filter hook input priority -10; policy accept; }
+add rule inet local_ai_pilot_guard input ip daddr 172.30.96.1 tcp dport 14001 counter drop
+NFT
+echo 'nft dry-run: PASS (not applied)'
+BASH
+~~~
+
+失敗時は出力を保持し、既存ルールの変更・削除で解決しない。dry-run PASSは実際の通信制御や既存UFWとの共存の証明ではない。table名の衝突がある場合もそのまま停止する。
+
+### 3.4 実機変更案と承認条件（未承認・未実施）
+
+- 既存UFW/Dockerのpolicy・設定・ruleを維持し、専用nft tableの初期ルールは宛先IPv4 172.30.96.1/TCP 14001のみ全拒否。新規socketを開く前に遮断を成立させる。UFW等の別チェーンが必要経路も遮断する場合は、その専用経路の許可だけを別途設計・確認する。SSH、既存Dockerネットワーク、既存ポートには触れない。
+- 初回は非機密データのみ、専用キー・非root認証プロキシを用いる。専用bridgeの実interface・送信元CIDR・所有関係を検証後、その経路だけを許可し、可能ならsocketもBindToDeviceで限定する。FreeBindとBindToDeviceの依存関係、bridge作成とprovider readinessの順序は未解決。初期全拒否がapplyを妨げる場合はbootstrap手順を先に設計し、拒否を緩和した見切り発車はしない。
+- 既存設定のバックアップ・実行中タスクの確認・新規リソースの識別・負試験・復旧手順を準備する。切戻しは新規socket/serviceとプロキシを停止した後、所有確認した専用nft tableだけを削除する（候補：nft delete table inet local_ai_pilot_guard）。必要ならNemoClawのdestroy planで新規リソースのみをレビューする。既存rulesetのflush/リロード、UFW有効化・無効化、Docker daemon再設定は行わない。
+- 上記の実機変更はユーザーの明示確認が得られた後のみ。合成Tool Calling往復、実HTTP SSE、OpenClawとの互換性、通信保護、隔離は未確認。
+
+参照：[Ubuntu firewall](https://ubuntu.com/server/docs/security-firewall/)、[nftables base chains](https://wiki.nftables.org/wiki-nftables/index.php/Configuring_chains)、[systemd 255 socket options](https://www.freedesktop.org/software/systemd/man/255/systemd.socket.html)。
 
 本試作はbridge接続・サービス永続化・TLSを実装しない。実機の試験、ネットワーク変更の影響と復旧案を確認し、ユーザーに確認後に進む。既存デプロイUID、YAML、stateを保持し、新しいplanで差分を確認する。まだapplyしない。
 
