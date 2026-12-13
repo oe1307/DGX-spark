@@ -52,6 +52,7 @@
 | P2 dashboard有効化成功 | 退避checksumと直前plan確認、RECREATE-PILOT承認後apply succeeded、dashboard 18789、vLLM HTTP200、MemAvailable 12 GiB、Swap 5.0 GiB。現在の設定・結果はdeployment-dashboard.yaml/dashboard-apply.json。[loopback/SSH接続](agent-proxy.md)が次工程。UI実推論・新sandbox回帰・復元未確認 |
 | P2 MacブラウザUI応答成功 | OpenShell loopback forward成功、Macブラウザで日本語応答確認。基本ローカルAIエージェント環境成立。次は[トークン更新準備](agent-proxy.md)、新sandboxの隔離回帰と永続化。認証情報・画面・生ログなし |
 | P2 dashboard forward停止確認 | 18789待受なし、vLLM HTTP200。[runtime更新スクリプト案](configs/agent-pilot-rotate-dashboard.py)を準備。退避・承認・update限定planでtoken更新を試みる。実機停止/更新/旧token拒否は未実施 |
+| P2 dashboard token更新成功 | backup PASS、承認後stop、fabric_agent.assistant updateのみ、apply exit 0、token変更確認、vLLM HTTP200。sandbox置換なし。次は[一時systemd forward](agent-proxy.md)。旧token拒否・再接続・再起動復旧未検証 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

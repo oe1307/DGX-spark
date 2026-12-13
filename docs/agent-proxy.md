@@ -1318,11 +1318,51 @@ MacのブラウザでDGX端末に表示されたPrivate URLを開き、非機密
 
 固定版[interface仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/agents-inference/interfaces.md#forwarding-reading-the-token-and-signing-in)はruntime起動ごとにtokenが生成されることを記載。[更新仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md#agent-runtimes-during-apply)では停止したruntimeを同じsandbox内で更新する。[Fabric bridge設計](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/internal-docs/design/fabric-management.md#bridge-commands)の `fabric-agent-ctl stop --agent NAME --runtime-id ID` を用いる案を確認したが、操作者による停止からの実機復旧は未検証。停止の明示承認・現在の新sandboxの必要データ保全・他タスクなしを確認してから実施する。停止後の同一dashboard YAML/stateでplanし、既存sandbox/gateway/model/provider等の置換や削除が含まれる場合はapplyせず中止する。既存のstateを上書きしない。新tokenと旧tokenの相違、旧tokenの拒否、新runtime/UI推論を確認し、保存済みruntime/interface情報を新しいapply結果へ切り替える。現時点でruntime停止・再起動・token更新は未実施。再起動によるUI会話の継続は保証しない。
 
-### 3.26 dashboardトークン更新（次の作業・未実施）
+### 3.26 dashboardトークン更新（実機成功）
+
+2026-12-13のユーザー実機出力：固定スクリプトSHA-256 OK、before-plan exit 0、sandboxデータ退避PASS、ROTATE-TOKEN承認、stop exit 0、restart-plan exit 0、fabric_agent.assistant updateのみ、runtime-only plan PASS、rotation-apply exit 0、Dashboard token changed=True、vLLM HTTP200、Rotation PASS。sandbox置換なし。現在の適用設定はdeployment-dashboard.yaml、現在のruntime/interface情報は **pre-dashboard-token-rotation/rotation-apply.json**。元dashboard-apply.jsonは履歴として保持。forwardは閉じたまま。旧tokenの拒否・再接続・会話履歴継続は未確認。
 
 [操作スクリプト](configs/agent-pilot-rotate-dashboard.py)を使用する。固定版のFabric bridge設計とprovider実装に基づく案。元のdashboard-apply.json、deployment-dashboard.yaml、既存stateを保持し、同一設定のplanに変更がないこと・forward停止・vLLM healthを確認。現在のsandboxのworkspace/artifactsと設定・stateをroot専用のpre-dashboard-token-rotationへ退避し、archive読み取りとSHA-256保存を行う。旧tokenはhashのみ保存し生値を出力しない。実行中タスクがなく、OpenClawの一時停止と稼働中バックアップの復元未保証を受け入れる場合のみROTATE-TOKENと入力する。
 
-Fabric stopの成功後、同じ設定でplanし、fabric_agent.assistantのupdate（terraform_data.agent_assistantのupdateも許容）以外の変更、deferred、unverifiedがあればapplyしない。sandbox・gateway・推論エンジンの削除/作成は許容しない。apply成功後、新runtime ID・dashboard port・token hashの変化・vLLM healthを確認する。成功結果はpre-dashboard-token-rotation/rotation-apply.json。旧結果は履歴。トークン更新の実機確認、旧tokenによるWebSocket認証の拒否、ブラウザ再接続、履歴継続は未検証。失敗時はforwardを閉じたままログとstateを保持し、再実行しない。停止後にplanが不一致ならruntimeは停止したままとなり得る。必要データの厳密な整合性・復元は別途確認する。
+Fabric stopの成功後、同じ設定でplanし、fabric_agent.assistantのupdate（terraform_data.agent_assistantのupdateも許容）以外の変更、deferred、unverifiedがあればapplyしない。sandbox・gateway・推論エンジンの削除/作成は許容しない。apply成功後、新runtime ID・dashboard port・token hashの変化・vLLM healthを確認する。成功結果はpre-dashboard-token-rotation/rotation-apply.json。旧結果は履歴。トークン更新は実機成功済み。旧tokenによるWebSocket認証の拒否、ブラウザ再接続、履歴継続は未検証。失敗時はforwardを閉じたままログとstateを保持し、再実行しない。停止後にplanが不一致ならruntimeは停止したままとなり得る。必要データの厳密な整合性・復元は別途確認する。
+
+### 3.27 OpenShell dashboard forwardの一時systemd管理（次の作業・未実施）
+
+端末を閉じても接続用プロセスが稼働するよう、既存root専用bundleとstateを使用し、OpenShellの公式forward serviceコマンドをsystemdの一時unitで起動する。現在のsandbox/runtime/modelを停止・変更しない。実機WORKへ置換。18789が空いていることを確認し、loopbackのみで待ち受ける。認証トークンを引数・環境変数・journal・画面に出力しない。unitはこのboot限りで、enableや再起動時の復旧設定はまだ行わない。既存unit名競合の場合は停止し原因確認する。
+
+~~~bash
+/bin/bash <<'BASH'
+set -euo pipefail
+sudo -v
+WORK=/var/lib/local-ai-nemoclaw-pilot.REPLACE_ME
+
+if [ -n "$(sudo ss -H -lnt '( sport = :18789 )')" ]; then
+  echo 'Port 18789 already in use; stop.'
+  exit 1
+fi
+
+sudo systemd-run --unit=local-ai-openclaw-forward.service \
+  -p Type=exec -p UMask=0077 -p NoNewPrivileges=yes \
+  -p "WorkingDirectory=$WORK" \
+  /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
+  NEMOCLAW_DISABLE_TELEMETRY=1 \
+  "$WORK/dist/linux_arm64/bin/nemoclaw" osh \
+  --state-dir "$WORK/state" -- forward service assistant \
+  --target-port 18789 --local 127.0.0.1:18789
+
+sleep 2
+systemctl is-active local-ai-openclaw-forward.service
+sudo ss -lntp '( sport = :18789 )'
+/usr/bin/curl --noproxy '*' -sS --max-time 5 \
+  -o /dev/null -w 'OpenClaw HTTP %{http_code}\n' \
+  http://127.0.0.1:18789/
+/usr/bin/curl --noproxy '*' -fsS --max-time 5 \
+  -o /dev/null -w 'vLLM HTTP %{http_code}\n' \
+  http://127.0.0.1:8000/health
+BASH
+~~~
+
+期待はunit active、待受127.0.0.1:18789のみ、dashboard HTTP応答、vLLM HTTP200。HTTP応答だけではtoken認証や推論を証明しない。実機未検証。切戻しは `sudo systemctl stop local-ai-openclaw-forward.service`（forwardのみ停止）。起動・HTTP確認に失敗したら既存unitを再作成せずstatusと必要なjournalを秘密を除いて確認する。次にMacのloopback SSH forwardを背景起動し、新tokenを非共有の私用経路で取得して認証・推論・旧token拒否を検証する。現在のtokenPathはrotation-apply.jsonから選択する。再起動時のguard/credential/unit順序とgateway/runtime復旧は別工程、未検証。
 
 ## 4. 模擬試験結果（2026-12-13）
 
