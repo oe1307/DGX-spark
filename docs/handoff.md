@@ -16,8 +16,8 @@ DGX Spark 1台で高精度なローカルLLMと全用途対応エージェント
 | Native Web検索 | 検索、再検索、URL取得、情報源付き最終回答の生成成功 |
 | コンテキスト管理 | 64K上限超過の後、同一質問の新規チャットで最終回答に成功。最終保存設定は未採取 |
 | OpenCode | 未導入・当面保留（Macでのコーディング需要が直近ではない） |
-| NemoClaw / OpenShell | CLI v0.1.0 / 0.1.10導入済み、公式checksum・attestation検証成功。gateway・sandbox未構築 |
-| OpenClaw | 固定digest Linux ARM64イメージ取得済み。コンテナ・sandbox未起動 |
+| NemoClaw / OpenShell | CLI v0.1.0 / 0.1.10導入済み、公式checksum・attestation検証成功。gateway・sandbox稼働、承認付き再起動後復旧確認済み |
+| OpenClaw | 固定digest Linux ARM64イメージ、現行sandbox・UI・日本語推論・ファイル読み取り確認済み |
 | Hermes | 未導入（比較候補） |
 | DeepSeek / Strata / TensorFold / Project Maya | 未導入。比較・高精度候補 |
 | MCP / Playwright / 独自RAG / LangGraph | 未導入 |
@@ -47,7 +47,7 @@ ssh -N -L 18080:127.0.0.1:8080 USER@SPARK_HOST
 - 2026-12-13 P0再確認（ユーザー実機出力）：LiteLLM active/enabled、Qwen/Open WebUI healthy、SearXNG稼働、4ポートは127.0.0.1、vLLM health 200。SearXNG追加後のMemAvailable 14 GiB、Swap 5.0 GiB、vmstatの初回累積値を除く4区間でsi/so 0、SSD空き3.3 TiB。新規の負荷試験ではない。[validation.md](validation.md)参照。
 - LiteLLM認証再確認（2026-12-13、ユーザー提供結果）：/v1/models はキーなし401、不正キー401、正規キー200、登録モデルlocal-fast。検査したconfig.yamlのgeneral_settings.database_urlとシェルのDATABASE_URLはいずれも有効な値なし（DB configuration: False）。全APIの認証・仮想キーの利用可否は未検証。OpenCodeのためだけのDB追加は行わない。
 - Web検索の初回はモデルにツールが渡らず、グローバル・モデル・チャット設定の調整後に成功。複数検索で25ソースを収集した際にContextWindowExceededError。検索結果数3、URL取得6000文字等を対策として提案し、最終画面では同じ質問で根拠URL付き回答が生成された。適用された数値の全項目と引用事実性は別途確認する。
-- LiteLLM 1.113.4、Open WebUI 0.14.0、3コンテナの稼働イメージID/RepoDigest、シェルPython 3.15.3を採取済み。[versions.md](versions.md)参照。HF snapshot候補は `b9ce18a6887e18c089fdea8509a33e63429a3300`（唯一のsnapshotとrefs/mainが一致）、稼働中revisionの確定・固定、B12X独立版、Gateway venv Python版、KV cache確保容量は未取得。
+- LiteLLM 1.113.4、Open WebUI 0.14.0、3コンテナの稼働イメージID/RepoDigest、シェルPython 3.15.3を採取済み。[versions.md](versions.md)参照。HF snapshot候補は `b9ce18a6887e18c089fdea8509a33e63429a3300`（唯一のsnapshotとrefs/mainが一致）、稼働中revisionの確定・固定、B12X独立版、KV cache確保容量は未取得。Gateway venv Python 3.15.3はP3事前確認で採取済み。
 - ZeroBrewのPodmanがdockerを隠しているため、ホストでは必ず標準の/usr/bin/dockerを使用する。現用の4 KiBカーネル、GPUドライバ、Swap設定は当面変更しない。
 - 旧UIコンテナopen-webui-before-composeと1.12 GBバックアップは記録時点で退避されていた。旧新のコンテナを同じvolumeで同時起動しない。UIのセッション用秘密鍵の永続化も確認する。
 
@@ -59,7 +59,8 @@ ssh -N -L 18080:127.0.0.1:8080 USER@SPARK_HOST
 - [x] LiteLLM /v1/modelsの認証付きlocal-fast確認、キーなし/不正キー拒否、検査対象のDB設定有無を再確認。[validation.md](validation.md) 参照。以前のzshのpath変数によるエラーはBash手順で回避。
 - [ ] SearXNG JSON APIの再確認。
 - [x] 稼働イメージID/RepoDigest、LiteLLM/Open WebUI版、シェルPython版を採取し [versions.md](versions.md) に記録。
-- [ ] HF稼働revision、B12X独立版、Gateway venv Python版を追加確認。
+- [x] Gateway venv Python 3.15.3を追加確認（2026-12-13）。
+- [ ] HF稼働revision、B12X独立版を追加確認。
 - [ ] Web検索の最終保存値、Function Calling設定、不要ツールの有効状態をUIで確認して [web-search.md](web-search.md) に反映する。
 - [x] free、vmstat、SSD容量、KV cache使用率ログを取得し [validation.md](validation.md) に追記。
 - [ ] KV cache確保容量・最大concurrencyの初期化ログを確認。
@@ -138,7 +139,7 @@ P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX 
 
 ### P3以降
 
-MCP/Playwright → 高精度モデル（DeepSeek公式重みとspark-ds41f） → モデル排他管理 → 独自RAG・Deep Research。まず固定版のstdio MCPを別sandboxで非機密・読み取り専用の合成ツールに限定して試す案。現行assistantのimage/agent設定・stateを破壊しないことをplanで確認し、リソースと退避・承認を確認するまではapplyしない。現行sandboxの実行環境確認から始める。高精度モデルのホスト要件は未検証で、現在の4 KiBカーネルを無断で変更しない。[roadmap.md](roadmap.md) を参照する。
+MCP/Playwright → 高精度モデル（DeepSeek公式重みとspark-ds41f） → モデル排他管理 → 独自RAG・Deep Research。まず固定版のstdio MCPを別sandboxで非機密・読み取り専用の合成ツールに限定して試す案。現行assistantのimage/agent設定・stateを破壊しないことをplanで確認し、リソースと退避・承認を確認するまではapplyしない。[P3事前確認・stdio MCP計画](mcp.md)：2026-12-13実機PASS。7 unit active、基準3コンテナ稼働、Qwen/Open WebUI healthy、vLLM/Open WebUI/OpenClaw HTTP200・relay未認証401、MemAvailable 16 GiB、Swap 581 MiB、SSD空き3.3 TiB。sandbox exec exit 0、UID 10001、aarch64、Node.js 26.14.0、Python 3.14.10、workspace存在、mcporter未検出。次は既存assistantを維持した別sandboxの候補planのみ。dashboard gateと復旧スクリプトは現行YAML/stateを前提とするため、運用整合性を確認するまではapplyしない。高精度モデルのホスト要件は未検証で、現在の4 KiBカーネルを無断で変更しない。[roadmap.md](roadmap.md) を参照する。
 
 ## 5. 引き継ぎ更新ルール
 

@@ -47,7 +47,7 @@ OpenCodeの以下は将来再開時の参考案（当面実施しない）。Ope
 
 固定版の[NemoClaw v0.1.0のMCP設定](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/agents-inference/agents.md#configuring-mcp-servers)では、agent.mcp.serversからOpenClaw/HermesにstdioまたはStreamable HTTPの既存MCPサーバーを接続できる。stdioでは実行ファイルと依存物がsandbox内に必要。MCPサーバーをNemoClaw自身が準備するわけではない。HTTP接続時は[公式例](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/examples/features/mcp.yaml)のように必要な宛先・MCP method/toolだけenforcement: enforceで許可する。固定版の[更新仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md)ではpublic Fabric設定変更に伴うsandbox置換に注意。
 
-初回は外部送信・新たなネットワークgrant・外部APIキーを必要としないstdio方式を候補とする。現在のイメージ内Node.js等の実行パスと版を読み取り確認し、最小限の非機密合成ツールだけを公開する別sandbox案を作る。追加メモリ余裕と新規sandbox用の設定・state/退避を確認し、planで既存assistant/gateway等の削除・置換がないことを確認する。現用agentの会話を保持するため、既存assistantのMCP設定を直接applyしない。明示承認前に作成・変更しない。未実施。
+初回は外部送信・新たなネットワークgrant・外部APIキーを必要としないstdio方式を候補とする。現在のsandboxでNode.js v26.14.0、Python 3.14.10、非root UID、workspace、既存healthを確認済み（[MCP事前確認](mcp.md)）。標準ライブラリのみの非機密合成stdioツールを候補とし、別sandbox案を作る。追加メモリ余裕と新規sandbox用の設定・state/退避を確認し、planで既存assistant/gateway等の削除・置換がないことを確認する。現用agentの会話を保持するため、既存assistantのMCP設定を直接applyしない。明示承認前にsandbox作成・変更しない。候補planは未実施。現在のdashboard gate・runtime復旧が現行YAML/stateを前提とするため、同一deploymentでsandboxを追加する場合は旧手順が新sandboxの削除を計画しないよう運用設計を先に整合させる。
 
 次段階は既存SearXNGへの検索専用仲介（検索文字列は外部に送信されるため非機密・限定用途から）、MCP method/tool制限と拒否試験、Playwrightの隔離・送信/書き込み承認設計。一般egressやホストのDocker/sudoを解放しない。実機でSDK/adapter互換性を確認して進める。
 

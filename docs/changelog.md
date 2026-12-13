@@ -73,6 +73,8 @@
 | P2 旧鍵整理・現行隔離/Native Tool Calling回帰 | 旧鍵不存在PASS・Mac両HTTP200。host marker/socket不可視、host alias ENOTFOUND、bridge両API EACCES、別途health200。常駐relay経由の実モデルfunction選択・合成結果利用PASS。次は[現行OpenClawファイル読み取り回帰](agent-proxy.md)。全隔離・実ツール回帰は未検証 |
 | P2 現行OpenClawファイル読み取り回帰 | 最新runtime、Fabric/Agent succeeded、非機密marker完全一致、実機PASS。次は[P3 MCP接続準備](roadmap.md)。特定tool trace・全隔離・外部連携は未検証 |
 
+| P3 MCP事前確認 | 実機7 unit active、基準health 200/200/200・relay401、MemAvailable 16 GiB・Swap 581 MiB、sandbox exec PASS・非root・Node.js 26.14.0・Python 3.14.10、Gateway Python 3.15.3。固定版MCP仕様照合、標準ライブラリ合成stdioプロトコルのローカル8項目確認PASS。次は[別sandbox候補plan](mcp.md)。実機MCP/plan/apply未実施、現行サービス変更なし |
+
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
 ## 追記方法

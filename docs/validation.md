@@ -296,3 +296,7 @@ curl -fsS http://127.0.0.1:4000/v1/chat/completions \
 量子化・KV精度・MTP・expert省略は個別変更して原因を切り分ける。公開ベンチマーク・KL divergence・次トークン一致率・速度のみでエージェント成功率は決まらない。各ステップ独立で成功率pならnステップ成功確率p^nという単純化は、再試行や相関のある実際の性能予測ではない。
 
 参考：16,000生成tokensなら39 t/sで約6.8分、13.48 t/sで約19.8分（生成のみ、prefill・ツール・切替除外）。
+
+## 5. P3 MCP導入前の実機確認（2026-12-13）
+
+ユーザー実機出力：aarch64、4096 bytes、MemAvailable 16 GiB（総121 GiB、使用105 GiB）、Swap使用581 MiB/15 GiB、ルートFS空き3.3 TiB・使用6%。Docker、LiteLLM、専用guard/material/proxy/relay.socket/dashboardの7 unitがactive（oneshot guard/materialはexitedで正常）。Qwen/Open WebUI healthy、SearXNGと現行gateway/sandbox稼働。vLLM/Open WebUI/OpenClaw HTTP200、専用relay未認証HTTP401。Gateway venv Python 3.15.3。認証済み管理execでsandbox UID 10001・aarch64、Node.js v26.14.0、Python 3.14.10、workspace存在、mcporter未検出、exit 0を確認。現用設定の変更・サービス停止・追加推論は行っていない。実機のMCP接続・別sandbox起動・ピークメモリは未検証。[次工程](mcp.md)。
