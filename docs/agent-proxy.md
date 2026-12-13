@@ -1310,11 +1310,19 @@ ssh -o ExitOnForwardFailure=yes -N -L 127.0.0.1:18789:127.0.0.1:18789 USER@SPARK
 
 MacのブラウザでDGX端末に表示されたPrivate URLを開き、非機密の日本語挨拶を依頼して応答を確認する。URL fragmentのtokenを第三者と共有しない。ポート競合時は既存プロセスを停止せず原因を確認する。両forwardはCtrl+Cで終了でき、agent/modelは停止しない。実際のloopback forward・Macブラウザ接続と日本語応答は成功済み。SSHの接続先や認証トークンは記録しない。再作成後の隔離・Tool Calling回帰、データ復元・永続化は別途確認する。
 
-### 3.25 dashboardトークン更新の準備（次の作業・未実施）
+### 3.25 dashboardトークン更新の準備（forward停止確認済み）
+
+2026-12-13のユーザー提供出力：DGX側の18789待受なし、vLLM health HTTP 200。UIへのforwardは閉じている。runtime停止・token更新はまだ実施していない。
 
 認証トークンを共有・露出した場合は更新する。既存のDGX上のOpenShell forwardおよびMac側の18789用SSH forwardはCtrl+Cで停止する。これはruntime/modelの停止ではない。別のOpen WebUI用18080転送には影響しない。DGXで `sudo ss -lntp '( sport = :18789 )'` とvLLM healthを確認する。トークンの生値は表示・共有しない。
 
 固定版[interface仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/agents-inference/interfaces.md#forwarding-reading-the-token-and-signing-in)はruntime起動ごとにtokenが生成されることを記載。[更新仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md#agent-runtimes-during-apply)では停止したruntimeを同じsandbox内で更新する。[Fabric bridge設計](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/internal-docs/design/fabric-management.md#bridge-commands)の `fabric-agent-ctl stop --agent NAME --runtime-id ID` を用いる案を確認したが、操作者による停止からの実機復旧は未検証。停止の明示承認・現在の新sandboxの必要データ保全・他タスクなしを確認してから実施する。停止後の同一dashboard YAML/stateでplanし、既存sandbox/gateway/model/provider等の置換や削除が含まれる場合はapplyせず中止する。既存のstateを上書きしない。新tokenと旧tokenの相違、旧tokenの拒否、新runtime/UI推論を確認し、保存済みruntime/interface情報を新しいapply結果へ切り替える。現時点でruntime停止・再起動・token更新は未実施。再起動によるUI会話の継続は保証しない。
+
+### 3.26 dashboardトークン更新（次の作業・未実施）
+
+[操作スクリプト](configs/agent-pilot-rotate-dashboard.py)を使用する。固定版のFabric bridge設計とprovider実装に基づく案。元のdashboard-apply.json、deployment-dashboard.yaml、既存stateを保持し、同一設定のplanに変更がないこと・forward停止・vLLM healthを確認。現在のsandboxのworkspace/artifactsと設定・stateをroot専用のpre-dashboard-token-rotationへ退避し、archive読み取りとSHA-256保存を行う。旧tokenはhashのみ保存し生値を出力しない。実行中タスクがなく、OpenClawの一時停止と稼働中バックアップの復元未保証を受け入れる場合のみROTATE-TOKENと入力する。
+
+Fabric stopの成功後、同じ設定でplanし、fabric_agent.assistantのupdate（terraform_data.agent_assistantのupdateも許容）以外の変更、deferred、unverifiedがあればapplyしない。sandbox・gateway・推論エンジンの削除/作成は許容しない。apply成功後、新runtime ID・dashboard port・token hashの変化・vLLM healthを確認する。成功結果はpre-dashboard-token-rotation/rotation-apply.json。旧結果は履歴。トークン更新の実機確認、旧tokenによるWebSocket認証の拒否、ブラウザ再接続、履歴継続は未検証。失敗時はforwardを閉じたままログとstateを保持し、再実行しない。停止後にplanが不一致ならruntimeは停止したままとなり得る。必要データの厳密な整合性・復元は別途確認する。
 
 ## 4. 模擬試験結果（2026-12-13）
 
