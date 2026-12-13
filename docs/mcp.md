@@ -85,7 +85,7 @@
 
 ### 8.1 ブラウザ回帰確認・SearXNG事前確認（2026-12-13）
 
-ユーザー実機報告：OpenClaw Dashboardで以前の会話履歴表示と新規メッセージへの正常応答を確認。限定削除後のブラウザ回帰PASS。SearXNGトップページはHTTP200。一般ユーザーによるDocker inspect/port/image inspectはDocker socketのpermission denied、後続image指定も空で失敗したため、稼働コンテナ・port binding・image ID/digestの再採取は未完了。Docker権限や設定は変更しない。sudo /usr/bin/docker --host unix:///var/run/docker.sockによる読取専用inspect/port/image inspectに修正して再確認する。image IDの取得失敗時は後続のimage inspectを行わない。外部検索は実施していない。sudoによる再採取実機PASS：Status=running、8080/tcp→127.0.0.1:8888のみ、image IDおよびRepoDigestは[versions.md](versions.md)の採取値と一致。先のHTTP200と合わせ非検索事前確認PASS。権限変更・image更新・外部検索なし。JSON検索再確認は未実施、検索語 `SearXNG documentation` の外部送信について明示許可待ち。
+ユーザー実機報告：OpenClaw Dashboardで以前の会話履歴表示と新規メッセージへの正常応答を確認。限定削除後のブラウザ回帰PASS。SearXNGトップページはHTTP200。一般ユーザーによるDocker inspect/port/image inspectはDocker socketのpermission denied、後続image指定も空で失敗したため、稼働コンテナ・port binding・image ID/digestの再採取は未完了。Docker権限や設定は変更しない。sudo /usr/bin/docker --host unix:///var/run/docker.sockによる読取専用inspect/port/image inspectに修正して再確認する。image IDの取得失敗時は後続のimage inspectを行わない。外部検索は実施していない。sudoによる再採取実機PASS：Status=running、8080/tcp→127.0.0.1:8888のみ、image IDおよびRepoDigestは[versions.md](versions.md)の採取値と一致。先のHTTP200と合わせ非検索事前確認PASS。権限変更・image更新・外部検索なし。JSON検索再確認は当時未実施。その後2026-12-13、ユーザーから `SearXNG documentation` を検索語とするJSON API実機検証・外部検索エンジンへの送信の明示許可を取得。許可範囲はこの固定検索語の試験であり、一般検索・network grant・恒常sandboxの承認ではない。
 
 ### 8.2 検索専用仲介の認証・許可コア模擬試験（2026-12-13）
 
@@ -94,3 +94,7 @@
 実検索の初回試験用に操作者が事前許可した検索語との完全一致・一回限りの消費（上流失敗時も消費し、自動再試行なし）を候補とした。モデルが承認を自己申告しても許可しない。暫定値はquery 1–128文字（制御系Unicode文字拒否）、整数limit 1–5、引数query/limitのみ、タイトル160文字・抜粋400文字、結果URL2048文字上限、http(s)のみ、userinfo拒否。検索結果URLは返却用であり仲介から取得しない。制限値は初回模擬試験用の設計判断で、恒常設定ではない。
 
 実機外Python標準ライブラリ、ネットワークを使わない合成上流のインメモリ試作で14件のunittestを実際に実行し全PASS（未承認、異なるquery、未知tool、余分な引数、bool limit、範囲外limit、制御文字、過長query、正常callと結果上限、二重使用、上流失敗後再使用拒否、URL形式除外、auditへのquery/URL非混入、4並列時1回のみ上流呼出し）。auditはrequest ID、tool、outcome、countのみ。テスト・一時試作コードはコミットしない。これは許可・結果整形のコアのみで、実MCP/HTTP transport、実上流clientの固定接続・redirect拒否・byte上限・timeout、独立credential、耐久性ある承認消費と改変防止audit、全セキュリティ境界、実機統合は未実装/未検証。次は非機密固定検索語のJSON API実機確認（明示許可後）と仲介の実装・追加模擬試験。
+
+### 8.3 JSON API実機検証の準備（2026-12-13、未実施）
+
+上記の明示許可を受け、利用者がDGX Spark上で実行する固定queryの読み取り検証コマンドを提示。既存loopbackのhttp://127.0.0.1:8888/searchにGETを1回、q=SearXNG documentation、format=jsonを指定。curlのユーザー設定・proxy経由・redirect追従を使わず、接続5秒・全体60秒・2 MiB上限、再試行なし。HTTP status/content-type・JSON results件数・query一致・unresponsive engine数のみを表示し、生検索結果は表示しない。sudo・設定変更・インストール・再起動なし。HTTP200・query一致・非空resultsを確認する。実行は利用者側、結果未取得。検索APIの応答は新規外部取得や検索結果品質の完全な証明ではない。MCP仲介の実通信/永続監査は未実装。
