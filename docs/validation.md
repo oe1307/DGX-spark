@@ -111,6 +111,10 @@ UFW status inactive。iptables/ip6tablesのINPUTはACCEPT・0ルール。専用n
 
 ユーザー実機出力はSHA-256 OK、vLLM health HTTP 200、New container has host networking.。スクリプトは許可rule挿入前に停止した。固定版上流でSupervisor既定host・workload noneを確認したが、実機の役割/namespace/権限の確認は未実施。[診断と設計候補](agent-proxy.md)を追加。初回invoke・通信許可・隔離検証未実施。
 
+### P2 OpenShellの役割別ネットワーク実機診断（2026-12-13）
+
+既存コンテナ全維持。新規稼働3件：sandbox=none/別netns/10001:10001、Supervisor=host/host netns/65534:65534、Gateway=bridge/別netns/0:0。sandbox/supervisorは同一sandbox IDの対、socket/bind/公開ポートなし。GatewayのみDocker socket/bind 1件、loopback公開。全3件privileged=false、cap_addなし、cap_drop ALL、no-new-privileges、host PID/IPCなし。routeはlocal/lo/prefsrc 172.30.96.1、専用guard全拒否（counter 0）、vLLM health 200。役割別構成・netns確認はPASS。lo限定acceptを提案したが未適用。実HTTPの新経路・初回invoke・実ポリシー・迂回拒否・Tool Callingは未確認。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

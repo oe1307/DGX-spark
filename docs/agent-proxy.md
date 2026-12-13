@@ -544,7 +544,9 @@ PY
 
 WORKを実機の既存パスへ置換。この手順は公式のJSON結果仕様に従うが実機未検証。初回挨拶だけではTool Calling、実際の隔離、他ネットワークからの拒否、機密通信保護、長時間負荷、永続化は保証しない。引き続き非機密pilotに限定する。
 
-### 3.11 OpenShell Dockerの役割別ネットワーク確認（次の作業）
+### 3.11 OpenShell Dockerの役割別ネットワーク確認（実施済み）
+
+2026-12-13の実機結果：既存コンテナ全維持。新規稼働3件はOpenClaw sandbox（network=none、別netns、UID:GID 10001:10001）、Supervisor（network=host、host netns、65534:65534）、NemoClaw所有Gateway（bridge、別netns、0:0）。sandbox/supervisorはOpenShell管理ラベルあり、同一sandbox IDの対1組。3件ともprivileged=false、cap_addなし、cap_drop ALL、no-new-privileges、host PID/IPCなし。sandbox/supervisorにはDocker/Podman socket mount・bind mount・公開ポートなし。GatewayだけDocker socket mountとbind mount 1件、127.0.0.1公開。GatewayはDocker管理権限を持つ信頼コンポーネントであり、エージェントの権限とは区別する。ホストから172.30.96.1へのrouteはtype=local、dev=lo、prefsrc=172.30.96.1。guardは初期drop 1件（counter 0）、vLLM health 200。役割・netnsの実機確認はPASSだが、実際のポリシー・Landlock/seccomp強制・API迂回拒否は未検証。
 
 NemoClaw v0.1.0の[Docker compute実装](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/crates/nemoclaw-sdk/src/docker_compute.rs)ではmanaged gatewayを専用bridgeに接続し、loopbackにportを公開する。固定版OpenShellの[Docker driver README](https://github.com/ai-openshell/openshell/blob/152c59d3178039e3fbb4a5595f9fff7216a6be92/crates/openshell-driver-docker/README.md)と[実装](https://github.com/ai-openshell/openshell/blob/152c59d3178039e3fbb4a5595f9fff7216a6be92/crates/openshell-driver-docker/src/lib.rs)では、信頼されたSupervisorが既定でhost networkingを用い、ワークロード本体はnetwork=noneで動く。Supervisorが許可された上流通信を代理し、ワークロードに直接の外部ネットワークを与えない設計。rolesはopenshell.ai/isolation-roleのsandbox/supervisor等、管理ラベルはopenshell.ai/managed-by=openshell、対の識別はopenshell.ai/sandbox-id。旧スクリプトが全新規コンテナにhost network禁止を課したのはこの役割分離を考慮していなかった。実機のコンテナの役割・image・実net namespace・権限はまだ未確認のため、検査を単純に緩和しない。実機でエージェント本体がhost networking、privileged、Docker socketを持つ場合は先に隔離を修正する。
 
@@ -622,7 +624,104 @@ subprocess.run(["/usr/bin/curl", "-fsS", "--max-time", "10", "-o", "/dev/null",
 PY
 ~~~
 
-次の候補（未承認・未適用）：実機が公式どおりSupervisor=host、workload=noneであれば、Supervisorから既存の172.30.96.1:14001への通信はホスト内のlocal route（lo）を通る可能性が高い。実際のroute getとnamespaceを確認する。元のbridge限定acceptはこの通信を許可しない可能性がある。既存のendpoint・state・プロキシを保持し、専用guardにiifname loと確認済みのローカル送信元/宛先IP・TCP 14001に限るacceptを追加し、bridge/LAN/その他インターフェースのdropを維持する案を比較する。この案はローカルプロセスに経路を許可するもので、Supervisorだけを識別するルールではない。独立Bearerキーが引き続き必要。既存127.0.0.1:14001もホスト内から到達可能であり、直接推論APIへの迂回防止はワークロードのnetwork=noneとOpenShellのポリシーの実証が必要。通信保護や正式利用は未確立。専用bridgeのみを許可する既承認方針と経路が異なるため、診断結果とユーザー確認を得てから変更する。alternatively supervisor bridge modeはGatewayのloopback待受との到達性・再構築影響を検討する必要がある。今はnft変更・再apply・invokeを行わない。
+次の候補（未承認・未適用）：実機が公式どおりSupervisor=host、workload=noneであれば、Supervisorから既存の172.30.96.1:14001への通信はホスト内のlocal route（lo）を通る可能性が高い。実際のroute getとnamespaceを確認する。元のbridge限定acceptはこの通信を許可しない可能性がある。既存のendpoint・state・プロキシを保持し、専用guardにiifname loと確認済みのローカル送信元/宛先IP・TCP 14001に限るacceptを追加し、bridge/LAN/その他インターフェースのdropを維持する案を比較する。この案はローカルプロセスに経路を許可するもので、Supervisorだけを識別するルールではない。独立Bearerキーが引き続き必要。既存127.0.0.1:14001もホスト内から到達可能であり、直接推論APIへの迂回防止はワークロードのnetwork=noneとOpenShellのポリシーの実証が必要。通信保護や正式利用は未確立。専用bridgeのみを許可する既承認方針と経路が異なるため、診断結果とユーザー確認を得てから変更する。alternatively supervisor bridge modeはGatewayのloopback待受との到達性・再構築影響を検討する必要がある。診断結果でlocal routeを確認済み。次節に具体的な変更案を示す。既承認のbridge限定方針からの変更について、実行時に明示承認を得るまでnft変更・再apply・invokeは行わない。
+
+### 3.12 ホスト内限定の通信許可（提案・未適用）
+
+[固定版OpenShellの推論接続仕様](https://github.com/ai-openshell/openshell/blob/152c59d3178039e3fbb4a5595f9fff7216a6be92/docs/how-it-works/inference.mdx)では、native APIへの通信をSupervisorがポリシーで検査し、許可されたendpointにのみ実credentialを代理注入する。実機route結果に合わせ、専用guardのdropの直前にiifname lo、送信元/宛先とも172.30.96.1、TCP 14001のacceptを1件追加する案とする。専用bridgeも含め他interfaceからの着信は引き続き拒否する。既存ルール、YAML、state、Gateway、モデル、socket、proxyは変更せず、再applyしない。このruleはSupervisorのプロセス固有の認証ではない。別のローカルプロセスも同じ経路に到達可能であり、専用キー・OpenShellの隔離が必要。
+
+次のコマンドは既存の全拒否guardとlocal route、サービス稼働を再検査し、nft -cで変更を検証する。操作者が端末上で ALLOW-LOOPBACK と入力した場合のみ実際のルールを追加する（本方針への明示承認）。先のコンテナ診断後に別のデプロイ・ネットワーク変更・再起動がない状態で実行する。WORKは既存pilotパスに置換。既存guardのバックアップをroot専用WORKに保存する。追加前に同じ条件を再確認し、実HTTPでキーなし401・正規200・local-fastのみを確認する。認証情報やレスポンス本文は出力しない。HTTP確認に失敗した場合は追加ruleをcomment/handleで特定し削除する。削除失敗時は新規relay socket/service停止を試みる。実機での変更・通信試験は未実施。
+
+~~~bash
+sudo /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
+  /usr/bin/python3 - /var/lib/local-ai-nemoclaw-pilot.REPLACE_ME <<'PY'
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+os.umask(0o077)
+work = pathlib.Path(sys.argv[1])
+nft = ["/usr/sbin/nft"]
+table = ["inet", "local_ai_pilot_guard"]
+ip = "172.30.96.1"
+comment = "local-ai-pilot-loopback-allow"
+rule = ('insert rule inet local_ai_pilot_guard input '
+        'iifname "lo" ip saddr 172.30.96.1 ip daddr 172.30.96.1 '
+        'tcp dport 14001 counter accept comment "local-ai-pilot-loopback-allow"\n')
+
+def read(args):
+    return subprocess.check_output(args, text=True)
+
+def guard():
+    return json.loads(read(nft + ["-a", "-j", "list", "table"] + table))["nftables"]
+
+def check():
+    items = guard()
+    chains = [x["chain"] for x in items if "chain" in x]
+    rules = [x["rule"] for x in items if "rule" in x]
+    expected = [
+        {"match": {"op": "==", "left": {"payload": {"protocol": "ip", "field": "daddr"}}, "right": ip}},
+        {"match": {"op": "==", "left": {"payload": {"protocol": "tcp", "field": "dport"}}, "right": 14001}},
+    ]
+    assert len(chains) == len(rules) == 1
+    c, r = chains[0], rules[0]
+    assert c["name"] == c["hook"] == "input" and c["prio"] == -10 and c["policy"] == "accept"
+    e = r["expr"]
+    assert r["chain"] == "input" and len(e) == 4 and e[:2] == expected and "counter" in e[2] and e[3] == {"drop": None}
+    routes = json.loads(read(["/usr/sbin/ip", "-j", "-4", "route", "get", ip]))
+    assert len(routes) == 1 and routes[0]["type"] == "local" and routes[0]["dev"] == "lo" and routes[0]["prefsrc"] == ip
+    for unit in ("local-ai-agent-proxy.service", "local-ai-agent-relay.socket", "litellm.service"):
+        subprocess.run(["systemctl", "is-active", "--quiet", unit], check=True)
+
+check()
+subprocess.run(nft + ["-c", "-f", "-"], input=rule, text=True, check=True)
+print("Guard and route: PASS. nft dry-run: PASS.", flush=True)
+print("Allow only local loopback to the pilot endpoint? Type ALLOW-LOOPBACK to apply:", flush=True)
+with open("/dev/tty") as tty:
+    if tty.readline().strip() != "ALLOW-LOOPBACK":
+        raise SystemExit("Cancelled; no rules changed.")
+check()
+with (work / "pre-loopback-guard.txt").open("x") as f:
+    f.write(read(nft + ["-a", "list", "table"] + table))
+key = pathlib.Path("/run/local-ai-agent-pilot/credentials/agent.key").read_text().strip()
+assert len(key) == 64
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+url = "http://172.30.96.1:14001/v1/models"
+subprocess.run(nft + ["-f", "-"], input=rule, text=True, check=True)
+try:
+    try:
+        with opener.open(url, timeout=10) as response:
+            raise RuntimeError("Unauthenticated request was not rejected.")
+    except urllib.error.HTTPError as error:
+        assert error.code == 401
+    with opener.open(urllib.request.Request(url, headers={"Authorization": "Bearer " + key}), timeout=10) as response:
+        assert response.status == 200
+        assert [m["id"] for m in json.load(response)["data"]] == ["local-fast"]
+except BaseException:
+    try:
+        matches = [x["rule"] for x in guard() if "rule" in x and x["rule"].get("comment") == comment]
+        assert len(matches) == 1
+        subprocess.run(nft + ["delete", "rule"] + table + ["input", "handle", str(matches[0]["handle"])], check=True)
+        print("Probe failed; added rule removed. Original drop retained.", flush=True)
+    except BaseException:
+        subprocess.run(["systemctl", "stop", "local-ai-agent-relay.socket", "local-ai-agent-relay.service"])
+        print("Rollback needs inspection; relay stop requested.", flush=True)
+    raise SystemExit("Pilot endpoint check failed; stop without invoking.")
+print("Local endpoint authentication: 401 / 200, local-fast: PASS", flush=True)
+subprocess.run(nft + ["-a", "list", "table"] + table, check=True)
+PY
+~~~
+
+成功時は追加acceptと従来dropの2件を確認し、3.10節の初回invokeに進む。実HTTPモデル一覧の確認はホスト側の通信・認証試験であり、OpenClaw経由の推論成功を意味しない。外部ネットワークからの拒否、sandboxからの迂回拒否、実ポリシー、Tool Calling、SSE、メモリ負荷、永続化は別途検証する。非機密のpilotに限定。通常の切戻しはnft -a list table inet local_ai_pilot_guardでcomment local-ai-pilot-loopback-allowのhandleを確認し、その追加ruleだけを削除する（nft delete rule inet local_ai_pilot_guard input handle HANDLE）。既存dropは残す。再起動・ルール全体の復元/flush・UFW設定変更は行わない。
 
 ## 4. 模擬試験結果（2026-12-13）
 
