@@ -80,6 +80,7 @@
 | P3 改良stdio実機自己試験成功・credential特定で安全停止 | SHA-256/候補編集/15項目自己試験PASS、登録特定で停止、digest照合/新規退避/plan/applyなし。固定版server型付き参照に合わせて読取処理を修正、合成state回帰17項目・MCP15項目ローカルPASS。次は[修正版の実機照合・改良候補plan](mcp.md)（未実施） |
 | P3 改良MCP候補の実機plan成功 | SHA-256/候補編集/15項目自己試験/型付きserver/credential digest前後一致/設定・state退避PASS。候補3 createのみ・全plan complete=true、deferred/unverified/warnings 0、元YAML前後変更0・既存runtime ID一致。3サービス200・relay401、MemAvailable 15 GiB・Swap 581 MiB。applyなし。次は[最新データ退避・明示承認](mcp.md)。一時バックアップスクリプト構文・合成11ケースPASS、実機未実施 |
 | P3 最新assistantデータ退避成功 | スクリプトSHA-256、保存済みplan、credential digest前後、services/guard、3サービスHTTP200、proxy/relay認証・local-fast、設定/state不変PASS。archive exit 0・111 entries・5,918,720 bytes・読取/SHA-256 PASS。MemAvailable 16 GiB・Swap 581 MiB・SSD空き3.3 TiB。plan/applyなし、復元・アプリ整合性未検証。次は[明示承認・短時間MCP実機試験](mcp.md) |
+| P3 一時MCP実機試験を承認 | ユーザーがmcppilot一時追加・実MCP試験・限定削除とdashboard安全停止/apply再planの残存リスクを了承。既存assistant置換・モデル変更・network緩和は対象外。追加専用一時スクリプト構文・ローカル20項目PASS（結果判定12・模擬workflow8）、前12/後8 GiBの暫定閾値、異常時停止・自動retry/削除なし。実機applyは未実施 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

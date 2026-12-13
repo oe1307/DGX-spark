@@ -320,3 +320,7 @@ curl -fsS http://127.0.0.1:4000/v1/chat/completions \
 ### 5.5 MCP apply前の最新assistantデータ退避（2026-12-13）
 
 配布スクリプトSHA-256照合、保存済み候補/基準plan確認、managed openshell_inference 1件・型付きserver参照・credential digest前後照合、services/guard、vLLM/Open WebUI/OpenClaw HTTP200、proxy/relay認証・local-fast前後確認PASS。事前MemAvailable 16 GiB、Swap 581 MiB、SSD空き3.3 TiB（使用6%）。assistant archive exit 0、111 entries、5,918,720 bytes、読取・SHA-256 PASS。state/設定不変PASS。plan/apply・サービス変更なし。live archiveのみで実際の復元とアプリケーション整合性は未検証。短時間mcppilot追加・動作検証・限定削除の承認待ち。実sandbox起動・MCP呼出し・切戻しは未実施。[詳細](mcp.md)。
+
+### 5.6 MCP追加専用スクリプト準備（2026-12-13）
+
+短時間mcppilotの一時追加・実MCP動作検証・限定削除についてユーザー明示承認取得。前回退避照合とfresh archive、fresh baseline/candidate plan、資格情報・guard/health・既存コンテナ維持を確認する一時スクリプトの構文検査、ローカル結果判定12件と模擬workflow8件の計20項目PASS。模擬環境のみであり実機apply/起動/推論は未実施。保守的な一時メモリ閾値は作成前12 GiB、作成後8 GiB。apply結果が想定外なら自動再実行・削除・state上書きなし。[詳細](mcp.md)。
