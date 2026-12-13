@@ -222,9 +222,9 @@ planはgateway未作成・推論キー未設定などでcomplete:falseやdeferre
 
 初回plan実機結果（2026-12-13）：公式bundle再照合OK、NemoClaw 0.1.0、outcome=planned、complete=false、create 9件（managed gateway runtime、docker image 2件、fabric agent、gateway storage、inference provider、sandbox、workspace、terraform_data）、update/delete 0件。deferred 3件：LOCAL_AI_AGENT_KEY未設定、gateway version/compute driverのprovider observation未完了、Fabric adapter capability未検証。既存サービス変更は計画されていないが、apply時の実機互換性を保証しない。管理者専用の既存WORK・deployment.yaml・stateを保持する。実機固有パスやUIDは記録しない。
 
-## 6. 次の作業：推論専用プロキシの実機試験
+## 6. 推論専用プロキシの実機基本試験（PASS）
 
-[agent-proxy.md](agent-proxy.md) と [試作コード](configs/agent_proxy.py) を追加。模擬上流で34件PASS、実機未適用。まず同一プロセスのASGI経由で実機LiteLLM/Qwenとの接続・認証・JSON/SSE・Tool Callingを検証する。ポートを開かず、一時キーのみ用いる。ネットワークやGatewayを変更せず、NemoClawはまだapplyしない。
+[agent-proxy.md](agent-proxy.md) と [試作コード](configs/agent_proxy.py) を追加。模擬上流34件PASSに続き、2026-12-13のユーザー実機ログでSHA-256、ASGI経由の認証、拒否、local-fast、日本語JSON、SSE形式、vLLM health 200を確認。MemAvailable 14 GiB、Swap 5.0 GiB。実行した短縮版はTool Calling往復を含まない。次は同文書の2.1節（合成ツール往復）と3.2節（systemd、firewall、ポート、LSMの読み取り確認）。localhost専用プロキシを変更せずsystemd socket中継を追加する案を検討し、接続元制御・起動順序・rollbackを確認する。ネットワーク・firewall変更はユーザーの事前確認後に実施。常駐サービス・bridge接続・NemoClaw applyは未実施。
 
 ## 7. 後続作業（未実施）
 

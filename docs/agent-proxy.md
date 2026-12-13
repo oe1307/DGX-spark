@@ -1,6 +1,6 @@
 # 推論専用認証プロキシ（P2 pilot）
 
-2026-12-13。**試作コード・模擬上流で34件のテスト成功、DGX Spark実機未適用。** 現在の [agent_proxy.py](configs/agent_proxy.py) はlocalhost専用。OpenShell sandboxからの接続はまだできない。既存Gatewayを変更せず認証分離するための段階的検証とする。
+2026-12-13。**模擬上流34件PASS、DGX SparkでASGI経由の認証・JSON・SSE基本試験PASS。常駐サービス・bridge接続は未適用。** 現在の [agent_proxy.py](configs/agent_proxy.py) はlocalhost専用。OpenShell sandboxからの接続はまだできない。既存Gatewayを変更せず認証分離するための段階的検証とする。
 
 ## 1. 制限・試作の理由
 
@@ -12,9 +12,11 @@
 - 127.0.0.1だけで待ち受け、接続元も127.0.0.1に限定、forwarded headerを信頼しない。実運用のbridge側待受・TLS/接続元制御は未実装。ASGIアプリのチェックは実際のネットワーク隔離やOS sandboxの代替ではない。
 - 実機Gatewayの既存venvで利用可能なライブラリだけを用いる案。追加インストール・更新は行わず、互換性がなければ止める。
 
-## 2. DGX Sparkでの一時検証（未実施）
+## 2. DGX Sparkでの一時検証（基本試験済み、Tool Calling未実施）
 
-管理ユーザーの通常シェルで実行。公開リポジトリのコードは固定commitから取得してSHA-256を照合する。以下のSOURCE_REFはこのファイルを含む確認済みcommitに置き換える。通常のGitHub認証やローカルcheckoutが必要な場合は管理者が行う。秘密や生ログを共有しない。
+2026-12-13、ユーザー提供の実機ログ：ソースSHA-256一致、キーなし/不正401、専用キー200、モデル一覧local-fastのみ、管理API404、別モデル・上流変更400、JSON completion 200（日本語の挨拶）、SSE completion 200（[DONE]を検証）、vLLM health 200。MemAvailable 14 GiB、Swap 5.0 GiB、free 944 MiB。新規待受なし。この実行は通常・SSEの2回の推論で、下記の完全版に含むTool Calling往復は未実施。si/so、実HTTP逐次到着、OpenClaw互換性は未確認。
+
+管理ユーザーの通常シェルで実行。公開リポジトリのコードは固定commitから取得してSHA-256を照合する。以下は試作ソースを含む固定commitを参照する。通常のGitHub認証やローカルcheckoutが必要な場合は管理者が行う。秘密や生ログを共有しない。
 
 ~~~bash
 /bin/bash <<'BASH'
@@ -22,7 +24,7 @@ set -eu
 set +x
 umask 077
 
-SOURCE_REF=REPLACE_WITH_VERIFIED_COMMIT
+SOURCE_REF=e7771525475a0a1c26bb7d33cd04e57884ec6a0b4d7a87dd8cbb887a6186b54e
 CHECK=$(mktemp -d "$HOME/.local-ai-proxy-check.XXXXXXXX")
 cd "$CHECK"
 curl -fL "https://raw.githubusercontent.com/oe1307/localLLM/$SOURCE_REF/docs/configs/agent_proxy.py" -o agent_proxy.py
@@ -121,12 +123,154 @@ BASH
 
 ASGITransportはアプリを同一プロセスで呼び出すため新しい待受ポートを作らない。上流へは実際に短い推論を4回送る。既存の対話処理と重ねずに実行する。SSE形式は確認できるがASGITransportが応答をバッファするため逐次到着の時間特性は別途実HTTPで測る。合成のfunction toolのみで外部サービスは呼ばない。終了時に一時agent keyは失われる。既存の.env、設定、モデル、コンテナに変更はない。検証用コードは一時コマンドとしテストファイルはコミットしない。
 
+### 2.1 残りのTool Callingのみの検証（未実施）
+
+基本試験を繰り返さず、実際のQwenがfunction toolを選択し、予測できない合成ツール結果を利用するかを確認する。固定ソースを検証した後、現用Gateway venvを変更せずに実行する。上流推論は2回のみ。他の対話処理と重ねない。
+
+~~~bash
+/bin/bash <<'BASH'
+set -eu
+set +x
+umask 077
+REF=e7771525475a0a1c26bb7d33cd04e57884ec6a0b4d7a87dd8cbb887a6186b54e
+CHECK=$(mktemp -d "$HOME/.local-ai-proxy-tool-check.XXXXXXXX")
+cd "$CHECK"
+/usr/bin/curl -fsSL \
+  "https://raw.githubusercontent.com/oe1307/localLLM/$REF/docs/configs/agent_proxy.py" \
+  -o agent_proxy.py
+printf '%s  %s\n' \
+  77f5ece80a2ed9876983687836970afb6343013e52633b79ee34b7a167188a25 \
+  agent_proxy.py | sha256sum -c -
+GATEWAY="$HOME/local-ai/gateway"
+set -a
+source "$GATEWAY/.env"
+set +a
+
+"$GATEWAY/.venv/bin/python" - <<'PY'
+import asyncio
+import json
+import os
+import secrets
+import httpx
+from agent_proxy import create_app
+
+async def main():
+    key = secrets.token_urlsafe(48)
+    app = create_app(key, os.environ["LITELLM_MASTER_KEY"])
+    transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 12345))
+    async with httpx.AsyncClient(transport=transport, base_url="http://pilot") as c:
+        auth = {"Authorization": "Bearer " + key}
+        body = {
+            "model": "local-fast",
+            "messages": [{"role": "user",
+                "content": "ツールで端末TEST-001の状態を取得してください。"}],
+            "tools": [{"type": "function", "function": {
+                "name": "lookup_device",
+                "description": "端末の状態を取得",
+                "parameters": {"type": "object", "properties": {
+                    "device_id": {"type": "string"}}, "required": ["device_id"]}}}],
+            "tool_choice": "auto", "temperature": 0, "max_tokens": 2048
+        }
+        r = await c.post("/v1/chat/completions", headers=auth, json=body)
+        print("Tool selection HTTP:", r.status_code, flush=True)
+        assert r.status_code == 200
+        msg = r.json()["choices"][0]["message"]
+        calls = msg.get("tool_calls") or []
+        assert len(calls) == 1
+        call = calls[0]
+        assert call["function"]["name"] == "lookup_device"
+        assert json.loads(call["function"]["arguments"])["device_id"] == "TEST-001"
+        print("Tool name and arguments: PASS", flush=True)
+
+        confirm = secrets.token_hex(4)
+        assistant = {"role": "assistant", "content": msg.get("content"),
+                     "tool_calls": [{"id": call["id"], "type": "function",
+                         "function": {"name": call["function"]["name"],
+                                      "arguments": call["function"]["arguments"]}}]}
+        if isinstance(msg.get("reasoning_content"), str):
+            assistant["reasoning_content"] = msg["reasoning_content"]
+        body["messages"] += [
+            assistant,
+            {"role": "tool", "tool_call_id": call["id"],
+             "content": json.dumps({"status": "online", "confirmation": confirm})},
+            {"role": "user", "content": "ツール結果の確認コードと状態onlineを、結果に従ってそのまま回答してください。"}
+        ]
+        r = await c.post("/v1/chat/completions", headers=auth, json=body)
+        print("Tool result HTTP:", r.status_code, flush=True)
+        assert r.status_code == 200
+        reply = r.json()["choices"][0]["message"].get("content") or ""
+        assert confirm in reply and "online" in reply.lower()
+        print("Tool result used: PASS", flush=True)
+
+asyncio.run(main())
+PY
+/usr/bin/curl -fsS -o /dev/null -w 'vLLM HTTP %{http_code}\n' \
+  http://127.0.0.1:8000/health
+BASH
+~~~
+
+確認コードは毎回生成する。外部サービスは実際には呼び出さない。合成結果の確認コードを返すことが主な合格条件（状態文字列は指示にも含まれる）。この試験だけではOpenClawによる実ツール実行は確認されない。
+
 ## 3. 後続のネットワーク構築（未実施・事前確認が必要）
 
 現状のplanは9件create、complete:false。対象のbridge 172.30.96.0/24はまだ未作成で172.30.96.1へのbindは通常失敗する。NemoClaw所有予定のネットワークを別途手動作成しない。候補は、専用IPへの限定待受とbootstrapのためのFreeBind等、ホストファイアウォールの接続元・インターフェース制限、独立した非管理キー、専用の非rootサービス、root管理下の状態と秘密の配布を組み合わせる方法。管理CLIとsandboxには必要な認証情報だけを渡し、gh・SSH等は渡さない。既存LiteLLMのmaster keyはプロキシのみが持つ。bridge上のHTTPを用いる場合は平文通信リスクの評価、他のネットワークからの拒否・鍵の独立性の実測が必要。HTTPSの場合はOpenShellの証明書信頼方法も確認する。
+
+### 3.1 中継案（未確定）
+
+基本試験が成功したlocalhost専用Pythonアプリを変更せず、systemdのsocket activationとsystemd-socket-proxydを利用する案を優先して調査する。専用の172.30.96.1:14001にだけsocketをbindし、FreeBind=yesでNemoClawによるbridge生成前に待受の準備が可能か確認する。TCP中継先は127.0.0.1:14001の認証プロキシのみとする。0.0.0.0 bind、既存LiteLLMのListen変更、global ip_nonlocal_bind設定変更は不要な案である。NemoClaw所有のnetworkは手動作成しない。
+
+systemd-socket-proxydはTCP中継であり、認証・TLS終端・接続元情報の保持を行うHTTPプロキシではない。中継された接続はアプリからloopbackに見えるため、既存アプリのloopback判定だけでは接続元制限にならない。中継の有効化前にホストINPUT側で専用宛先IP/ポート、専用bridgeの実インターフェース・送信元CIDRの組に限定して許可し、それ以外を拒否する設計を採る。bridge生成前は拒否を初期状態とし、生成後に実際のinterface・所有関係を照合して許可する手順、または起動順序を検証する。既存firewallの方式に合わせ、SSHや既存サービスのrule、既定policyは変更せず、新規ルールだけを追加・個別に撤去できるようにする。外部LANや別bridgeから接続できないことを実測する。接続・起動順序が確立するまでapplyしない。
+
+初回の非機密pilotに限ってprivate bridgeのHTTPを検討する。専用キーは推論プロキシ用だけとし、マスターキーは上流へloopbackでのみ送る。HTTP中継は暗号化しないため、他のホスト・ネットワークへの拡張や機密処理はTLS等を確立するまで不可。OpenShellがcredentialed HTTP endpointを許容し、意図した経路で到達できるかも未確認。起動後はLandlock、Docker socket非公開、別の内部APIへの迂回拒否、予期しない外部通信、実HTTPのSSE、実OpenClaw Tool Callingを検証する。
+
+切戻し案：新規中継socketとserviceを停止し、専用プロキシを停止、今回追加したfirewall ruleだけを削除する。NemoClaw生成物は保存済みdeployment/stateを用いてdestroy planを先に確認する。既存コンテナ、既存ネットワーク、既存firewall ruleは削除しない。自動起動・永続化はpilot合格まで行わない。新規ネットワーク・firewallへの実変更はユーザー確認後のみ。
+
+参考：[systemd.socket / FreeBind](https://www.freedesktop.org/software/systemd/man/latest/systemd.socket.html)、[systemd-socket-proxyd](https://www.freedesktop.org/software/systemd/man/latest/systemd-socket-proxyd.html)。
+
+### 3.2 実機での読み取り確認（未実施）
+
+~~~bash
+/bin/bash <<'BASH'
+echo '=== systemd ==='
+systemd --version | head -n 1
+for exe in /usr/lib/systemd/systemd-socket-proxyd /lib/systemd/systemd-socket-proxyd; do
+  if [ -x "$exe" ]; then
+    printf 'socket-proxyd: %s\n' "$exe"
+    break
+  fi
+done
+
+echo '=== Firewall managers ==='
+for unit in ufw firewalld nftables; do
+  printf '%s: ' "$unit"
+  systemctl is-active "$unit" || true
+done
+if [ -x /usr/sbin/iptables ]; then
+  /usr/sbin/iptables -V
+fi
+if [ -x /usr/sbin/nft ]; then
+  /usr/sbin/nft --version
+  sudo /usr/sbin/nft -j list ruleset | /usr/bin/python3 -c '
+import json, sys
+for obj in json.load(sys.stdin).get("nftables", []):
+    c = obj.get("chain")
+    if c and "hook" in c:
+        print({k: c.get(k) for k in ("family","table","name","hook","prio","policy")})
+'
+fi
+
+echo '=== Candidate ports ==='
+ss -lnt '( sport = :14001 or sport = :17681 )'
+
+echo '=== Kernel security modules ==='
+sudo cat /sys/kernel/security/lsm 2>/dev/null || echo 'LSM list unavailable'
+BASH
+~~~
+
+読み取りのみ。nftの個別ruleや実機のLANアドレス、秘密は共有しない。nftがなければ不足を記録し、勝手にインストール・有効化しない。iptables legacy・既存管理ツール等の状態に応じて接続制限方式を再検討する。
 
 本試作はbridge接続・サービス永続化・TLSを実装しない。実機の試験、ネットワーク変更の影響と復旧案を確認し、ユーザーに確認後に進む。既存デプロイUID、YAML、stateを保持し、新しいplanで差分を確認する。まだapplyしない。
 
 ## 4. 模擬試験結果（2026-12-13）
 
-Python実行環境で構文確認と一時pytest 34件を実施し全件PASS。模擬HTTP上流・ASGI経由で認証拒否、経路拒否、モデル・上流変更・不正引数・画像URL拒否、応答フィルタ、上流エラー・redirect、並列拒否、リクエスト上限、loopback限定、JSON/SSE/function toolリクエスト転送を検証。実際のLLMによるtool選択・結果利用、実機依存ライブラリ・OpenClawの要求形状、実HTTPの逐次転送、disconnect時の回復・長時間負荷・追加の安全性試験は未検証。模擬テストファイルはリポジトリへ含めない。
+Python実行環境で構文確認と一時pytest 34件を実施し全件PASS。模擬HTTP上流・ASGI経由で認証拒否、経路拒否、モデル・上流変更・不正引数・画像URL拒否、応答フィルタ、上流エラー・redirect、並列拒否、リクエスト上限、loopback限定、JSON/SSE/function toolリクエスト転送を検証。実機既存venvでのimport、ASGI基本認証・JSON・SSE形式はその後確認済み。実際のLLMによるtool選択・結果利用、OpenClawの要求形状、実HTTPの逐次転送、disconnect時の回復・長時間負荷・追加の安全性試験は未検証。模擬テストファイルはリポジトリへ含めない。

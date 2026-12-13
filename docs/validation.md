@@ -79,6 +79,22 @@ QwenのDocker statsは4.744 GiB/121.7 GiB、CPU 3.09%、PIDS 240、Block I/O 80.
 
 [認証プロキシ](agent-proxy.md)のPython構文確認・模擬上流pytest 34件は全件PASS。実機LiteLLM/Qwen互換性・bridge隔離・OpenClaw・実HTTPのSSE時間特性は未検証。テストファイルはコミットしない。
 
+### P2 認証プロキシの実機ASGI基本試験（2026-12-13、ユーザー提供）
+
+| 項目 | 結果 |
+|---|---|
+| 固定コードSHA-256 | OK |
+| 認証 | キーなし401、不正401、正規200 |
+| モデル一覧 | local-fastのみ |
+| 拒否 | 管理API404、別モデル400、上流変更400 |
+| 通常推論 | HTTP 200、日本語の挨拶 |
+| SSE | HTTP 200、text/event-stream、[DONE]確認（ASGITransport） |
+| vLLM health | HTTP 200 |
+| メモリ | total 121 GiB、used 107 GiB、free 944 MiB、buff/cache 14 GiB、available 14 GiB |
+| Swap | 5.0 GiB / 15 GiB（今回si/so未測定） |
+
+短縮版の試験で推論2回。実機既存venvで動作したが、常駐サービス、実HTTPの逐次転送、合成Tool Calling往復、OpenShell/OpenClaw、bridge接続、隔離は未確認。新規待受・ネットワーク変更なし。[次の手順](agent-proxy.md)参照。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

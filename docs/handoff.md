@@ -90,7 +90,8 @@ P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX 
 - [x] 固定版CLI bundle展開、公式checksumと両ファイルのattestation検証、NemoClaw 0.1.0 / OpenShell 0.1.10のversion確認（2026-12-13）。
 - [x] OpenClaw固定digest Linux ARM64イメージ取得、ネットワーク・Listen・資源確認、vLLM health 200（2026-12-13）。
 - [x] 管理者専用bundleと初回plan（2026-12-13）。outcome=planned、complete=false、create 9件のみ、deferred 3件（推論キー、gateway互換性、Fabric capabilities）。既存deployment/stateを保持する。[詳細](nemoclaw.md)。
-- [ ] [推論専用プロキシの実機一時試験](agent-proxy.md)（模擬34件PASS、実機未適用）。専用CIDR 172.30.96.0/24、loopback gateway 17681、単一sandbox 4Gi/2 CPU、local-fast外部provider構成は候補。bridge側プロキシ172.30.96.1:14001は未稼働。ネットワーク・認証・隔離設計を確認するまでapplyしない。
+- [x] 推論専用プロキシの実機ASGI基本試験（2026-12-13）：認証・拒否・local-fast・日本語JSON・SSE形式PASS、vLLM health 200。模擬34件PASS。常駐サービス未適用。
+- [ ] [残りの合成Tool Calling往復・systemd/firewall/LSM確認](agent-proxy.md)。既存localhost試作を維持し、専用bridge側はsystemd socket中継＋接続元制御を候補とする。専用CIDR 172.30.96.0/24、loopback gateway 17681、単一sandbox 4Gi/2 CPUは暫定。bridge側172.30.96.1:14001は未稼働。ネットワーク変更・applyは影響・rollback確認とユーザー事前確認後のみ。
 - [ ] Docker管理操作の権限設計、sandboxからの隔離と実機互換性確認。
 - [ ] 既存のlocal-fastを利用し、不要なモデルや重複推論エンジンを導入しない構成を調査する。
 - [ ] sandboxからGatewayへの限定経路・非管理認証・ネットワーク制御を設計する。現時点で検査対象のDB設定はない。仮想キーの利用可否や代替方式は未調査。Gatewayの設定変更・DB追加・停止が必要なら影響・バックアップ・復旧手順を提示して事前に相談する。
