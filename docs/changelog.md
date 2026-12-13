@@ -65,6 +65,7 @@
 | P2 新経路UI会話とgateway特定 | 日本語会話成功、外部通信拒否報告あり。初回preflightは正常終了済みinitializeを含め2件を数えたため停止。稼働gatewayに絞る修正版を準備。plan/apply・実機設定変更なし |
 | P2 runtime復旧preflight成功 | 稼働gateway 1、loopback 17681、unless-stopped、4 unit active、変更なしplan・runtime ID一致。次は[永続dashboard forwardと再起動前退避](agent-proxy.md)。無人applyは設定せず、再起動未実施 |
 | P2 永続dashboard forward成功 | plan変更0、承認・archive読取/sha256 PASS、active/enabled、loopback 18789、OpenClaw/vLLM HTTP200。applyなし。次は[初回OS再起動総合検証](agent-proxy.md)。runtime停止時は手動復旧、再起動・復元未検証 |
+| P2 初回OS再起動 | 基準サービス・guard/material/proxy/relay/gateway/sandbox復旧、Qwen healthy、Open WebUI 200・relay401。dashboardはruntime-only update検出で安全停止。次は[承認付きruntime復旧](agent-proxy.md)。apply・実推論・復元未実施 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

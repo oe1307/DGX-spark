@@ -1623,7 +1623,9 @@ PY
 
 現行forwardを維持したままgateを試行し、unit検証後、実行中taskがなく一時的なUI切断を許容する場合のみENABLE-DASHBOARDと入力する。現在のYAML/state/rotation apply結果とworkspace/artifactsをroot専用pre-rebootへ退避し、archive読取とSHA-256を確認してから旧forwardだけを停止し、新forwardをstart/enableする。稼働中tarはアプリ整合性・別媒体保全・復元成功を保証しない。失敗時は新unitのdisable/stopと旧一時forwardの復旧を試みる（未検証）。Qwen/LiteLLM/OpenClaw runtime・sandbox/gateway/guardは変更しない。再起動時にruntimeが停止してplanに変更が出た場合、forwardは開始しないため、公式手順に沿った手動確認・承認付き復旧が必要。復旧後に新unitをstartする。上記forwardの切替とenableは実機成功。再起動と無人runtime applyは未実施。
 
-### 3.38 初回OS再起動の総合検証（次の作業・未実施）
+### 3.38 初回OS再起動の総合検証（実機：基準復旧成功・runtime手動復旧待ち）
+
+2026-12-13の実機出力：通常再起動後、Docker/LiteLLM、guard/material/proxy/relay.socket active、guard 2ルール復元、gateway・sandbox・supervisor・基準3コンテナ起動、Open WebUI HTTP200、relay未認証401。初期化中のQwenはHTTP000からHTTP200へ移行し、最終的にrunning/healthy。dashboardのgateはPlan changes 1、Manual recovery required、failedで安全停止。保存planはcomplete=true、deferred/unverified 0、fabric_agent.assistant updateのみ。apply・sandbox置換なし。初期化中のMemAvailable 46 GiB/Swap 0、vLLM HTTP200時18 GiB/Swap 583 MiB。新経路の実推論・復元・再起動後のMac接続は未確認。
 
 全作業を保存し、OpenClaw・Open WebUI・他サービスに実行中taskがないことを確認。失いたくないデータは必要に応じ別の保護された場所にも保全する。3.37節の退避は同一ホスト内の稼働中archiveであり、復元成功を保証しない。管理者が再起動を明示的に選択でき、DGXのローカルコンソールまたはSSHの再接続手段がある場合だけ `sudo systemctl reboot` を実行する。カーネル・Docker・ネットワーク・モデル設定の変更は行わない。既存コンテナを手動停止するとunless-stoppedによる再起動を妨げるため、手動停止せず通常のsystemd再起動を使用する。
 
@@ -1654,7 +1656,11 @@ done
 free -h
 ~~~
 
-基準サービスがactive、既存3コンテナがrunning、guardの2ルールが復元され、vLLM/Open WebUI HTTP200、relayの未認証HTTP401が期待。初期化中のactivating/HTTP000等はロード完了後に再確認し、無条件restartをしない。dashboardは変更なしplanなら起動を試みるが、runtime停止を検知して変更ありplanとなればfailedでも設計どおりの安全停止である。最新のroot専用boot-assets/dashboard-plan-*/plan.jsonの変更概要を確認し、sandbox置換・削除・不明な変更を含む場合はapplyしない。runtime-only updateでも明示承認と現在の退避・状態確認が必要。guardまたはrelayの復旧失敗時は開放・強制起動しない。自動復旧成功を宣言するには別途認証・日本語推論・Tool Callingと隔離の回帰、MacからのUI再接続が必要。初回再起動・自動復旧・バックアップ復元は未実施。
+基準サービスがactive、既存3コンテナがrunning、guardの2ルールが復元され、vLLM/Open WebUI HTTP200、relayの未認証HTTP401が期待。初期化中のactivating/HTTP000等はロード完了後に再確認し、無条件restartをしない。dashboardは変更なしplanなら起動を試みるが、runtime停止を検知して変更ありplanとなればfailedでも設計どおりの安全停止である。最新のroot専用boot-assets/dashboard-plan-*/plan.jsonの変更概要を確認し、sandbox置換・削除・不明な変更を含む場合はapplyしない。runtime-only updateでも明示承認と現在の退避・状態確認が必要。guardまたはrelayの復旧失敗時は開放・強制起動しない。自動復旧成功を宣言するには別途認証・日本語推論・Tool Callingと隔離の回帰、MacからのUI再接続が必要。初回再起動は実機実施済み。基準復旧・安全停止を確認。runtime手動復旧・バックアップ復元は未実施。
+
+### 3.39 再起動後のruntime手動復旧（次の作業・未実施）
+
+[復旧スクリプト](configs/agent-pilot-recover-runtime.py)を固定commit・SHA-256で取得し、Python構文確認後にroot・最小環境で既存WORKを引数に実行する。3.37節のYAML・archive checksumと現行guard、全依存unit、14001の認証401/401/200・local-fast、vLLM health、dashboard停止を確認する。毎回新規root専用boot-assets/runtime-recovery-*へplan・YAML/state・現時点のworkspace/artifacts archiveを保存し読取とSHA-256を確認する。秘密は出力しない。planはcomplete=true、deferred/unverified/warningsなし、fabric_agent.assistant updateの1件だけ、記録済みprimary runtime IDありの場合のみ許容。RECOVER-RUNTIME承認後にguard/healthと最新planを再確認し、同じruntime ID・変更内容のみならapplyを一度実行する。固定版のapplyはplanを再計算するため事前判定と完全一致する保証はなく、無人運用にはしない。別の管理操作と並行して実行しない。結果もsucceeded・runtime-only update・新runtime ID・dashboard token存在を確認し、既存の永続dashboard unitをstart（そのunit自身の変更なしplanとHTTP gateも必須）。成功時は新recovery-apply.jsonを現在のruntime/interface情報として使用する。新tokenはローカルでのみ取得し、共有しない。失敗時は再実行・destroy・状態上書き・sandbox再作成をせずprivateログを保持する。archiveのアプリ整合性・復元は未検証。実機未実施。
 
 ## 4. 模擬試験結果（2026-12-13）
 
