@@ -143,6 +143,10 @@ sandbox内Node.jsからhost test file visible=false、Docker socket visible=fals
 
 vLLM health HTTP 200、保存済み初回apply結果にinterfaceなし。ブラウザUI未設定。[dashboard変更plan](agent-proxy.md)を準備。sandbox置換、UI有効化、forward、agentデータバックアップは未実施。
 
+### P2 dashboard変更plan（2026-12-13、ユーザー実機出力）
+
+exit 0、planned、complete=true、fabric_agent.assistant/openshell_sandbox.assistant delete-create、terraform_data.agent_assistant update。deferred/unverified 0。applyなし。元YAML/stateを退避し候補YAML作成済み。agentデータ退避と置換は未実施。次は[sandboxデータ退避](agent-proxy.md)。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

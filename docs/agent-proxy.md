@@ -1034,7 +1034,9 @@ PY
 
 保存結果にUIがなければ、[stateの公式仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/state.md#agent-files)に基づくworkspace・artifacts・会話履歴の保全、変更planとメモリ影響の確認を先に行う。必要な置換は事前にユーザーへ確認する。UIの外部公開は行わず、OpenShell forward serviceのloopback待受とSSHトンネルを候補とする。現時点でUI有効化・再apply・新規ポート公開は未実施。
 
-### 3.21 dashboard有効化の変更plan（次の作業・未実施）
+### 3.21 dashboard有効化の変更plan（実機成功）
+
+2026-12-13の実機結果：plan exit 0、outcome=planned、complete=true。fabric_agent.assistant と openshell_sandbox.assistant は delete/create、terraform_data.agent_assistant は update。変更3件のみ、deferred 0、unverified 0。候補YAMLと元YAML/stateの退避は作成済み。applyは未実施。既存gateway/provider/modelへの変更はplan上なし。次は3.22節のagentデータ退避。
 
 [固定版interface仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/agents-inference/interfaces.md#enabling-an-interface)と[更新仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md#updates-and-recovery)ではharness settingsの変更はsandbox置換となる。現在のdeployment UID・gateway・provider・モデル・image・policy・資源設定を保持し、dashboard port 18789だけを追加する候補YAMLを別ファイルに作る。既存YAMLとstateをroot専用のpre-dashboard-planへ保存し、元のstateを参照してplanだけを実行。planはローカルstateに触れるため、他のlifecycle操作と並行しない。実機WORKに置換する。保存結果とstderrはroot専用、共有はresource/actionと完了状態のみ。元のdeployment.yamlを書き換えず、apply・停止・ポート公開は行わない。既存の非機密pilotの会話・workspace・artifactsのバックアップは別途必要。stateのコピーはそれらのバックアップではなく、旧stateへの上書きによる復旧も行わない。
 
@@ -1091,7 +1093,63 @@ print("No apply was run.")
 PY
 ~~~
 
-既存の候補/バックアップがある場合は停止して再利用可否を判断する。planの変更範囲、deferred・unverifiedを確認してから、[stateの公式仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/state.md#agent-files)に従い必要なagentデータを保全する。書き込み中データの整合性は保証しないため、バックアップ時はwriter停止要否も確認する。sandbox置換はユーザー承認後のみ実施する。UIポートをホストに直接公開せず、OpenShell forward serviceとSSHトンネルでloopbackに限定する案。候補plan・バックアップ手順は実機未検証。
+既存の候補/バックアップがある場合は停止して再利用可否を判断する。planの変更範囲、deferred・unverifiedを確認してから、[stateの公式仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/state.md#agent-files)に従い必要なagentデータを保全する。書き込み中データの整合性は保証しないため、バックアップ時はwriter停止要否も確認する。sandbox置換はユーザー承認後のみ実施する。UIポートをホストに直接公開せず、OpenShell forward serviceとSSHトンネルでloopbackに限定する案。候補planは実機成功。agentデータ退避は次節。
+
+### 3.22 sandboxデータの退避（次の作業・未実施）
+
+[固定版state仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/state.md#agent-files)によるworkspaceとartifacts（OpenClaw native homeを含む）を、認証済みsandbox execからtarでroot専用WORKへ退避する。既存の実機WORKへ置換し、エージェントへの依頼・並行操作がないときだけ実行する。既存のバックアップは上書きしない。archiveを展開せずに両ルート・検証marker・native homeの存在と通常ファイルの読み取りを検査し、SHA-256を保存する。出力は件数・サイズ・成否だけ。生データ・stderr・archiveは秘密を含み得るので共有しない。実機では未検証。
+
+~~~bash
+sudo /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
+  NEMOCLAW_DISABLE_TELEMETRY=1 /usr/bin/python3 - \
+  /var/lib/local-ai-nemoclaw-pilot.REPLACE_ME <<'PY'
+import hashlib
+import os
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+os.umask(0o077)
+work = Path(sys.argv[1])
+backup = work / "pre-dashboard-agent-data"
+backup.mkdir(mode=0o700)
+archive = backup / "sandbox-data.tar"
+cmd = [
+    str(work / "dist/linux_arm64/bin/nemoclaw"),
+    "osh", "--state-dir", str(work / "state"),
+    "--", "sandbox", "exec", "-n", "assistant",
+    "--no-tty", "--no-login-shell", "--",
+    "tar", "-C", "/sandbox", "-cf", "-", "workspace", "artifacts"
+]
+with archive.open("xb") as out, (backup / "backup.stderr").open("xb") as err:
+    r = subprocess.run(cmd, cwd=work, stdout=out, stderr=err)
+print("Backup exit code:", r.returncode, flush=True)
+if r.returncode != 0:
+    raise SystemExit("Backup failed; retain files. Do not apply.")
+
+with tarfile.open(archive, "r:") as t:
+    members = t.getmembers()
+    roots = {m.name.split("/")[0] for m in members}
+    assert {"workspace", "artifacts"} <= roots
+    assert any(m.isfile() and m.name.startswith("workspace/pilot-read-") for m in members)
+    assert any(m.name.startswith("artifacts/.fabric/state/nvidia.fabric.openclaw/") for m in members)
+    for m in members:
+        if m.isfile():
+            with t.extractfile(m) as f:
+                while f.read(1024 * 1024):
+                    pass
+with archive.open("rb") as f:
+    digest = hashlib.file_digest(f, "sha256").hexdigest()
+(backup / "SHA256SUMS").write_text(digest + "  sandbox-data.tar\n")
+print("Archive entries:", len(members))
+print("Archive bytes:", archive.stat().st_size)
+print("Archive validation: PASS")
+print("No apply was run.")
+PY
+~~~
+
+これは稼働中の非機密pilotのファイル退避であって、writer停止を伴う整合性保証済みsnapshotや履歴復元の試験ではない。tar警告/失敗時はapplyしない。重要な履歴の厳密な保存が必要ならwriter停止・native DB整合性と復元の確認を別途行う。停止・sandbox置換・再applyはこのコマンドでは実施しない。成功後、置換の影響と退避限界を説明してユーザーの承認を得る。旧stateを上書きして復旧しない。永続volumeへの移行はgateway設定変更も伴うため別工程とする。
 
 ## 4. 模擬試験結果（2026-12-13）
 
