@@ -155,6 +155,10 @@ Backup exit 0、96 entries、4,587,520 bytes、archive validation PASS、SHA-256
 
 Backup checksum PASS、適用前後vLLM HTTP200、直前plan 3件PASS、RECREATE-PILOT承認、apply exit 0、outcome succeeded、assistant runtimeあり、assistant/dashboard/18789。Mem total 121 GiB、used 109 GiB、free 838 MiB、buff/cache 13 GiB、available 12 GiB、Swap 5.0/15 GiB。UIのforward・token認証・新runtime推論/隔離回帰・復元・永続化は未検証。
 
+### P2 MacブラウザからのOpenClaw応答（2026-12-13、ユーザー実機出力・画面確認）
+
+OpenShell forward 127.0.0.1:18789からsandbox内のloopback port 18789へのgRPC転送成功。MacブラウザControl UIから日本語挨拶・応答を確認。基本UI接続・推論成功。新sandboxのTool Calling/隔離回帰、token更新・旧token拒否、永続化、長時間負荷は未検証。認証情報は記録しない。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

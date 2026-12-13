@@ -1260,7 +1260,9 @@ PY
 
 成功時にdashboard port 18789が結果に記載されることを確認。続いて新runtimeの推論・隔離回帰、OpenShell forward serviceでloopback限定待受、MacからSSHトンネル、token認証・ブラウザ応答確認を行う。tokenは共有しない。今回のコマンドではforwardを開始しない。失敗・結果ファイル存在時は再実行せず、root専用ログと現在stateを保持する。旧stateの上書き、無断destroy、再applyは行わない。backup.stderrが空でなければ原因確認まで停止する。
 
-### 3.24 dashboardへのloopback接続（次の作業・未実施）
+### 3.24 dashboardへのloopback接続（実機成功）
+
+2026-12-13のユーザー提供結果：OpenShell forward 127.0.0.1:18789からsandboxの127.0.0.1:18789へのgRPC転送成功。MacブラウザのOpenClaw Control UIで日本語の挨拶に応答した画面を確認。基本UI認証・ブラウザ推論成功。接続時の認証情報や生ログ・画面は記録しない。現在のruntimeはdashboard-apply.jsonを参照する。
 
 [固定版の公式interface仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/agents-inference/interfaces.md#forwarding-reading-the-token-and-signing-in)に従う。dashboard-apply.jsonの現在のinterfaceからtokenPathを取得し、認証済みsandbox execでUIのtokenを読む。tokenは操作者だけが見る端末に表示し、共有・コミット・生ログ出力を避ける。実機WORKに置換。DGX Spark上で実行し、OpenShell forwardをforegroundで127.0.0.1:18789のみに待ち受けさせる。UIの公開や再applyは不要。端末を開いたままにする。
 
@@ -1306,7 +1308,13 @@ PY
 ssh -o ExitOnForwardFailure=yes -N -L 127.0.0.1:18789:127.0.0.1:18789 USER@SPARK_HOST
 ~~~
 
-MacのブラウザでDGX端末に表示されたPrivate URLを開き、非機密の日本語挨拶を依頼して応答を確認する。URL fragmentのtokenを第三者と共有しない。ポート競合時は既存プロセスを停止せず原因を確認する。両forwardはCtrl+Cで終了でき、agent/modelは停止しない。SSH接続名・host/Mac側のport空き・実際のtoken認証・WebSocket・推論は未検証。再作成後の隔離・Tool Calling回帰、データ復元・永続化は別途確認する。
+MacのブラウザでDGX端末に表示されたPrivate URLを開き、非機密の日本語挨拶を依頼して応答を確認する。URL fragmentのtokenを第三者と共有しない。ポート競合時は既存プロセスを停止せず原因を確認する。両forwardはCtrl+Cで終了でき、agent/modelは停止しない。実際のloopback forward・Macブラウザ接続と日本語応答は成功済み。SSHの接続先や認証トークンは記録しない。再作成後の隔離・Tool Calling回帰、データ復元・永続化は別途確認する。
+
+### 3.25 dashboardトークン更新の準備（次の作業・未実施）
+
+認証トークンを共有・露出した場合は更新する。既存のDGX上のOpenShell forwardおよびMac側の18789用SSH forwardはCtrl+Cで停止する。これはruntime/modelの停止ではない。別のOpen WebUI用18080転送には影響しない。DGXで `sudo ss -lntp '( sport = :18789 )'` とvLLM healthを確認する。トークンの生値は表示・共有しない。
+
+固定版[interface仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/agents-inference/interfaces.md#forwarding-reading-the-token-and-signing-in)はruntime起動ごとにtokenが生成されることを記載。[更新仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md#agent-runtimes-during-apply)では停止したruntimeを同じsandbox内で更新する。[Fabric bridge設計](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/internal-docs/design/fabric-management.md#bridge-commands)の `fabric-agent-ctl stop --agent NAME --runtime-id ID` を用いる案を確認したが、操作者による停止からの実機復旧は未検証。停止の明示承認・現在の新sandboxの必要データ保全・他タスクなしを確認してから実施する。停止後の同一dashboard YAML/stateでplanし、既存sandbox/gateway/model/provider等の置換や削除が含まれる場合はapplyせず中止する。既存のstateを上書きしない。新tokenと旧tokenの相違、旧tokenの拒否、新runtime/UI推論を確認し、保存済みruntime/interface情報を新しいapply結果へ切り替える。現時点でruntime停止・再起動・token更新は未実施。再起動によるUI会話の継続は保証しない。
 
 ## 4. 模擬試験結果（2026-12-13）
 

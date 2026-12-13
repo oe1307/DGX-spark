@@ -50,6 +50,7 @@
 | P2 dashboard変更plan成功 | complete=true、agent/sandbox delete-createと管理情報updateの3件、deferred/unverified 0。元YAML/state退避済み、applyなし。[sandboxデータ退避](agent-proxy.md)を準備。退避・復元・置換は未実施 |
 | P2 sandboxデータ退避成功 | exit 0、96 entries、4,587,520 bytes、読み取り検証PASS、SHA-256保存。会話復元未検証、applyなし。[明示承認付きdashboard apply](agent-proxy.md)を準備。実機置換・UI接続は未実施 |
 | P2 dashboard有効化成功 | 退避checksumと直前plan確認、RECREATE-PILOT承認後apply succeeded、dashboard 18789、vLLM HTTP200、MemAvailable 12 GiB、Swap 5.0 GiB。現在の設定・結果はdeployment-dashboard.yaml/dashboard-apply.json。[loopback/SSH接続](agent-proxy.md)が次工程。UI実推論・新sandbox回帰・復元未確認 |
+| P2 MacブラウザUI応答成功 | OpenShell loopback forward成功、Macブラウザで日本語応答確認。基本ローカルAIエージェント環境成立。次は[トークン更新準備](agent-proxy.md)、新sandboxの隔離回帰と永続化。認証情報・画面・生ログなし |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
