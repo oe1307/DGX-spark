@@ -312,3 +312,7 @@ curl -fsS http://127.0.0.1:4000/v1/chat/completions \
 ### 5.3 改良stdioの実機自己試験とcredential照合準備（2026-12-13）
 
 配布スクリプトSHA-256照合OK、候補のserver code/markerのみ変更PASS、ホスト上の自己試験15項目PASS。stateの資格情報登録特定で安全停止（digest照合、追加退避・候補書込、plan、applyは未実施）。既存設定変更なし。固定版ソースの型付きserver参照に合わせて読取検査を修正。合成state回帰17項目（正常2/拒否15、state不変・秘密非表示）、MCP再試験15項目はローカルPASS。実機の修正版照合・改良候補plan・sandboxでのMCP統合は未確認。[詳細](mcp.md)。
+
+### 5.4 改良MCP候補の実機plan成功（2026-12-13）
+
+修正版SHA-256照合、server code/markerのみの編集、ホスト上の自己試験15項目PASS。managed openshell_inference 1件、型付きserver参照・Argon2id credential digestのplan前後照合PASS。設定/state退避PASS。元YAML前後plan exit 0、complete=true、変更0。改良候補plan exit 0、complete=true、fabric_agent.mcppilot、openshell_sandbox.mcppilot、terraform_data.agent_mcppilotのcreate 3件のみ。全plan deferred/unverified/warnings 0、既存assistant runtime ID一致。事後vLLM/Open WebUI/OpenClaw HTTP200、relay未認証401、MemAvailable 15 GiB、Swap 581 MiB。apply・サービス変更なし。実sandbox/MCP統合・起動後のリソース・切戻しは未確認。次工程の一時バックアップスクリプトは構文検査とローカル合成11ケース（archive4/baseline4/候補選択3）PASS、実機未実施。[詳細](mcp.md)。

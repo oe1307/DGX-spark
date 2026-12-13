@@ -26,7 +26,7 @@
 
 重要：現行[dashboard installer](configs/agent-pilot-install-dashboard.sh)の起動gateはdeployment-dashboard.yamlと現行stateの変更なしplanを必須とし、[runtime復旧](configs/agent-pilot-recover-runtime.py)は旧YAMLのバイト一致・単一assistant runtime updateを前提とする。同一deploymentへsandboxを追加applyすると旧YAMLでは削除等が計画され、dashboardの再起動や復旧が安全停止する可能性がある。候補planがcreateのみでも適用可とは判断しない。別deployment案との比較、正本YAML・gate・復旧・退避・切戻しの設計を整合させ、明示承認を得てから次工程へ進む。別deploymentでも既存gatewayや共有providerの管理・認証境界を確認する。
 
-## 4. 改良した合成stdioサーバーの候補準備（ローカル検証済み・実機未実施）
+## 4. 改良した合成stdioサーバーの候補準備（実機plan PASS）
 
 初期化をnew→initializing→readyで管理し、notifications/initialized前のtools/listとtools/callを拒否。公開toolはprobe_statusのみ、device_id=TEST-001以外・未知tool・余分な引数を拒否。ホストが生成した非機密ランダム照合値を引数で渡し、正しいtools/callの応答のみで返す。照合値はagentから絶対に不可視ではないため、実ツール利用の証明にはnative trace等による独立確認も必要。ネットワーク、外部ファイル操作、追加パッケージは使わない。2025-06-18を試験用の対応protocol versionとする。完全なMCP仕様実装ではない。
 
@@ -36,13 +36,13 @@
 
 初回改良候補準備の実機結果（2026-12-13）：スクリプトSHA-256照合OK、MCP argsのみの候補編集PASS、ホスト上のプロトコル自己試験15項目PASS。その後 `Expected one state credential registration; stop.` で安全停止。digest照合・設定/stateの新規退避・候補ファイル作成・plan・applyは未実施。既存設定変更なし。
 
-固定版[型付き参照実装](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/crates/nemoclaw-openshell/src/inputs.rs)と[resource type](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/crates/nemoclaw-openshell/src/lifecycle.rs)を再確認。推論登録はmanaged openshell_inferenceで、credential_env/endpoint/credential_sourceをserver参照内に保持する。初版はstate属性直下のcredential_envのみ検索しており、固定版schemaに不適合だった。実機stateの実際の構造は次の実行で確認する。修正版はmanaged openshell_inferenceが一意、rootの現行instanceが一つ、型付きserverの参照名・endpoint・api・credential_sourceが期待と一致、既定Argon2id digestの照合成功の場合に限り続行。deposed/tainted、曖昧な登録、欠落、旧構造、不一致は停止。秘密値・digest非表示、stateは読取のみ。ローカル合成stateによる17項目（正常2・拒否15）PASS、MCP自己試験15項目再PASS。新規installなし、一時スクリプトはGit管理外。次は修正版による実機credential照合・設定/state退避・改良候補plan・既存環境再確認（未実施）。applyなし。
+固定版[型付き参照実装](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/crates/nemoclaw-openshell/src/inputs.rs)と[resource type](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/crates/nemoclaw-openshell/src/lifecycle.rs)を再確認。推論登録はmanaged openshell_inferenceで、credential_env/endpoint/credential_sourceをserver参照内に保持する。初版はstate属性直下のcredential_envのみ検索しており、固定版schemaに不適合だった。実機stateの実際の構造は次の実行で確認する。修正版はmanaged openshell_inferenceが一意、rootの現行instanceが一つ、型付きserverの参照名・endpoint・api・credential_sourceが期待と一致、既定Argon2id digestの照合成功の場合に限り続行。deposed/tainted、曖昧な登録、欠落、旧構造、不一致は停止。秘密値・digest非表示、stateは読取のみ。ローカル合成stateによる17項目（正常2・拒否15）PASS、MCP自己試験15項目再PASS。新規installなし、一時スクリプトはGit管理外。修正版の実機結果（2026-12-13）PASS：スクリプトSHA-256照合、server code/markerのみの候補編集、ホスト自己試験15項目、managed openshell_inference 1件、型付きserver参照・Argon2id照合、設定/state退避。元YAML前後planはexit 0・complete=true・変更0、改良候補はexit 0・complete=true、fabric_agent.mcppilot/openshell_sandbox.mcppilot/terraform_data.agent_mcppilotの3 createのみ、既存assistant runtime ID一致、全planのdeferred/unverified/warnings 0。事後credential再照合PASS、3サービスHTTP200・relay401、MemAvailable 15 GiB・Swap 581 MiB。apply・サービス変更なし。実機sandboxのMCP統合は未確認。
 
-## 5. 運用・切戻し設計（候補・未実施）
+## 5. 運用・切戻し設計（候補・apply未実施）
 
 [固定版Multiple Sandboxes/Updates and Recovery](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md#multiple-sandboxes)は名前追加時の既存sandbox/provider identity維持を明記し、applyはplanを再計算する。初回の実MCPは同一deploymentの短時間・監視付き使い捨てmcppilot案を優先する。永続運用ではない。正本YAML・自動起動unitは試験中に変更しないため、予定再起動・dashboard unit再起動を避ける。予期しない再起動時は現行gateが変更ありplanでdashboardを安全停止し得る。既存UIの無停止を保証しない。このリスクの明示承認が必要。
 
-apply前には稼働中タスクがないこと、最新assistantのworkspace/artifactsの非破壊archive検証と設定/state退避、同一credential digest、guard/health、メモリ、直前planの3 create限定を確認する。現行gateを弱めない。applyは再planするため完全な事前保証はない。追加後は保存済み元YAMLで削除planを取得し、mcppilotの3 resourceのみdelete・既存assistant ID不変であることを確認した上で、承認付きで元YAMLをapplyして試験sandboxのみ削除する（試験データは破棄、必要な結果は退避）。destroyや旧stateの上書き復元は使わない。終了時に元YAMLの変更0、runtime ID、UI・推論・既存ファイルとdashboard起動gateを検証する。途中の予期しない変更/障害時は停止し、私的ログ・stateを保持して個別診断。rollback planの実機挙動は追加後に初めて確認可能。長期稼働時は正本YAML・起動gate・復旧・backupの整合化、共有providerと別deploymentの分離比較が必要。[D14](decisions.md#d14mcp初回試験は短時間の独立sandboxで行う)。
+次は稼働中タスクと他のlifecycle操作がないことを利用者が確認してから、最新assistantのworkspace/artifactsの非破壊archive検証と設定/state退避を行う。専用の一時バックアップスクリプトを用意した（Git管理外、SHA-256配布、構文検査・ローカル合成11ケースPASS：アーカイブ4、baseline plan4、候補選択3）。保存済み成功planの一意性・runtime ID、改良候補の厳密な再構成比較、credential digest、guardと7 unit active、HTTP health/認証/catalog、設定/stateのコピーと元ファイルの不変性、tarの必須パス・通常ファイル読取・SHA-256を検査する。実機退避は未実施。plan/apply/destroyは実行しない。tarは稼働中のコピーであり、アプリケーション整合性や実際のrestoreは未検証。apply前には改めて同一credential digest、guard/health、メモリ、直前planの3 create限定と最新退避の有効性を確認する。現行gateを弱めない。applyは再planするため完全な事前保証はない。追加後は保存済み元YAMLで削除planを取得し、mcppilotの3 resourceのみdelete・既存assistant ID不変であることを確認した上で、承認付きで元YAMLをapplyして試験sandboxのみ削除する（試験データは破棄、必要な結果は退避）。destroyや旧stateの上書き復元は使わない。終了時に元YAMLの変更0、runtime ID、UI・推論・既存ファイルとdashboard起動gateを検証する。途中の予期しない変更/障害時は停止し、私的ログ・stateを保持して個別診断。rollback planの実機挙動は追加後に初めて確認可能。長期稼働時は正本YAML・起動gate・復旧・backupの整合化、共有providerと別deploymentの分離比較が必要。[D14](decisions.md#d14mcp初回試験は短時間の独立sandboxで行う)。
 
 ## 6. 合格条件と次段階（未実施）
 
