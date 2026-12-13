@@ -219,6 +219,10 @@ Docker/LiteLLM/guard/material/proxy/relay.socket active、guard 2ルール復元
 
 固定script SHA-256 OK、再起動前archive照合PASS、復旧直前sandbox archive読取PASS、RECOVER-RUNTIME承認、前後のplanはruntime-only update、apply exit 0、新runtime ID・dashboard token存在、proxy/relayそれぞれ401/401/200・local-fast、OpenClaw/vLLM HTTP200、Runtime recovery PASS。sandbox再作成なしのapply結果。実ファイル/履歴保持、Mac新token認証・実推論、archive復元は未検証。
 
+### P2 再起動後Mac接続・実推論・履歴保持（2026-12-13、ユーザー実機報告）
+
+MacでOpen WebUI画面表示、OpenClaw日本語会話、再起動前会話履歴保持を確認。初回OS再起動・承認付きruntime復旧後のUI/実推論は合格。全ファイル保持、archive復元、SSH自動再接続、旧token拒否、native Tool Calling・隔離回帰は未検証。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

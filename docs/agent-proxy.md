@@ -1664,7 +1664,9 @@ free -h
 
 [復旧スクリプト](configs/agent-pilot-recover-runtime.py)を固定commit・SHA-256で取得し、Python構文確認後にroot・最小環境で既存WORKを引数に実行する。3.37節のYAML・archive checksumと現行guard、全依存unit、14001の認証401/401/200・local-fast、vLLM health、dashboard停止を確認する。毎回新規root専用boot-assets/runtime-recovery-*へplan・YAML/state・現時点のworkspace/artifacts archiveを保存し読取とSHA-256を確認する。秘密は出力しない。planはcomplete=true、deferred/unverified/warningsなし、fabric_agent.assistant updateの1件だけ、記録済みprimary runtime IDありの場合のみ許容。RECOVER-RUNTIME承認後にguard/healthと最新planを再確認し、同じruntime ID・変更内容のみならapplyを一度実行する。固定版のapplyはplanを再計算するため事前判定と完全一致する保証はなく、無人運用にはしない。別の管理操作と並行して実行しない。結果もsucceeded・runtime-only update・新runtime ID・dashboard token存在を確認し、既存の永続dashboard unitをstart（そのunit自身の変更なしplanとHTTP gateも必須）。成功時は新recovery-apply.jsonを現在のruntime/interface情報として使用する。新tokenはローカルでのみ取得し、共有しない。失敗時は再実行・destroy・状態上書き・sandbox再作成をせずprivateログを保持する。archiveのアプリ整合性・復元は未検証。上記のruntime手動復旧は実機成功。再実行不要。
 
-### 3.40 再起動後のMac接続・実推論（次の作業・未実施）
+### 3.40 再起動後のMac接続・実推論（実機成功）
+
+2026-12-13のユーザー実機報告：MacからOpen WebUIが開き、OpenClawで日本語会話ができ、再起動前の会話履歴が残っていることを確認。DGXの初回再起動・承認付きruntime復旧後のUI/実推論・会話履歴保持は合格。再接続経路の詳細、全workspaceファイルの保持、archive復元、旧token拒否、native Tool Callingおよび隔離回帰は未検証。
 
 Macでlocalhost 18080/18789のHTTPとlsofによるListen状態を確認する。既存接続が使えるなら新規forward不要。両portにListenがなく既存経路が切れていれば、標準SSHで明示loopback forwardを張る。既存port使用中なら原因を確認し、他のSSH muxを無断停止しない。例：
 
@@ -1675,7 +1677,37 @@ Macでlocalhost 18080/18789のHTTPとlsofによるListen状態を確認する。
   -L 127.0.0.1:18789:127.0.0.1:18789 USER@SPARK_HOST
 ```
 
--F /dev/nullはこの一時接続だけ既存SSH設定の重複forward・muxを回避する。既定のhost key検証を維持する。接続に独自IdentityFile等が必要なら既存設定確認後に調整する。既存の成功したrecovery-apply.jsonからassistant/dashboardのtokenPathをrootで確認し、認証済みnemoclaw osh sandbox exec経由で現在のtokenをローカル取得する。旧tokenを使い回さない。token付きURLは本人のブラウザのみで使い、チャット・GitHub・ログ共有には出さない。OpenClawの新しい短い非機密日本語会話と以前の会話/ファイル保持、Open WebUIの再接続を確認する。その後Mac側の恒久自動再接続を設計する。DGXのruntime復旧は承認付き手動のまま。
+-F /dev/nullはこの一時接続だけ既存SSH設定の重複forward・muxを回避する。既定のhost key検証を維持する。接続に独自IdentityFile等が必要なら既存設定確認後に調整する。既存の成功したrecovery-apply.jsonからassistant/dashboardのtokenPathをrootで確認し、認証済みnemoclaw osh sandbox exec経由で現在のtokenをローカル取得する。旧tokenを使い回さない。token付きURLは本人のブラウザのみで使い、チャット・GitHub・ログ共有には出さない。OpenClawの新しい短い非機密日本語会話と以前の会話/ファイル保持、Open WebUIの再接続を確認する。上記のUI/日本語会話・会話履歴保持は実機成功。DGXのruntime復旧は承認付き手動のまま。
+
+### 3.41 Mac SSH自動再接続の事前確認（次の作業・未実施）
+
+既存SSH設定・dotfiles・他のmuxには変更を加えない。Macのユーザー単位LaunchAgentで独立したSSHプロセスを管理し、既存18080/18789のloopbackのみの公開を維持する案。ログイン後の自動起動と切断時再接続を目的とするが、DGXのOpenClaw runtimeを復旧するものではない。Mac側の現行Listen、既存設定を使わない非対話SSH認証、予定label/配置先の競合を先に確認する。USER/SPARK_HOSTを実機値に置換する。
+
+~~~bash
+lsof -nP -iTCP:18080 -iTCP:18789 -sTCP:LISTEN
+
+/usr/bin/ssh -F /dev/null -T \
+  -o BatchMode=yes -o ConnectTimeout=8 \
+  -o StrictHostKeyChecking=yes -o UpdateHostKeys=no \
+  -o ControlMaster=no -o ControlPath=none \
+  -o ClearAllForwardings=yes -o ForwardAgent=no \
+  USER@SPARK_HOST /usr/bin/true
+printf 'Noninteractive SSH exit: %s\n' "$?"
+
+if launchctl print "gui/$(id -u)/com.localai.spark-tunnel" >/dev/null 2>&1; then
+  echo 'Tunnel LaunchAgent: loaded'
+else
+  echo 'Tunnel LaunchAgent: not loaded'
+fi
+if [ -e "$HOME/Library/LaunchAgents/com.localai.spark-tunnel.plist" ] ||
+   [ -L "$HOME/Library/LaunchAgents/com.localai.spark-tunnel.plist" ]; then
+  echo 'Tunnel plist: exists'
+else
+  echo 'Tunnel plist: absent'
+fi
+~~~
+
+SSH exit 0は現在のターミナル環境での無人認証成功を示す。LaunchAgent自身の環境・ログイン後の鍵利用・実再接続は別途検証する。失敗時はhost key確認・既存IdentityFile/agent利用等を調査し、host key検証を無効化したり秘密鍵のパスフレーズを勝手に外したりしない。既存forward使用中は停止せず、独立接続を競合しないportで試してから移行を計画する。予定labelやplistが存在する場合も上書きしない。Mac側の変更は未実施。
 
 ## 4. 模擬試験結果（2026-12-13）
 
