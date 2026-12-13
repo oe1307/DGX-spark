@@ -82,7 +82,7 @@ df -h /
 
 ### P2：汎用エージェント（基本推論成功・機能と隔離の検証中）
 
-2026-12-13、NemoClaw/OpenClawから既存local-fastへの初回日本語推論成功。専用endpoint認証401/401/200、Fabric/agentともsucceeded、MemAvailable 12 GiB、Swap 5.0 GiB。現時点は非機密pilot。再apply・接続ルール再変更は不要。続くファイル読み取り試験でもFabric/agent succeeded、内容完全一致を確認。ホストへの直接アクセス試験ではテストファイル・Docker socket不可視、host aliasの内部APIはENOTFOUND、bridge vLLMはEACCES。後続の確認でhost vLLM HTTP 200、保存済みinterfaceなしを確認。dashboard変更planはcomplete=true、agent/sandbox delete-create、管理情報updateの3件のみ、deferred/unverified 0。sandboxデータ退避は96 entries、4,587,520 bytes、読み取り検証PASS。dashboard applyは明示承認後に成功、assistant/dashboard/18789、vLLM HTTP200、MemAvailable 12 GiB、Swap 5.0 GiB。現在の設定はdeployment-dashboard.yaml、現在のruntime/interfaceはpre-dashboard-token-rotation/rotation-apply.json（dashboard-apply.jsonは履歴）。旧YAML/初回結果は履歴のみ。dashboard接続（3.24節）実機成功。Macブラウザから日本語応答確認。18789 forward停止後、token更新（3.26節）実機成功：退避PASS、承認済みstop、fabric_agent.assistant updateのみ、token変更確認、vLLM HTTP200。forwardの一時systemd管理（3.27節）実機成功：active、127.0.0.1:18789のみ待受、OpenClaw/vLLM HTTP200。新規Mac SSH背景起動はポート競合で未成立。既存経路で両UIの画面表示と新tokenでのOpenClaw会話成功を確認。次は[既存SSH待受確認（3.29節）](agent-proxy.md)、旧token拒否、隔離・Tool Calling回帰と永続化。
+2026-12-13、NemoClaw/OpenClawから既存local-fastへの初回日本語推論成功。専用endpoint認証401/401/200、Fabric/agentともsucceeded、MemAvailable 12 GiB、Swap 5.0 GiB。現時点は非機密pilot。再apply・接続ルール再変更は不要。続くファイル読み取り試験でもFabric/agent succeeded、内容完全一致を確認。ホストへの直接アクセス試験ではテストファイル・Docker socket不可視、host aliasの内部APIはENOTFOUND、bridge vLLMはEACCES。後続の確認でhost vLLM HTTP 200、保存済みinterfaceなしを確認。dashboard変更planはcomplete=true、agent/sandbox delete-create、管理情報updateの3件のみ、deferred/unverified 0。sandboxデータ退避は96 entries、4,587,520 bytes、読み取り検証PASS。dashboard applyは明示承認後に成功、assistant/dashboard/18789、vLLM HTTP200、MemAvailable 12 GiB、Swap 5.0 GiB。現在の設定はdeployment-dashboard.yaml、現在のruntime/interfaceはpre-dashboard-token-rotation/rotation-apply.json（dashboard-apply.jsonは履歴）。旧YAML/初回結果は履歴のみ。dashboard接続（3.24節）実機成功。Macブラウザから日本語応答確認。18789 forward停止後、token更新（3.26節）実機成功：退避PASS、承認済みstop、fabric_agent.assistant updateのみ、token変更確認、vLLM HTTP200。forwardの一時systemd管理（3.27節）実機成功：active、127.0.0.1:18789のみ待受、OpenClaw/vLLM HTTP200。新規Mac SSH背景起動はポート競合で未成立。既存経路で両UIの画面表示と新tokenでのOpenClaw会話成功を確認。既存SSH待受確認（3.29節）で単一mux、PPID=1、TTYなし、両ポートloopback限定を実機確認。次は[Mac側SSH接続維持設定確認（3.30節）](agent-proxy.md)、旧token拒否、隔離・Tool Calling回帰と永続化。
 
 P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX Spark側のNemoClaw/OpenClawとOpenShellを第一候補として現行の公式手順・ARM64対応・メモリ余裕・既存Docker/CDIとの互換性を確認する。Hermesは比較候補として維持する。
 
@@ -112,7 +112,8 @@ P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX 
 - [x] dashboardトークン更新（3.26節）：backup PASS、承認、runtime stop、fabric_agent.assistant updateのみ、token変更確認、vLLM HTTP200。sandbox置換なし。
 - [x] forwardの一時systemd管理（3.27節）：active、127.0.0.1:18789のみ、OpenClaw/vLLM HTTP200。現boot限り。
 - [x] 新tokenでのUI再接続（3.28節）：既存経路からログイン・会話成功。新規背景SSHはポート競合で未成立。
-- [ ] [既存Mac SSH待受確認（3.29節）](agent-proxy.md)：18080/18789の待受とTTYを読み取り確認。背景稼働、旧token拒否、隔離回帰、復元、永続化は未確認。
+- [x] 既存Mac SSH待受確認（3.29節）：同一muxが18080/18789をloopbackでListen、PPID=1、TTYなし。端末に直接所属しない。
+- [ ] [Mac側SSH接続維持設定確認（3.30節）](agent-proxy.md)：ControlPersist/keepaliveと端末終了後の接続を確認。旧token拒否、隔離回帰、復元、永続化は未確認。
 - [ ] 合成Tool Calling往復（2.1節）と実HTTP SSE、実bridgeの所有/interface確認、許可・隔離・通信保護の実機検証。
 - [ ] Docker管理操作の権限設計、sandboxからの隔離と実機互換性確認。
 - [x] 既存のlocal-fastを利用し、新規モデル・重複推論エンジンを導入せず初回推論成功。

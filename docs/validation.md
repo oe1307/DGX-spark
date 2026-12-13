@@ -171,6 +171,10 @@ local-ai-openclaw-forward.service active、openshell Listen 127.0.0.1:18789の�
 
 新規Mac SSH背景起動は既存ポート18080/18789の競合で失敗。既存経路で両UIの画面表示を確認し、更新後のtokenでOpenClawへログイン・正常な会話を確認したとの報告あり。旧tokenの拒否試験、Mac側SSHの端末独立性、再起動復旧は未確認。
 
+### P2 Mac側SSHの既存背景待受（2026-12-13、ユーザー実機出力）
+
+同一SSH muxが127.0.0.1:18789、127.0.0.1:18080、[::1]:18080にListen。PPID=1、TTY=??、STAT=Ss。端末に直接所属せず両ポートの転送を管理していることを確認。実際の端末終了後の再接続、ControlPersist/keepalive、ネットワーク断・再起動後の復旧は未確認。実機固有情報は記録しない。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

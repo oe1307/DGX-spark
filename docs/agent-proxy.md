@@ -1381,7 +1381,9 @@ ssh -fN -o ExitOnForwardFailure=yes \
 
 Macのブラウザから http://127.0.0.1:18080/ と http://127.0.0.1:18789/ へ接続。新tokenが必要な場合、現在のpre-dashboard-token-rotation/rotation-apply.jsonのinterfaceにあるtokenPathを使用し、3.24節の認証済みsandbox execでtokenのみを私用端末に取得する。forwardを重複起動しない。tokenの値を共有・コミットしない。旧tokenが拒否されることと新tokenでの非機密推論を別々に確認する。背景SSHはMacの再起動やネットワーク切断後の自動復旧を設定するものではない。ポート競合や接続エラー時には既存プロセスを無差別に終了しない。新tokenでのUI再認証・会話は確認済み。背景SSHの実体・端末終了後の継続、旧token拒否は未確認。
 
-### 3.29 Mac側の既存SSH待受確認（次の作業・未実施）
+### 3.29 Mac側の既存SSH待受確認（実機確認済み）
+
+2026-12-13のユーザー実機出力：同一のSSH muxプロセスが127.0.0.1:18789、127.0.0.1:18080、[::1]:18080をListen。PPID=1、TTY=??、STAT=Ss。両forwardがloopback限定で、既存のControlMasterが端末に直接所属せず稼働していることを確認。新規forwardは不要。実機固有のPID、ユーザー名、接続先、ControlPathは記録しない。実際に端末を閉じた後のHTTP再確認、ControlPersistの設定、ネットワーク断・再起動後の復旧は未確認。
 
 Mac上で次を実行し、既存の待受とプロセスの端末所属を確認する。停止・再接続・設定変更は行わない。認証情報やコマンド引数は出力しない。
 
@@ -1394,6 +1396,23 @@ done
 ~~~
 
 SSHの待受が既存の端末に所属していないか、loopback限定かを判定する。TTYなしは端末に直接所属しないことの手掛かりであり、ネットワーク断・Macの再起動後の復旧を保証しない。必要なら対象接続の設定と寿命を追加確認する。既存の接続を無差別に終了しない。
+
+### 3.30 Mac側SSH接続維持設定の確認（次の作業・未実施）
+
+Macの端末で以下を実行し、通常使用しているSSH接続先に対する有効設定から、接続共有・アイドル保持時間・keepaliveのみ抽出する。新規SSH接続を開始しない。既存の設定や稼働中masterは変更しない。さらに端末を閉じても両UIへ接続できることを確認する。ssh -Gは現在の設定を表示するため、起動済みmasterが同じ設定で開始したことまでは保証しない。
+
+~~~bash
+ssh -G USER@SPARK_HOST 2>/dev/null |
+  grep -E '^(controlmaster|controlpersist|serveraliveinterval|serveralivecountmax) '
+
+for port in 18080 18789; do
+  /usr/bin/curl --noproxy '*' -sS --max-time 5 \
+    -o /dev/null -w "Port $port: HTTP %{http_code}\n" \
+    "http://127.0.0.1:$port/"
+done
+~~~
+
+実際の端末終了後の再接続・Mac側自動再接続は未検証。DGX側は一時unitと/run内の資格情報に依存しており、再起動前にguardをfail-closedで先行起動する永続化設計、必要な資格情報の安全な保全、gateway/runtime復旧手順の確認が必要。再起動・既存サービス停止はまだ実行しない。
 
 ## 4. 模擬試験結果（2026-12-13）
 
