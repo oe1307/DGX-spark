@@ -223,6 +223,10 @@ Docker/LiteLLM/guard/material/proxy/relay.socket active、guard 2ルール復元
 
 MacでOpen WebUI画面表示、OpenClaw日本語会話、再起動前会話履歴保持を確認。初回OS再起動・承認付きruntime復旧後のUI/実推論は合格。全ファイル保持、archive復元、SSH自動再接続、旧token拒否、native Tool Calling・隔離回帰は未検証。
 
+### P2 Mac SSH自動再接続・正式LaunchAgent（2026-12-13、ユーザー実機出力）
+
+既存SSH設定あり/なしのBatchModeはexit 255。専用Ed25519鍵登録後の認証exit 0。別port LaunchAgentでは秘密鍵0644とhost key確認失敗を修正し、28080/28789 HTTP200。SIGTERM後にPID更新、HTTP200/200で再接続成功。Bitwardenバックアップと元秘密鍵のバイト一致・passphraseによる公開鍵導出確認、Git管理外へのコピー一致・権限0600・非対話認証exit 0。正式plist lint OK・enable/bootstrap、running、同一SSHのloopback 18080/18789、HTTP200/200。Mac再起動後の自動起動、正式版の強制終了後再接続、旧鍵整理、鍵の全経路の露出有無、転送制限負試験は未検証。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

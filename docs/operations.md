@@ -33,7 +33,7 @@ curl -sS -o /dev/null -w 'vLLM HTTP %{http_code}\n' http://127.0.0.1:8000/health
 
 処理中リクエストを終了してから停止・再起動。初期化に時間を要する。健康確認はモデルAPIへの実リクエストも行う。restart: unless-stoppedは明示停止したコンテナを勝手に起動しない設定だが、再作成や起動コマンドで起動できるため高精度モデルの排他制御は別途必要。
 
-OS起動時のDocker/LiteLLM、Compose restart policyは設定済み。NemoClaw pilotは専用guard、material、proxy、relay.socket、dashboard forwardを永続化し、現bootでの切替成功。guard/relay.socket/dashboardのenableを確認済み。dashboardは変更なしplanを起動条件とし、runtime復旧のための無人applyは行わない。初回OS再起動で基準サービスとguard/material/proxy/relayの自動復旧、dashboardの安全停止を実機確認。承認付きruntime-only applyと永続dashboard再起動も成功。再起動後のMac接続（Open WebUI画面）、OpenClaw日本語会話と会話履歴保持をユーザー実機報告で確認。Mac SSH自動再接続、全ファイル保持、archive復元は未検証。[再起動検証・復旧（3.38–3.40節）](agent-proxy.md)を参照し、無人applyや不要な再実行を避ける。
+OS起動時のDocker/LiteLLM、Compose restart policyは設定済み。NemoClaw pilotは専用guard、material、proxy、relay.socket、dashboard forwardを永続化し、現bootでの切替成功。guard/relay.socket/dashboardのenableを確認済み。dashboardは変更なしplanを起動条件とし、runtime復旧のための無人applyは行わない。初回OS再起動で基準サービスとguard/material/proxy/relayの自動復旧、dashboardの安全停止を実機確認。承認付きruntime-only applyと永続dashboard再起動も成功。再起動後のMac接続（Open WebUI画面）、OpenClaw日本語会話と会話履歴保持をユーザー実機報告で確認。Mac専用LaunchAgentは別port試験でSIGTERM後再接続成功、正式版running・loopback 18080/18789・HTTP200。ログイン時自動起動設定済みだがMac再起動後未検証。旧鍵整理、全ファイル保持、archive復元も未検証。[再起動検証・復旧（3.38–3.43節）](agent-proxy.md)を参照し、無人applyや不要な再実行を避ける。
 
 ## 3. よくあるエラー
 

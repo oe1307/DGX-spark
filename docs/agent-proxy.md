@@ -1679,7 +1679,7 @@ Macでlocalhost 18080/18789のHTTPとlsofによるListen状態を確認する。
 
 -F /dev/nullはこの一時接続だけ既存SSH設定の重複forward・muxを回避する。既定のhost key検証を維持する。接続に独自IdentityFile等が必要なら既存設定確認後に調整する。既存の成功したrecovery-apply.jsonからassistant/dashboardのtokenPathをrootで確認し、認証済みnemoclaw osh sandbox exec経由で現在のtokenをローカル取得する。旧tokenを使い回さない。token付きURLは本人のブラウザのみで使い、チャット・GitHub・ログ共有には出さない。OpenClawの新しい短い非機密日本語会話と以前の会話/ファイル保持、Open WebUIの再接続を確認する。上記のUI/日本語会話・会話履歴保持は実機成功。DGXのruntime復旧は承認付き手動のまま。
 
-### 3.41 Mac SSH自動再接続の事前確認（次の作業・未実施）
+### 3.41 Mac SSH自動再接続の事前確認（実機確認済み）
 
 既存SSH設定・dotfiles・他のmuxには変更を加えない。Macのユーザー単位LaunchAgentで独立したSSHプロセスを管理し、既存18080/18789のloopbackのみの公開を維持する案。ログイン後の自動起動と切断時再接続を目的とするが、DGXのOpenClaw runtimeを復旧するものではない。Mac側の現行Listen、既存設定を使わない非対話SSH認証、予定label/配置先の競合を先に確認する。USER/SPARK_HOSTを実機値に置換する。
 
@@ -1707,7 +1707,45 @@ else
 fi
 ~~~
 
-SSH exit 0は現在のターミナル環境での無人認証成功を示す。LaunchAgent自身の環境・ログイン後の鍵利用・実再接続は別途検証する。失敗時はhost key確認・既存IdentityFile/agent利用等を調査し、host key検証を無効化したり秘密鍵のパスフレーズを勝手に外したりしない。既存forward使用中は停止せず、独立接続を競合しないportで試してから移行を計画する。予定labelやplistが存在する場合も上書きしない。Mac側の変更は未実施。
+SSH exit 0は現在のターミナル環境での無人認証成功を示す。LaunchAgent自身の環境・ログイン後の鍵利用・実再接続は別途検証する。失敗時はhost key確認・既存IdentityFile/agent利用等を調査し、host key検証を無効化したり秘密鍵のパスフレーズを勝手に外したりしない。既存forward使用中は停止せず、独立接続を競合しないportで試してから移行を計画する。予定labelやplistが存在する場合も上書きしない。事前確認は実機実施済み。既存の両portのListenを確認、予定label/plist競合なし。既存設定の有無に関わらず非対話SSHはexit 255で失敗。専用鍵による接続へ進んだ。
+
+### 3.42 Mac SSH自動再接続の正式設定（実機成功、Mac再起動未検証）
+
+2026-12-13実機記録。通常のSSH/GitHubは従来のBitwarden SSH Agentを維持する。自動接続用には専用のpassphrase付きEd25519鍵とmacOSキーチェーンを利用。ssh-addはagent refused operationとなったため、IdentityAgent=none、AddKeysToAgent=no、UseKeychain=yesで専用鍵を直接使用する方針に変更した。DGX側のauthorized_keysは既存ファイルを退避して専用公開鍵のみ追記。鍵オプションはrestrict,port-forwarding,permitopen="127.0.0.1:8080",permitopen="127.0.0.1:18789",command="/usr/bin/true"。既存SSHサーバー全体の設定は変更していない。permitopenはlocal forwardingの宛先制限であり、remote forwardingを禁止した証明ではない。負試験・全転送方式の制限は未検証。
+
+専用鍵の対話・非対話認証はexit 0。LaunchAgentの試験（別port 28080/28789）は当初秘密鍵mode 0644で拒否され、0600へ修正。その後strict host key checkingで拒否されたため、既存の信頼できるDGX接続から公開host keyを取得してfingerprintを照合し、専用known_hostsを明示した。試験版はrunning・両HTTP200、対象jobにSIGTERMを送った後も別PID・両HTTP200で再接続成功。秘密鍵のGit追跡・ローカル履歴確認は出力なし、Bitwardenのバックアップからコピーした鍵と元鍵のバイト一致、passphraseによる公開鍵導出・fingerprint一致を確認。秘密鍵が0644になった経緯・他のアクセスや未取得履歴への露出は未確認。
+
+正式版はGit管理外の ~/Library/Application Support/localai-spark-tunnel（0700）へ秘密鍵id_ed25519とknown_hosts（0600）をコピー、cmp一致、対話・非対話認証exit 0。旧秘密鍵の削除は未実施。試験/旧ポートにListenなしを確認してから、~/Library/LaunchAgents/com.localai.spark-tunnel.plist を新規配置・lint OK・enable/bootstrap。既存dotfilesは変更していない。
+
+正式版のProgramArguments要点（USER/SPARK_HOSTと絶対パスは環境ごとに置換）：
+
+- /usr/bin/ssh -F /dev/null -NTn -i <専用秘密鍵絶対パス>
+- IdentitiesOnly=yes、IdentityAgent=none、AddKeysToAgent=no、UseKeychain=yes、BatchMode=yes、PreferredAuthentications=publickey
+- StrictHostKeyChecking=yes、UserKnownHostsFile（専用known_hostsの引用符付き絶対パス）、GlobalKnownHostsFile=/dev/null、HostKeyAlgorithms=ssh-ed25519、UpdateHostKeys=no
+- ForwardAgent=no、ExitOnForwardFailure=yes、ConnectTimeout=8、ServerAliveInterval=15、ServerAliveCountMax=6
+- -L 127.0.0.1:18080:127.0.0.1:8080 -L 127.0.0.1:18789:127.0.0.1:18789 USER@SPARK_HOST
+- RunAtLoad=true、KeepAlive=true、ThrottleInterval=15、StandardErrorPathは専用ディレクトリ内
+
+実機では正式job running、同一SSHプロセスのIPv4 loopback 18080/18789のみListen、両HTTP200。正式版のログイン時自動起動・鍵/キーチェーン利用、Mac再起動、正式版のプロセス再起動は未検証。DGX側のOpenClaw runtimeは従来どおり承認付き手動復旧。SSH keyやhost key実値、fingerprint、実機ログは記録しない。
+
+### 3.43 Mac再起動後の自動接続確認（次の作業）
+
+作業を保存し、Macのみを通常再起動してログインする。DGXは停止・再起動しない。ログイン後、手動SSHを張る前に次を確認する。手動kickstartも不要。
+
+~~~bash
+launchctl print "gui/$(id -u)/com.localai.spark-tunnel" |
+  grep -E 'state =|pid =|last exit code ='
+
+lsof -nP -iTCP:18080 -iTCP:18789 -sTCP:LISTEN
+
+for port in 18080 18789; do
+  curl --noproxy '*' -sS --max-time 5 \
+    -o /dev/null -w "Port $port HTTP %{http_code}\n" \
+    "http://127.0.0.1:$port/"
+done
+~~~
+
+running・両port loopback・HTTP200を確認できれば今回のログイン後自動接続は合格。失敗時は専用SSH stderrログを確認し、host key検証や鍵のpassphraseを無効化しない。旧秘密鍵は新配置とバイト一致・バックアップ・正式jobを確認したうえで、ユーザー承認後に旧コピーだけ整理する。秘密鍵が第三者に取得された可能性がある場合は専用公開鍵の失効・新規鍵発行を検討する。再起動後確認・旧コピー整理は未実施。
 
 ## 4. 模擬試験結果（2026-12-13）
 

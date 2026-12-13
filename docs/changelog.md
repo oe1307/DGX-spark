@@ -68,6 +68,7 @@
 | P2 初回OS再起動 | 基準サービス・guard/material/proxy/relay/gateway/sandbox復旧、Qwen healthy、Open WebUI 200・relay401。dashboardはruntime-only update検出で安全停止。次は[承認付きruntime復旧](agent-proxy.md)。apply・実推論・復元未実施 |
 | P2 再起動後runtime手動復旧成功 | archive照合/読取・明示承認、runtime-only update、新runtime/token存在、proxy/relay認証PASS、OpenClaw/vLLM HTTP200。次は[再起動後Mac接続・実推論](agent-proxy.md)。履歴保持、archive復元、自動再接続未検証 |
 | P2 再起動後Mac接続・実推論成功 | Open WebUI画面・OpenClaw日本語会話・再起動前会話履歴保持を実機報告で確認。次は[Mac SSH自動再接続preflight](agent-proxy.md)。全ファイル保持・archive復元・自動再接続・隔離回帰未検証 |
+| P2 Mac SSH自動再接続・正式移行 | 専用鍵、host key固定、別portのSIGTERM再接続PASS、Bitwardenバックアップ照合、Git管理外の鍵、正式job running・loopback 18080/18789・HTTP200。次は[Mac再起動後確認](agent-proxy.md)。旧鍵整理・ログイン後自動起動未検証 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
