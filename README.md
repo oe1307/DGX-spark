@@ -45,7 +45,7 @@ flowchart TD
 |---|---|---|
 | 高精度推論 | DeepSeek-V4.1-Flash-1017 + spark-ds41f（公式混合精度重み） | 未導入・ホスト互換性要確認 |
 | 代替モデル | GLM-5.3-Flash + TensorFold、Strata-DS、Project Maya等 | 比較予定 |
-| コーディング | OpenCode | 次の導入対象 |
+| コーディング | OpenCode | 当面保留（Macでの需要が生じたら再検討） |
 | 汎用エージェント | NemoClaw / OpenClaw、Hermes Agent | 未導入 |
 | 調査・外部ツール | LangGraph、MCP、Playwright、RAG | 未導入 |
 

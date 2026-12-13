@@ -101,7 +101,7 @@ Open WebUIとQwenはhost networking、SearXNGはbridge networking＋127.0.0.1:88
 
 ## 次の担当者へ
 
-まず [operations.md](operations.md) の現状確認を実行し、動作構成・バージョンを採取する。検索結果の品質や64Kの長時間安定性は [validation.md](validation.md) で評価する。次の導入は [roadmap.md](roadmap.md) のOpenCodeから。DeepSeek用の64 KiBカーネルやGPUモジュールへの変更は未実施であり、安易に変更しない。
+まず [operations.md](operations.md) の現状確認を実行し、動作構成・バージョンを採取する。検索結果の品質や64Kの長時間安定性は [validation.md](validation.md) で評価する。Mac向けOpenCodeは直近の需要がないため当面保留。P0の残項目を確認し、次は [roadmap.md](roadmap.md) の汎用エージェント（NemoClaw/OpenClaw、Hermes比較）の導入検討へ進む。DeepSeek用の64 KiBカーネルやGPUモジュールへの変更は未実施であり、安易に変更しない。
 
 ## 引き継ぎ・管理用ドキュメント
 

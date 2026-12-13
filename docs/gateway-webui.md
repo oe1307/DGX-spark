@@ -202,6 +202,6 @@ ssh -N -L 18080:127.0.0.1:8080 USER@SPARK_HOST
 
 新規チャットでlocal-fastを選択、日本語回答を確認済み。Reasoning、メモリ・ナレッジ等のツール利用表示、ユーザーへの追加質問UIを画面で確認。長期記憶の実際の保存・検索精度は未検証。Web検索は [web-search.md](web-search.md) 参照。
 
-初期個人利用ではLiteLLMマスターキーをUIで使用。将来は認証方式・DB要件を確認し、エージェント用の権限制限キーを分離する。
+初期個人利用ではLiteLLMマスターキーをUIで使用。2026-12-13に /v1/models のキーなし401、不正キー401、正規キー200、local-fastを実機確認した。検査対象のDB設定はなし（詳細は [validation.md](validation.md)）。エージェント用の非管理認証は未導入。Mac向けOpenCodeは保留のため、そのためだけのDB追加やGateway設定変更を行わず、汎用エージェントの導入時に認証方式・DB要件を確認する。
 
 参考：[LiteLLM OpenAI互換](https://docs.litellm.ai/docs/providers/openai_compatible)、[Open WebUI Quick Start](https://docs.openwebui.com/getting-started/quick-start/)

@@ -1,6 +1,6 @@
-# OpenCode（P1）導入準備
+# OpenCode（P1）導入準備・再開用資料
 
-2026-12-13（JST）。**準備案・実機未適用。** この手順はP0の現状照合と認証分離を先に行う。既存Qwen、LiteLLM、Open WebUI、SearXNGの起動設定、コンテナ、モデル、volume、カーネルを変更しない。
+2026-12-13（JST）。**当面保留・実機未適用。** ユーザーは直近でMac上のコーディング需要がないため導入を見送ると判断した。第1節の共通認証確認は実施済み。第2節以降は再開時の参考であり、現在はMacへの導入・トンネル設定・接続・検証を行わない。OpenCodeが必要になった時点で公式仕様と版、隔離、認証を再確認する。この手順はP0の現状照合と認証分離を先に行う。既存Qwen、LiteLLM、Open WebUI、SearXNGの起動設定、コンテナ、モデル、volume、カーネルを変更しない。
 
 ## 1. P0：現状と認証の確認（Sparkで実行）
 
@@ -49,6 +49,8 @@ BASH
 
 正規キー200・local-fastあり、キーなし/不正キー401または403を期待する。/v1/models の認証だけで推論APIの全経路の安全性を保証しない。異常なら先に原因を調べる。DBの表示は設定の手掛かりであり、DB稼働・仮想キー利用可能性を保証しない。マスターキーのみの現行テンプレートからは仮想キーの利用を断定できない。
 
+実機再確認結果（2026-12-13、ユーザー提供）：DB configuration: False、No key 401、Invalid key 401、Valid key 200、Models: ['local-fast']。/v1/modelsの認証はPASS。検査したconfig.yamlのgeneral_settings.database_urlとシェルのDATABASE_URLに有効値なし。仮想キー発行や他APIの認証は未検証。OpenCodeのためだけにDBを追加しない。共通のエージェント認証は汎用エージェント導入時に検討する。
+
 Sparkのメモリ・Swap、実際のdigest、HF revision、UI設定の採取は [versions.md](versions.md) に従う。クライアント候補Macは uname -sm が Darwin arm64、command -v opencode は出力なし（2026-12-13）。PATH外の既存バイナリは未確認。既存OpenCode設定・保存済みアカウント・プラグインの有無は値を出さず確認する。OS再起動は別作業とする。
 
 ## 2. 配置・セキュリティ
@@ -66,9 +68,9 @@ ssh -N -o ExitOnForwardFailure=yes \
 
 トンネルは人が管理する。エージェント用の環境にSSH認証情報をコピーしない。隔離VM等を用いる場合はトンネルのloopbackがどこに属するかを確認し、必要な接続のみ許可する。直接LANや外部へGatewayを公開しない。
 
-## 3. バージョン固定・導入候補
+## 3. バージョン固定・導入候補（再開時のみ）
 
-GitHubの [v2.5.1 release](https://github.com/anomalyco/opencode/releases/tag/v2.5.1)（2026-12-09 UTC公開、2026-12-13確認）を初回候補とする。既存のインストールを上書きせず、専用ディレクトリへ展開する。クライアントMacでの取得・版確認だけはP0の認証分離と並行して実行可能。Gateway接続やエージェントによる操作は非管理キー・隔離確認後に行う。実機導入済みバージョンではない。
+GitHubの [v2.5.1 release](https://github.com/anomalyco/opencode/releases/tag/v2.5.1)（2026-12-09 UTC公開、2026-12-13確認）を初回候補とする。既存のインストールを上書きせず、専用ディレクトリへ展開する。再開時はクライアントでの取得・版確認をP0の認証分離と並行して実行できるが、現在はMacへの導入を保留する。Gateway接続やエージェントによる操作は非管理キー・隔離確認後に行う。実機導入済みバージョンではない。
 
 | 配布ファイル | GitHub release assetのSHA-256 |
 |---|---|
@@ -97,7 +99,7 @@ GitHubの [v2.5.1 release](https://github.com/anomalyco/opencode/releases/tag/v2
 
 Linux ARM64版は対応するtar.gzを取得し、同様に sha256sum -c - で照合し、tar -tzf で内容確認後に専用ディレクトリで展開する。配布アーカイブの実際の構造と実行可否は未検証。署名の独立検証ではなくGitHub release metadataとの整合性確認である。専用ユーザーのグローバル設定で自動更新を無効化する場合は update: disable をV2公式設定に従い設定する。既存ユーザーの設定を上書きしない。
 
-## 4. V2設定と初回接続（P0・非管理キー・隔離確認後のみ）
+## 4. V2設定と初回接続（再開時、P0・非管理キー・隔離確認後のみ）
 
 [opencode.v2.json](configs/opencode.v2.json) はV2の公式ドキュメントをもとにした読み取り専用の初期テンプレート。JSON構文と文書上の主要キーを確認したが、v2.5.1バイナリでのschema検証・設定マージ・実行検証は未実施。V1の provider/npm/options/permission 形式と混用しない。
 

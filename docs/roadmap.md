@@ -10,12 +10,13 @@
 - [x] LiteLLM経由Tool Calling往復テスト
 - [x] SearXNG、Native Web検索、コンテキスト超過後の回答再テスト
 - [ ] 最終Web検索設定値、画像・長文、メモリ・Swap、バージョン記録、再起動総合確認
-- [ ] OpenCode（コーディングエージェント）
-- [ ] NemoClaw/OpenClaw（汎用AI）、Hermes Agent比較
+- [ ] NemoClaw/OpenClaw（汎用AI）、Hermes Agent比較（次の導入検討対象）
 - [ ] MCP・Playwright・隔離コード実行、権限制御・承認
 - [ ] DeepSeek公式重み + spark-ds41f、モデル排他制御
 - [ ] RAG、長期記憶、Deep Research、並列実行
 - [ ] 量子化・KV cache・エンジンの統一比較
+
+**当面保留：Mac向けOpenCode。** 2026-12-13のユーザー判断により、直近のコーディング需要がないためインストール・接続を見送る。既存手順・テンプレートは保存し、需要発生時に再検討する。汎用エージェントの導入をOpenCodeの完了に依存させない。
 
 ## 2. エージェントと共通ツール
 
@@ -23,7 +24,7 @@
 |---|---|
 | 汎用個人AI | NVIDIA NemoClaw / OpenClaw（OpenShell sandbox） |
 | 個人AI比較 | Hermes Agent（永続記憶・スキル） |
-| コーディング | OpenCode |
+| コーディング | OpenCode（当面保留） |
 | 調査・状態機械 | LangGraph |
 | 定型自動化 | n8n（候補） |
 | MCP | GitHub、Filesystem、Googleサービス、ブラウザ等 |
@@ -35,9 +36,9 @@
 | Memory | SQLite（会話・状態）＋Qdrant（知識検索） |
 | Retrieval | BGE-M3 + BGE-reranker-v2-m3、Dense/Sparse混合検索 |
 
-OpenCodeはGatewayの`http://127.0.0.1:4000/v1`、`local-fast`を利用（別ホストなら認証付きSSH転送等）。カスタムOpenAI互換provider、tools対応、64K context、最大出力初期案16384。V2.5.1を初期候補とする[準備手順とV2テンプレート](opencode.md)を整備済み（実機未適用）。初回は隔離した別クライアントを推奨し、非管理キーと読み取り専用ツールの検証から開始する。設定schemaはインストール版で確認。キーは環境変数等で提供し実値は記録しない。コードエージェントの作業ディレクトリ・テスト・Git操作を限定。
+OpenCodeの以下は将来再開時の参考案（当面実施しない）。OpenCodeはGatewayの`http://127.0.0.1:4000/v1`、`local-fast`を利用（別ホストなら認証付きSSH転送等）。カスタムOpenAI互換provider、tools対応、64K context、最大出力初期案16384。V2.5.1を初期候補とする[準備手順とV2テンプレート](opencode.md)を整備済み（実機未適用）。初回は隔離した別クライアントを推奨し、非管理キーと読み取り専用ツールの検証から開始する。設定schemaはインストール版で確認。キーは環境変数等で提供し実値は記録しない。コードエージェントの作業ディレクトリ・テスト・Git操作を限定。
 
-NemoClawはOpenShellで隔離、既存推論APIを選択。Express Installで不要なモデルを重複取得しない。OpenAI互換、local-fast、Chat Completions APIを優先し、sandboxからGatewayへの経路を設定。以前の調査ではNEMOCLAW_VLLM_PORT=4000が候補だったが現行のオンボーディング・OpenShell手順を確認する。ホストの127.0.0.1とsandbox内の127.0.0.1は同一とは限らない。
+次の導入検討対象はNemoClaw/OpenClaw。NemoClawはOpenShellで隔離、既存推論APIを選択。Express Installで不要なモデルを重複取得しない。OpenAI互換、local-fast、Chat Completions APIを優先し、sandboxからGatewayへの経路を設定。以前の調査ではNEMOCLAW_VLLM_PORT=4000が候補だったが現行のオンボーディング・OpenShell手順を確認する。ホストの127.0.0.1とsandbox内の127.0.0.1は同一とは限らない。LiteLLM /v1/models の認証は確認済みだが、検査対象のDB設定はなし。専用の非管理認証・隔離・メモリ余裕は導入前に確認し、既存Gatewayの変更や再起動を要する案は事前に相談する。OpenCodeのためだけのDB追加は行わない。
 
 参考：[NemoClaw Spark guide](https://build.nvidia.com/spark/nemoclaw/overview)、[Hermes Agent Spark guide](https://build.nvidia.com/spark/hermes-agent/instructions)、[OpenCode providers](https://opencode.ai/ja/docs/providers/)、[LangGraph](https://docs.langchain.com/oss/python/langgraph/overview)。
 

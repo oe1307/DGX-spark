@@ -56,7 +56,8 @@ QwenのDocker statsは4.744 GiB/121.7 GiB、CPU 3.09%、PIDS 240、Block I/O 80.
 | Listen | 4000/8000/8080/8888の全ポートが127.0.0.1 |
 | KV cache使用率 | 観測ログで最大8.9%、処理終了後0.0%。確保容量・最大concurrencyは未取得 |
 | 生成区間 | 38.0～41.8 tokens/s程度の区間を複数観測。混合負荷やその他の区間も含む既存ログであり、新規統一ベンチマークではない |
-| LiteLLM認証 | 未完了。zshのpath特殊変数によるPATH破損でcurl未実行。新規SSHセッションから再試行 |
+| LiteLLM /v1/models 認証 | PASS：キーなし401、不正キー401、正規キー200、登録モデルlocal-fast（Bashで再確認） |
+| LiteLLM DB設定 | DB configuration: False（検査したconfig.yamlのgeneral_settings.database_urlとシェルのDATABASE_URLに有効値なし）。DB稼働状況全体・仮想キー発行可否は未検証 |
 
 今回の確認は既存サービスの停止・再構成を伴わない。Web検索・推論・Tool Callingの新規回帰試験、再起動試験、復元試験は未実施。
 

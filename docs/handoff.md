@@ -15,7 +15,8 @@ DGX Spark 1台で高精度なローカルLLMと全用途対応エージェント
 | SearXNG | Compose稼働、ホスト・UIコンテナからJSON取得成功 |
 | Native Web検索 | 検索、再検索、URL取得、情報源付き最終回答の生成成功 |
 | コンテキスト管理 | 64K上限超過の後、同一質問の新規チャットで最終回答に成功。最終保存設定は未採取 |
-| OpenCode / NemoClaw / Hermes | 未導入 |
+| OpenCode | 未導入・当面保留（Macでのコーディング需要が直近ではない） |
+| NemoClaw / Hermes | 未導入。次のエージェント候補 |
 | DeepSeek / Strata / TensorFold / Project Maya | 未導入。比較・高精度候補 |
 | MCP / Playwright / 独自RAG / LangGraph | 未導入 |
 | 再起動・復旧試験 | 自動起動設定済み。OS再起動後の総合試験、バックアップ復元試験は未実施 |
@@ -42,6 +43,7 @@ ssh -N -L 18080:127.0.0.1:8080 USER@SPARK_HOST
 - Gateway経由のTool Calling：引数生成1.88秒、最終回答3.23秒、合計5.11秒でPASS。実ツールの外部通信は含まない。
 - 通常の短い日本語回答の安定生成区間：約38.9 tokens/s。モデル初期化649.37秒（全ダウンロード時間ではない）。
 - 2026-12-13 P0再確認（ユーザー実機出力）：LiteLLM active/enabled、Qwen/Open WebUI healthy、SearXNG稼働、4ポートは127.0.0.1、vLLM health 200。SearXNG追加後のMemAvailable 14 GiB、Swap 5.0 GiB、vmstatの初回累積値を除く4区間でsi/so 0、SSD空き3.3 TiB。新規の負荷試験ではない。[validation.md](validation.md)参照。
+- LiteLLM認証再確認（2026-12-13、ユーザー提供結果）：/v1/models はキーなし401、不正キー401、正規キー200、登録モデルlocal-fast。検査したconfig.yamlのgeneral_settings.database_urlとシェルのDATABASE_URLはいずれも有効な値なし（DB configuration: False）。全APIの認証・仮想キーの利用可否は未検証。OpenCodeのためだけのDB追加は行わない。
 - Web検索の初回はモデルにツールが渡らず、グローバル・モデル・チャット設定の調整後に成功。複数検索で25ソースを収集した際にContextWindowExceededError。検索結果数3、URL取得6000文字等を対策として提案し、最終画面では同じ質問で根拠URL付き回答が生成された。適用された数値の全項目と引用事実性は別途確認する。
 - LiteLLM 1.113.4、Open WebUI 0.14.0、3コンテナの稼働イメージID/RepoDigest、シェルPython 3.15.3を採取済み。[versions.md](versions.md)参照。HF snapshot候補は `b9ce18a6887e18c089fdea8509a33e63429a3300`（唯一のsnapshotとrefs/mainが一致）、稼働中revisionの確定・固定、B12X独立版、Gateway venv Python版、KV cache確保容量は未取得。
 - ZeroBrewのPodmanがdockerを隠しているため、ホストでは必ず標準の/usr/bin/dockerを使用する。現用の4 KiBカーネル、GPUドライバ、Swap設定は当面変更しない。
@@ -52,7 +54,8 @@ ssh -N -L 18080:127.0.0.1:8080 USER@SPARK_HOST
 ### P0：基準環境の再確認と不足データの採取
 
 - [x] サービス稼働、4ポートのlocalhost待受、vLLM healthを再確認（2026-12-13）。
-- [ ] LiteLLMの認証付きlocal-fast確認、キーなし/不正キー拒否、DB設定有無、SearXNG JSON APIの再確認。zshの特殊変数pathをループ変数にしたため一時的にPATHを上書きした。新規SSHセッションから [opencode.md](opencode.md) の認証確認を実行。
+- [x] LiteLLM /v1/modelsの認証付きlocal-fast確認、キーなし/不正キー拒否、検査対象のDB設定有無を再確認。[validation.md](validation.md) 参照。以前のzshのpath変数によるエラーはBash手順で回避。
+- [ ] SearXNG JSON APIの再確認。
 - [x] 稼働イメージID/RepoDigest、LiteLLM/Open WebUI版、シェルPython版を採取し [versions.md](versions.md) に記録。
 - [ ] HF稼働revision、B12X独立版、Gateway venv Python版を追加確認。
 - [ ] Web検索の最終保存値、Function Calling設定、不要ツールの有効状態をUIで確認して [web-search.md](web-search.md) に反映する。
@@ -71,19 +74,21 @@ vmstat 1 5
 df -h /
 ```
 
-### P1：OpenCode
+### P1：OpenCode（当面保留）
 
-2026-12-13引き継ぎ再開：公式V2仕様とv2.5.1の配布情報を確認し、[導入準備・P0認証確認・段階検証](opencode.md) と [読み取り専用テンプレート](configs/opencode.v2.json) を整備。初回は隔離したクライアント側を推奨する案。ユーザー提供のP0ログを一部採取済み。クライアントMacはDarwin arm64、OpenCodeはPATH上で未検出。固定版の専用ディレクトリへの展開・版確認は認証分離前に実施可能だが、非管理キー発行可否、隔離実行環境、設定・Tool Callingの動作は未確認。現用Gatewayのマスターキーをエージェントへ配布せず、非管理キーと隔離の確認後に接続する。P0の未確認項目とP1の実機検証は未完了。
+2026-12-13のユーザー判断：Macでのコーディング需要は直近ではないため、MacへのOpenCodeインストール・SSHトンネル設定・接続・検証は実施しない。OpenCode自体や将来のコーディング機能を計画から削除するものではない。準備済みの [導入手順](opencode.md) と [V2テンプレート](configs/opencode.v2.json) は再開用に保存する。導入先・固定版・認証・隔離は再開時に再確認する。現用Gatewayのマスターキーをエージェントへ配布しない。
 
-- [ ] 初回実行はMacを候補とし、固定版の展開・バージョン確認、専用ユーザー/VM等の隔離を確認。公式V2互換プロバイダー設定例は準備済み。
-- [ ] local-fastに接続。Sparkからは127.0.0.1:4000/v1、別ホストからは認証付きSSHトンネル等を利用する。キーはローカル環境変数等で提供。
-- [ ] まず読み取り専用のリポジトリ調査、次に隔離作業ディレクトリの小さな編集・テスト、差分レビュー、Tool Calling往復で検証する。
-- [ ] shellや外部書き込み権限を必要な範囲に限定し、READMEの扱い・テストコードの管理等は [AGENTS.md](../AGENTS.md) に従う。
-- [ ] 実際に導入できた版・設定・検証結果と障害を記録する。
+### P2：汎用エージェント（次の導入検討対象）
 
-### P2以降
+P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX Spark側のNemoClaw/OpenClawとOpenShellを第一候補として現行の公式手順・ARM64対応・メモリ余裕・既存Docker/CDIとの互換性を確認する。Hermesは比較候補として維持する。
 
-NemoClaw/OpenClawとOpenShell → MCP/Playwright → 高精度モデル（DeepSeek公式重みとspark-ds41f） → モデル排他管理 → 独自RAG・Deep Research。高精度モデルのホスト要件は未検証で、現在の4 KiBカーネルを無断で変更しない。[roadmap.md](roadmap.md) を参照する。
+- [ ] 既存のlocal-fastを利用し、不要なモデルや重複推論エンジンを導入しない構成を調査する。
+- [ ] sandboxからGatewayへの限定経路・非管理認証・ネットワーク制御を設計する。現時点で検査対象のDB設定はない。仮想キーの利用可否や代替方式は未調査。Gatewayの設定変更・DB追加・停止が必要なら影響・バックアップ・復旧手順を提示して事前に相談する。
+- [ ] エージェントの権限・隔離・ツール呼出し、既存Qwen環境のメモリ余裕と回帰検証を計画する。無制限sudo・Docker socket・認証なしvLLMへの迂回アクセスを許可しない。
+
+### P3以降
+
+MCP/Playwright → 高精度モデル（DeepSeek公式重みとspark-ds41f） → モデル排他管理 → 独自RAG・Deep Research。高精度モデルのホスト要件は未検証で、現在の4 KiBカーネルを無断で変更しない。[roadmap.md](roadmap.md) を参照する。
 
 ## 5. 引き継ぎ更新ルール
 

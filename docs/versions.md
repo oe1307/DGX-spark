@@ -50,9 +50,10 @@ HF revisionはモデル取得時に明示固定していないため、今後の
 | SearXNG version | 2026.12.12-24d2ed53d（起動ログ） |
 | SearXNG image | docker.io/searxng/searxng:latest |
 | SearXNG digest / image ID | image ID `sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0`、RepoDigest `searxng/searxng@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0`（2026-12-13採取）。Composeへのdigest固定は未実施 |
-| OpenCode / NemoClaw / Hermes / DeepSeek | 未導入。候補クライアントMacはDarwin arm64、OpenCodeはPATH上で未検出。実際の導入時に版を記録 |
+| OpenCode | 未導入・当面保留。候補MacはDarwin arm64、PATH上で未検出。再開時に版を再確認 |
+| NemoClaw / Hermes / DeepSeek | 未導入。実際の導入時に版を記録 |
 
-OpenCode v2.5.1は2026-12-13に公式リリースを確認した導入候補であり、実機インストール済みではない。配布ファイルとSHA-256は [opencode.md](opencode.md) を参照。
+OpenCode v2.5.1は2026-12-13に公式リリースを確認した当時の導入候補であり、実機インストール済みではない。同日のユーザー判断でMac向け導入は保留。再開時は候補版を再評価する。配布ファイルとSHA-256は [opencode.md](opencode.md) を参照。
 
 検討時のspark-ds41f-1209等は [model-research.md](model-research.md) の調査記録であり、この環境のインストール済みバージョンではない。
 
