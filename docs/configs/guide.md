@@ -21,7 +21,7 @@
 
 | [agent-pilot-stage-inference.sh](agent-pilot-stage-inference.sh) | 既存root専用WORKを引数にrootで実行 | 永続proxy/relayを別名で準備。systemd verify・暗号化credential読込を確認、新proxy/relayは未起動。実機準備PASS、切替未実施。[3.34節](../agent-proxy.md) |
 
-| [agent-pilot-cutover-inference.sh](agent-pilot-cutover-inference.sh) | 既存root専用WORKを引数にrootで実行 | 永続unit準備成功後のみ。明示承認後に旧proxy/relayを切替、認証・guard・health確認、enable、失敗時に条件付き切戻し。実機未検証。[3.35節](../agent-proxy.md) |
+| [agent-pilot-cutover-inference.sh](agent-pilot-cutover-inference.sh) | 既存root専用WORKを引数にrootで実行 | 永続unit準備成功後のみ。明示承認後に旧proxy/relayを切替、認証・guard・health確認、enable、失敗時に条件付き切戻し。実機切替PASS、切戻し・再起動未検証。[3.35節](../agent-proxy.md) |
 
 ## 1. 適用時の注意
 

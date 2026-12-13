@@ -1539,11 +1539,69 @@ BASH
 
 systemd-analyze verify後に新規unitを配置し、daemon-reload、materialのみ起動する。実systemdの暗号化credential読み込みと既存ファイル一致を確認するが、/runが空の状態の復元とboot順序はまだ未試験。新proxy/relayはinactive、socketはdisabledのまま。現在の一時サービス・エージェント・推論コンテナを止めず、切り替えも行わない。現段階ではguardのみ自動起動対象。新unitが既に存在する場合は中止する。上記準備は実機成功済み。次はタスク終了確認・ユーザー承認後の短時間の推論経路切り替え、401/401/200とlocal-fast、OpenClaw推論の回帰試験、enableを行う。異常時は新サービスを停止し、保存済み一時unit構成での復旧を検討する。rootの並行操作によるguard変更や再起動後runtimeの復旧は別工程。
 
-### 3.35 永続proxy/relayへの切り替え（次の作業・未実施）
+### 3.35 永続proxy/relayへの切り替え（実機成功）
+
+2026-12-13のユーザー実機出力：固定installer SHA-256・bash構文確認、事前proxy/relay 401/401/200・local-fast、vLLM/OpenClaw HTTP200、明示CUTOVER-INFERENCE承認。切替後もproxy/relayそれぞれ401/401/200・local-fast、新proxy/socket/relay active、vLLM/OpenClaw HTTP200、新socket enabled、Persistent inference cutover PASS。旧一時proxy/relayから永続経路への移行成功。guard/materialは依存関係から起動する。切戻しは発動せず未検証。切替後のブラウザ実推論とOS再起動は未検証。旧切替スクリプトを再実行しない。
 
 [切り替えスクリプト](configs/agent-pilot-cutover-inference.sh)を固定commitから取得し、SHA-256・bash構文を確認してrootでWORKを引数に実行する。現行guard、unit原本との一致、credential復号一致、旧一時unitの稼働、新unit未起動・socket disabled、vLLM/OpenClaw HTTP、proxyとrelayのそれぞれ401/401/200・local-fastを先に確認する。認証情報の値・応答本文は出力しない。旧unit定義をroot専用inference-cutoverに退避し、実行中のagent taskがなく一時的な推論中断を許容する場合のみCUTOVER-INFERENCEと入力する。
 
 旧relay socket/service、旧proxyのみを停止し、14001の空きとguardを確認して新relay.socketを起動する。新proxy/relayのHTTP認証・model catalog、guard、vLLM/OpenClaw HTTP、unit状態が成功した場合のみ新relay.socketをenable。guard/credential material/proxyは依存で起動する。OpenClaw runtime・sandbox・gateway・model・既存UIは停止・再applyしない。失敗・INT/TERM時には新socketをdisable、新unitを停止、guardとportを確認して旧一時unitの再起動・同じ設定での再生成を試みる。guard不一致・port競合・旧unit不整合等では中止する。切り戻し自体も実機未検証で、成功を保証しない。失敗時は再起動せず、途中成果を保持する。新経路でのOpenClaw実推論はブラウザで別途確認する。boot順序、/runからの復元、runtime/forward自動復旧、隔離回帰はまだ未検証。
+
+### 3.36 runtime復旧に向けたpreflight（次の作業・未実施）
+
+現在の永続推論経路でMacのOpenClaw UIから非機密の短い日本語メッセージを送り、実応答を確認する。HTTP200・catalogだけでは実推論を証明しない。DGXでは現在の管理gateway restart policy、永続unit稼働、現在のdeployment-dashboard.yaml/stateでの変更なしplan、記録済みruntime ID一致を確認する。実機WORKへ置換。planのログはroot専用boot-assets/recovery-preflightに保存し、認証情報・runtime IDは出力しない。新規作成のみで、再実行しない。applyはしない。
+
+~~~bash
+sudo /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
+  NEMOCLAW_DISABLE_TELEMETRY=1 /usr/bin/python3 - <<'PY'
+import json
+import os
+import subprocess
+from pathlib import Path
+
+os.umask(0o077)
+work = Path("/var/lib/local-ai-nemoclaw-pilot.REPLACE_ME")
+docker = "/usr/bin/docker"
+ids = subprocess.check_output(
+    [docker, "ps", "-aq", "--filter", "label=nemoclaw.nvidia.com/uid"], text=True
+).split()
+print("Managed gateway count:", len(ids), flush=True)
+assert len(ids) == 1
+subprocess.run([docker, "inspect", "--format",
+    "Gateway restart={{.HostConfig.RestartPolicy.Name}} status={{.State.Status}}",
+    ids[0]], check=True)
+subprocess.run(["systemctl", "is-active", "local-ai-pilot-guard.service",
+    "local-ai-pilot-material.service", "local-ai-pilot-proxy.service",
+    "local-ai-pilot-relay.socket"], check=True)
+
+out = work / "boot-assets/recovery-preflight"
+out.mkdir(mode=0o700)
+env = dict(os.environ, LOCAL_AI_AGENT_KEY=Path(
+    "/run/local-ai-agent-pilot/credentials/agent.key").read_text().strip())
+with (out / "plan.json").open("xb") as stdout, (out / "plan.stderr").open("xb") as stderr:
+    p = subprocess.run([str(work / "dist/linux_arm64/bin/nemoclaw"),
+        "plan", "--non-interactive", "-o", "json", "--progress", "off",
+        "--state-dir", str(work / "state"), str(work / "deployment-dashboard.yaml")],
+        cwd=work, env=env, stdout=stdout, stderr=stderr)
+print("Plan exit:", p.returncode, flush=True)
+assert p.returncode == 0
+plan = json.loads((out / "plan.json").read_text())
+print("Outcome:", plan.get("outcome"))
+print("Complete:", plan.get("complete"))
+print("Deferred:", len(plan.get("deferred", [])))
+print("Unverified:", len(plan.get("unverified", [])))
+print("Changes:", [(x["resource"], x["actions"]) for x in plan.get("changes", [])])
+old = json.loads((work / "pre-dashboard-token-rotation/rotation-apply.json").read_text())
+same = plan.get("agents", {}).get("assistant", {}).get("runtimeId") == old["agents"]["assistant"]["runtimeId"]
+print("Same recorded runtime:", same)
+assert plan.get("outcome") == "planned" and plan.get("complete") is True
+assert not plan.get("changes") and not plan.get("deferred") and not plan.get("unverified")
+assert same
+print("Recovery preflight: PASS")
+PY
+~~~
+
+固定版の[host reboot復旧手順](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md#recovering-after-a-host-reboot)はDocker gatewayの再起動後にplan/applyでruntimeを復旧する。ただしsandbox自体が終了している場合は置換によりファイル・履歴が消失する。[CLI仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/reference/cli.md)ではapplyが独自のchecked planを再計算し、事前planを固定して適用するCLI引数がない。無人applyがsandboxを置換しないことは保証できないため、現時点では自動applyをenableしない。まず事前状態の確認、必要データの保全、boot時のread-only planと復旧可否判定、明示承認付きruntime復旧、loopback forward復旧を設計する。初回再起動は別途承認・保守作業として実施する。管理gateway restart policy、/run消失時のmaterial復元、実boot順序、runtime/forward自動復旧、隔離回帰は未検証。
 
 ## 4. 模擬試験結果（2026-12-13）
 

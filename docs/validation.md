@@ -195,6 +195,10 @@ proxy SHA-256 OK、Firewall snapshot PASS、agent.key/master.key encrypted round
 
 固定installer照合、bash -n、proxy SHA-256 OK、material active、OpenClaw/vLLM HTTP200、Persistent inference units staged PASS。新proxy/relayはinactive、socket未enable。暗号化credential読込と既存ファイル一致を確認。切替、/run消失時の復元、再起動、実推論・隔離回帰は未検証。
 
+### P2 永続推論経路切替（2026-12-13、ユーザー実機出力）
+
+固定installer SHA-256 OK・bash -n、事前/事後proxy/relay 401/401/200・local-fast、CUTOVER-INFERENCE承認、新proxy/socket/relay active、vLLM/OpenClaw HTTP200、新socket enabled、Persistent inference cutover PASS。切戻しは発動せず未検証。新経路実推論、/run消失時の復元、再起動・runtime/forward復旧は未検証。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。
