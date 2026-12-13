@@ -101,6 +101,7 @@
 | P3 BPF設定確認・socket activation代替試作 | PID1 version/制限property・kernel BPF関連5項目y、Features省略でBPF_FRAMEWORK未確定。継承loopback FD+PrivateNetwork/AF_UNIX限定案、実seccomp併用ローカル9件PASS、候補2unit構文verify PASS。実機隔離/起動未検証、専用unit差替え/socket追加は別承認。[詳細](mcp.md) |
 | P3 socket activation限定変更承認・切替準備 | 専用unit退避/差替え・socket追加・PrivateNetwork・一時起動/検証/停止の明示承認。既存venv/UID/credential再利用、旧ログ/hash照合・退避、新baseline保存、namespace/seccomp/認証/audit・両unit停止検査スクリプト。構文・切替22件＋継承FD/seccomp9件再試験PASS、実機未適用。[詳細](mcp.md) |
 | P3 socket activation実機成功・限定egress試作 | -BPF_FRAMEWORKでsocket bind制限ビルド時非対応確認。専用unit差替え、loopback/UID/net namespace/seccomp/MCP拒否/audit/両unit停止・既存baseline比較PASS、MemAvailable15.95→15.89 GiB。実上流無効のhost-only完了。別UID/専用UNIX socket/独立approvalの固定egress試作9件PASS（実UDS/子seccomp・合成上流）。実機egress/実検索/恒常化未承認・未実施。[詳細](mcp.md) |
+| P3 限定egress導入・公開query一回の実検索承認 | 新規別UID/専用UDS/監査DB・MCP限定一時変更・mock合格後の固定query一回と外部送信・host-only復帰を承認。導入/二段階試験/停止・復元スクリプト、追加11件＋既存9件再試験、mock/real unit構文verify PASS。実機未実施。実egress OS宛先制限・恒常化未証明。[詳細](mcp.md) |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

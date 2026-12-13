@@ -396,3 +396,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.24 socket activation実機成功・専用UNIX socket egress試作（2026-12-13）
 
 ユーザー実機結果：-BPF_FRAMEWORK、切替SHA-256一致、旧失敗証跡/immutable files/専用credential/旧unit退避、実機verify。単一loopback listener・専用UID/GID/capabilityなし/NoNewPrivs、別net namespace(loのみ)・seccomp・新規INET拒否・activation FD、MCP auth401/401・Host/Origin/単一tool/未承認拒否、private DB approval0/denied2/request ID、journalキー/合成query非混入、両unit停止未enable/port閉鎖、専用immutable filesと既存fresh baseline前後比較PASS、4サービス200/Proxy・Relay401/401/200/local-fast維持。MemAvailable15.95→15.89 GiB。host-only実機試験完了、実上流なし。実機外固定egress仲介9件PASS（ASGI/MockTransport、実UDSと子seccompの組合せで両Store消費/再利用拒否、合成上流のみ、同一OS UID）。実機別UID/permission/launcher/unit、egressプロセスOS宛先制限、実検索、OpenShell接続、恒常化未検証。次は限定承認とegress導入手順。[詳細](mcp.md)。
+
+### 5.25 限定egress実機試験の承認・準備（2026-12-13）
+
+新規専用UID/UDS/service/audit DB、MCP一時変更、mock合格後の公開query SearXNG documentation 一回の実検索・外部送信、停止/host-only復元をユーザー明示承認。実機外で追加11件PASS（固定transport制約/実版mock注入、実loopback TCPとUDS連結/両audit/replay、ログ漏洩拒否、unit/hash、停止順/起動失敗、mock失敗で実phase未到達、復元/active拒否）。既存egress9件再試験PASS、ExecStart置換した両phaseの4 unit systemd257 verify exit0。実機別UID/permission/systemd255/実検索/復元は未実施。mock egressもPrivateNetwork/AF_UNIX限定、実phaseのみegressのhost IPv4を許可（OS宛先制限未証明）、MCP隔離維持。各phase別DB/承認・実試行marker・no retry・元DB保全・停止/旧unit復元・既存比較を条件とする。[詳細](mcp.md)。
