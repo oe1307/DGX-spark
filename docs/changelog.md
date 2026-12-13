@@ -82,6 +82,7 @@
 | P3 最新assistantデータ退避成功 | スクリプトSHA-256、保存済みplan、credential digest前後、services/guard、3サービスHTTP200、proxy/relay認証・local-fast、設定/state不変PASS。archive exit 0・111 entries・5,918,720 bytes・読取/SHA-256 PASS。MemAvailable 16 GiB・Swap 581 MiB・SSD空き3.3 TiB。plan/applyなし、復元・アプリ整合性未検証。次は[明示承認・短時間MCP実機試験](mcp.md) |
 | P3 一時MCP実機試験を承認 | ユーザーがmcppilot一時追加・実MCP試験・限定削除とdashboard安全停止/apply再planの残存リスクを了承。既存assistant置換・モデル変更・network緩和は対象外。追加専用一時スクリプト構文・ローカル20項目PASS（結果判定12・模擬workflow8）、前12/後8 GiBの暫定閾値、異常時停止・自動retry/削除なし。実機applyは未実施 |
 | P3 mcppilot一時追加成功 | fresh backup/plan/credential・guard/health PASS、apply exit 0/succeeded・3 createのみ、既存assistant runtime/コンテナID維持、candidate-after変更0、認証/catalog PASS。MemAvailable 15.98→14.50 GiB、Swap 581 MiB、vmstat後続4区間si/so 0。次は[実MCP試験](mcp.md)（未実施、試験スクリプト合成20ケースPASS）。限定削除未実施、試験中は再起動/dashboard再起動を避ける |
+| P3 実MCP回答照合成功・事後確認停止 | invoke exit 0、Fabric/Agent succeeded、marker一致、unavailable報告なし。native trace前後0ファイル、事後credential/guard/3サービス200、Proxy catalog FAIL（正規キーHTTPコード未取得）、Relay/メモリ/コンテナID事後確認未到達。次は[読み取り診断](mcp.md)（一時state探索・HTTPコード、ローカル22ケースPASS、実機未実施）。再invoke/applyなし、限定削除未実施 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

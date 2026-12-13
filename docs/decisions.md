@@ -92,6 +92,6 @@
 
 ## D14：MCP初回試験は短時間の独立sandboxで行う
 
-**状態：候補（2026-12-13、実機create-only planおよび承認付き一時追加apply PASS、実MCP/限定削除未実施）。** 現行assistantの履歴・ファイル・推論と隔離を維持するため、同一deploymentの名前が異なる使い捨てmcppilotを優先。既存image、local-fast、provider、isolated policyを再利用し、単一合成stdio toolのみ公開。固定版adapterはper-server tool filter非対応なのでサーバー自身がtool/引数を制限する。任意の外部MCPへの適用は不可。[mcp.md](mcp.md)参照。
+**状態：候補（2026-12-13、実機create-only planおよび承認付き一時追加apply PASS、実MCP回答照合PASS・native trace/事後Proxy検査未完了・限定削除未実施）。** 現行assistantの履歴・ファイル・推論と隔離を維持するため、同一deploymentの名前が異なる使い捨てmcppilotを優先。既存image、local-fast、provider、isolated policyを再利用し、単一合成stdio toolのみ公開。固定版adapterはper-server tool filter非対応なのでサーバー自身がtool/引数を制限する。任意の外部MCPへの適用は不可。[mcp.md](mcp.md)参照。
 
 代替：既存assistantにMCP設定追加（置換・履歴喪失リスク）、別managed gateway/deployment（追加資源・network/relay/認証境界の再設計）、既存gatewayをexternalとして別deployment利用（認証・workspace/provider ownership未検証）。短時間の同一deployment pilotは最小差分だが、試験中は旧正本YAMLとstateが一致せず、予期せぬ再起動時にdashboard gateが安全停止し得る。明示承認、最新archive、credential digest照合、直前plan、元YAMLでmcppilotのみdeleteの切戻しを条件とする。gateの緩和・無人applyは禁止。長期運用は正本YAMLと復旧手順の整合化又は別deploymentの安全な分離を比較し、別途判断する。

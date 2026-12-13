@@ -328,3 +328,7 @@ curl -fsS http://127.0.0.1:4000/v1/chat/completions \
 ### 5.7 mcppilot一時追加の実機成功（2026-12-13）
 
 スクリプトSHA-256・前回バックアップ照合・fresh baseline変更0、直前archive 111 entries/5,918,720 bytes読取/SHA-256 PASS。直前planおよびapply（exit 0、succeeded）はfabric_agent.mcppilot、openshell_sandbox.mcppilot、terraform_data.agent_mcppilotの3 createのみ。deferred/unverified/warnings 0。既存assistant runtime/コンテナID維持、candidate-after変更0、credential/guard/health 200/200/200、proxy/relay認証とlocal-fast PASS。MemAvailable 15.98→14.50 GiB、Swap 581 MiB、vmstat初回累積値を除く4区間si/so 0。差1.48 GiBは観測前後差であり単一sandbox厳密測定ではない。mcppilot稼働中、実MCP・限定削除・archive復元未確認。実呼出し一時スクリプト構文・合成20ケースPASS（trace解析11、探索3、応答5、対象固定1）。native JSONL実機形式と全inventoryは未検証。[詳細](mcp.md)。
+
+### 5.8 合成MCP実機試験・回答照合成功（2026-12-13）
+
+スクリプトSHA-256、事前credential/guard/health/Proxy・Relay認証・catalog PASS、MemAvailable 15.07 GiB。mcppilot invoke exit 0、Fabric/Agent succeeded、marker matched True、MCP unavailable False。native trace前後ファイル0件・prompt/paired calls 0件、呼出し証跡未確認。事後credential digest・guard・3サービスHTTP200 PASS、Proxy catalog FAIL（正規キーHTTPコード未表示、未認証/不正キー401検査通過）。Relay、事後コンテナID、free/vmstat、最終summary未到達。実MCPの完全合格・全inventory・隔離は未確認。読み取り診断用一時スクリプト構文・ローカル22ケースPASS（loopback HTTP5、catalog flow6、trace pairing7、filesystem fixture4）。実機診断・限定削除は未実施。再invoke・apply・再起動をしない。[詳細](mcp.md)。
