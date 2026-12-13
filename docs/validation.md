@@ -364,3 +364,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.16 検索仲介の独立service preflight（2026-12-13）
 
 ユーザー実機結果：OS Python3.12.3、venv/ensurepip moduleあり、主要4ライブラリ未導入。既存venv Python3.15.3、主要9依存のversionとRequires-Pythonを採取し3.12と整合。systemd255 (255.4-1ubuntu8.19)、14002 TCP listenなし、候補unit not-found/inactive、files user/groupなし、候補3ディレクトリ不存在。MemAvailable約15 GiB、Swap581 MiB。OS Python3.12実動作・全依存・wheel可用性は未確認。実機外で専用依存stagingスクリプト構文・合成wheel判定9件PASS。PyPI download/一時venv導入/35+7回帰は実機未実施。既存サービス・OS package・設定変更なし。[詳細](mcp.md)。
+
+### 5.17 Python 3.12専用依存staging成功（2026-12-13）
+
+ユーザー実機結果：stagingスクリプト/3コードSHA-256一致、OS Python3.12.3一時venv、PyPI wheel 10件（固定9件＋typing-extensions 4.16.0、全py3-none-any）、hash manifest/lock作成・offline require-hashes install・pip check・10版一致PASS。ASGI35/35（1.305秒）、loopback wire7/7、一時listener閉鎖、staging PASS。追加の実検索、OS package/既存Gateway/service/user/firewall変更なし。実機外host-only launcher構文・make_appの4判定PASS、ExecStart置換unitのsystemd257構文verify exit 0。実機systemd255起動・credential・独立UID/隔離・実検索・OpenClaw接続・恒常運用は未検証。取得物hashの実値確認と専用service導入の明示承認が次工程。[詳細](mcp.md)。
