@@ -82,6 +82,11 @@ df -h /
 
 P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX Spark側のNemoClaw/OpenClawとOpenShellを第一候補として現行の公式手順・ARM64対応・メモリ余裕・既存Docker/CDIとの互換性を確認する。Hermesは比較候補として維持する。
 
+2026-12-13の実機導入前確認：Linux aarch64、glibc 2.39、4 KiB、標準Docker 29.6.2、通常ユーザーのDocker socket接続はpermission denied、gh 2.106.1は未認証、NemoClaw/OpenShell/OpenClawはPATH上で未検出。MemAvailable 14 GiB、SSD空き3.3 TiB。NemoClaw v0.1.0（Agent Configs）と同梱OpenShell 0.1.10を候補とし、[導入前確認・固定版CLIの導入手順](nemoclaw.md) を整備。Docker権限や既存サービスは変更しない。
+
+- [x] CLI導入前のOS・glibc・コマンド・Docker権限・資源確認。
+- [ ] gh認証、公式checksum・attestation検証、固定版CLI bundleの専用ディレクトリへの展開、両CLIのversion確認（現時点で未実施）。
+- [ ] Docker管理操作の権限設計、sandboxからの隔離と実機互換性確認。
 - [ ] 既存のlocal-fastを利用し、不要なモデルや重複推論エンジンを導入しない構成を調査する。
 - [ ] sandboxからGatewayへの限定経路・非管理認証・ネットワーク制御を設計する。現時点で検査対象のDB設定はない。仮想キーの利用可否や代替方式は未調査。Gatewayの設定変更・DB追加・停止が必要なら影響・バックアップ・復旧手順を提示して事前に相談する。
 - [ ] エージェントの権限・隔離・ツール呼出し、既存Qwen環境のメモリ余裕と回帰検証を計画する。無制限sudo・Docker socket・認証なしvLLMへの迂回アクセスを許可しない。
