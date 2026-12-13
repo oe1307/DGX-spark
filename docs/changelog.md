@@ -94,6 +94,7 @@
 | P3 独立service preflight成功・専用依存staging準備 | OS Python3.12.3/venv/ensurepip、主要9依存のRequires-Python整合、systemd255、14002/候補unit/user/path競合なし、MemAvailable約15 GiB/Swap581 MiB。通常ユーザーの新規一時venv・PyPI wheel限定取得・9版固定と全解決版hash lock・offline install/35+7回帰を準備（構文・合成wheel判定9件PASS）。実機stage/恒常service未実施、ユーザー実行による限定了承・恒常化は別承認。[詳細](mcp.md) |
 | P3 Python3.12依存staging成功・host-only service準備 | 10 wheel取得/hash lock/offline導入・pip check・10版一致、35/35（1.305秒）・7/7 PASS、typing-extensions4.16.0追加。既存設定・実検索変更なし。候補launcherの合成4判定、unit構文verify PASS。実上流を無効化した一時serviceは未承認/未適用。次はwheel hash確認・新規専用serviceの明示承認。[詳細](mcp.md) |
 | P3 独立host-only serviceの限定導入承認 | 専用user/venv/credential/新規unit作成、loopback限定一時起動・検証・停止をユーザー明示承認。既存サービス変更/firewall変更/外部検索/NemoClaw applyは範囲外。wheel hash/lock具体値の共有待ち、実機導入なし。[詳細](mcp.md) |
+| P3 固定wheel照合完了・host-only導入準備 | 10件のSHA-256照合成功、全hash lock採取。承認済みの専用user/venv/credential/unit、一時起動と停止用スクリプト作成、構文・ローカル15件PASS（固定bundle10・venv2・transient2・HTTP/audit1）。実機適用未実施、既存サービス変更・firewall・実検索・NemoClaw操作なし。[詳細](mcp.md) |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

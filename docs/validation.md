@@ -368,3 +368,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.17 Python 3.12専用依存staging成功（2026-12-13）
 
 ユーザー実機結果：stagingスクリプト/3コードSHA-256一致、OS Python3.12.3一時venv、PyPI wheel 10件（固定9件＋typing-extensions 4.16.0、全py3-none-any）、hash manifest/lock作成・offline require-hashes install・pip check・10版一致PASS。ASGI35/35（1.305秒）、loopback wire7/7、一時listener閉鎖、staging PASS。追加の実検索、OS package/既存Gateway/service/user/firewall変更なし。実機外host-only launcher構文・make_appの4判定PASS、ExecStart置換unitのsystemd257構文verify exit 0。実機systemd255起動・credential・独立UID/隔離・実検索・OpenClaw接続・恒常運用は未検証。取得物hashの実値確認と専用service導入の明示承認が次工程。[詳細](mcp.md)。
+
+### 5.18 固定wheel再照合とhost-only導入準備（2026-12-13）
+
+ユーザー実機結果：取得済み10 wheelすべてmanifest SHA-256照合OK、全hash lock採取。導入用一時スクリプトに10 hashと既存broker/launcher/unit hashを固定。実機外で構文、合成bundle判定10件、venv所有権/リンク2件、transient衝突/異常停止2件、loopback実HTTP・audit照合1件の計15件PASS。初回HTTP client名衝突修正、SQLite接続明示close。実機の新規user/venv/credential/unit作成・systemd255制限強制・一時起動/停止は未実施。IP egress/独立sandbox/実検索/恒常化未確認。既存実機変更なし。承認済み範囲は新規host-only導入と一時検証・停止のみ。[詳細](mcp.md)。

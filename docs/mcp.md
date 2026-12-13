@@ -151,4 +151,27 @@
 - run_search_mcp_host_only.py: 2276dfb2ba0cb7f2a7b9df4f76af3645bbc83ab89fbcd62458535b4218dc63
 - local-ai-search-mcp.service: e6e195e68180f3d270973d71c4bef0d78de3f871424bda989c1c2ec6ec7658bb
 
-次の承認範囲候補：取得済み10 wheelの安全なコピーとhash lock照合、専用UID/GIDと新規ディレクトリ作成、OS Python3.12の新規専用venvをofflineで作成・非root権限で依存導入/確認後root所有化、独立の暗号化credential生成、新規unit配置とdaemon-reload、host-onlyの一時起動・認証/単一tool/未承認拒否/audit/権限・既存health確認、試験後停止（未enable）。既存サービスの停止/再起動・設定変更、外部通信、ネットワーク/guard変更、NemoClaw plan/apply、実検索は対象外。異常時は新規サービスだけ停止し、作成済みの専用ファイル・DBを保全して自動削除/再試行しない。既存状態・候補名/portを変更直前に再確認する。具体的な導入スクリプトはhash確認と明示承認後に準備。候補/試験コードはGit管理外。2026-12-13、上記の専用user・venv・credential・新規systemd serviceの作成、およびloopback限定の一時起動・検証・停止についてユーザーの明示承認を取得。既存サービス変更、firewall変更、外部検索、NemoClaw applyは承認範囲外。同範囲での再承認は不要。取得済み10 wheelのlock/manifestの具体的hashは未共有のため、利用者による読取照合結果を確認してから、固定hashに基づく管理者権限の導入手順を確定する。候補launcher/unitは実機外で前回記録のSHA-256と一致を再確認。現時点では実機導入・起動なし。
+次の承認範囲候補：取得済み10 wheelの安全なコピーとhash lock照合、専用UID/GIDと新規ディレクトリ作成、OS Python3.12の新規専用venvをofflineで作成・非root権限で依存導入/確認後root所有化、独立の暗号化credential生成、新規unit配置とdaemon-reload、host-onlyの一時起動・認証/単一tool/未承認拒否/audit/権限・既存health確認、試験後停止（未enable）。既存サービスの停止/再起動・設定変更、外部通信、ネットワーク/guard変更、NemoClaw plan/apply、実検索は対象外。異常時は新規サービスだけ停止し、作成済みの専用ファイル・DBを保全して自動削除/再試行しない。既存状態・候補名/portを変更直前に再確認する。具体的な導入スクリプトはhash確認と明示承認後に準備。候補/試験コードはGit管理外。2026-12-13、上記の専用user・venv・credential・新規systemd serviceの作成、およびloopback限定の一時起動・検証・停止についてユーザーの明示承認を取得。既存サービス変更、firewall変更、外部検索、NemoClaw applyは承認範囲外。同範囲での再承認は不要。取得済み10 wheelのmanifest再照合とlockの具体的hashは後続ユーザー報告でPASS。固定hashによる導入スクリプトを準備した（8.9節）。候補launcher/unitは実機外で前回記録のSHA-256と一致を再確認。現時点では実機導入・起動なし。
+
+### 8.9 固定wheel再照合・承認済みhost-only導入スクリプト（2026-12-13）
+
+ユーザー実機結果：wheelhouse.SHA256SUMSに対する10件すべてOK、以下のlockを採取した。取得済みwheelの同一性確認であり、独立した配布元署名や脆弱性の網羅検証ではない。
+
+~~~text
+anyio==4.16.0 --hash=sha256:c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026
+certifi==2026.11.20 --hash=sha256:7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f
+click==8.5.1 --hash=sha256:8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37
+h11==0.16.0 --hash=sha256:63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86
+httpcore==1.0.9 --hash=sha256:2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55
+httpx==0.29.0 --hash=sha256:6734dcf742ced6e8018e45d3f9f7728975b6b3e1085a24f3e2c056069d858bd1
+idna==3.22 --hash=sha256:31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4
+starlette==1.10.0 --hash=sha256:478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4
+typing-extensions==4.16.0 --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
+uvicorn==0.56.0 --hash=sha256:978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d
+~~~
+
+承認済み専用導入スクリプト install_search_mcp_host_only.py（SHA-256: cc3fa5b10eab16614d0f7f5024ee6e864b97c63449502d9c425e720ce2d48dce）を作成。root・OS Python3.12・明示引数 INSTALL-SEARCH-MCP-HOST-ONLY を要求。staging/manifest/lock・wheel inventoryと全固定hash、broker hash、埋込みlauncher/unit hashを永続変更前に照合し、通常ユーザー所有0700ディレクトリ・正規ファイル・リンク/過剰権限を検査。取得済み10 wheelだけをroot所有の専用領域へコピーする。既存root-private WORKのstate/config・推論credential digest・既存7 unitのactive/InvocationID・全Docker container ID・保存guard・4サービスHTTP・Proxy/Relay認証/catalogを前後比較。名前/配置先/portの非競合、systemd255、既存systemd host credential key、空きメモリ8 GiB以上を確認。既存モデルやNemoClawのplan/applyは呼ばない。
+
+新規静的非ログインUID/GIDを作成し、専用の一時build unit（PrivateNetwork、AF_UNIXのみ、ProtectHome/ProtectSystem、書込先venv限定）で非rootのままOS Python3.12 venv --copies、no-index/no-deps/require-hashes install、pip checkと10版/import確認を行う。終了後に専用venvをroot所有・非group/world書込に固定する。wheelインストール後のPythonコードはrootでは実行しない。独立の64桁hex credentialは既存host keyでsystemd-creds encrypt/decrypt往復し、平文を表示・ファイル・argv保存しない。新規unitのみ配置し実際のsystemd-analyze verify、daemon-reload、未enableを確認。専用の一時bind-check unitで同じSocketBind規則の下で別port拒否・14002 bind成功・IPv6 socket拒否を検査する（対象serviceとは別cgroupで、実際のIP egress強制の証明ではない）。実上流を固定MockTransportで遮断するhost-only serviceを一時起動し、127.0.0.1:14002だけのlisten、専用UID/GID、CapEff/CapBnd=0、NoNewPrivs=1、unit制限値、401/401、Host/Origin拒否、MCP初期化・単一tool・GET/未知tool拒否、未承認合成query拒否、session終了、0700 state/0600 DB、approval 0・denied audit 2件とrequest ID一致、query/credentialのDB・専用journal非混入を検査する。finallyで新規serviceのみ停止し、inactive/未enable/PID0/port閉鎖、既存環境不変・health・DB再確認。成功時 /etc/local-ai-search-mcp/host-only-confirmed.json に限定結果を保存。失敗時自動再試行・上書き・削除なし、専用ファイルとroot-only install.log/DBを保持。SIGKILL等の強制終了時はfinallyが動かないため専用unitだけ停止確認する。既存サービス変更・firewall変更・実検索・NemoClaw操作なし。
+
+実機外で構文と15ケースPASS：固定bundle判定10件（正常・hash/lock/manifest差・余分なwheel・symlink/hardlink・所有者/mode）、venv固定/不正link2件、transient衝突/失敗停止2件、loopback実HTTPのMCP拒否とaudit照合1件。初回のHTTP client名衝突を修正し、SQLite接続を明示closeして全15件PASS。合成bundleと試験用HTTPのみ、実機wheel/OS Python3.12/systemd255での新規user/venv作成・credential・unit起動/停止/制限強制は未実施。IP egress強制とsandbox連携、長期運用/復旧は未確認。スクリプトは一時検証用でGit管理外。次はユーザーが承認済み範囲で配布スクリプトをSHA-256照合後、stagingと既存WORKを指定して実行する。
