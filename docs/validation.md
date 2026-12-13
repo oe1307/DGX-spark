@@ -376,3 +376,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.19 host-only導入途中停止・再開準備（2026-12-13）
 
 実機ユーザー報告：配布SHA-256、固定10 wheel/lock/manifest/broker、既存事前credential/guard/4サービスHTTP200・Proxy/Relay401/401/200/local-fast、MemAvailable15.90 GiB PASS。専用UID・offline build/root所有venv・独立暗号化credential往復PASS。コード実行順序上unit配置/verify/daemon-reload/inactive確認を通過、bind-check exit1で停止。本体start/MCP/audit/事後snapshot未到達。systemd v255公式仕様でanyは正ポートのみと確認、旧port0拒否前提は誤り。実機ログ未確認で直接原因は未確定。元ログ一致・immutable file照合・fixed positive port再試験・既承認の一時起動/停止に限定する再開用スクリプトを構文/ローカル16件検証PASS。実機未実施。初回baselineはメモリ内のみのため再開前後の新snapshotを比較。IP egress/port0全面制限・OpenClaw接続・実検索未検証。[詳細](mcp.md)。
+
+### 5.20 host-only固定port再試験停止（2026-12-13）
+
+ユーザー実機結果：再開スクリプトSHA-256一致、旧port-zero assertion一致、固定wheel/broker/launcher/unit・sealed venv、専用account/credential・inactive/empty state、既存事前credential/guard/4サービス200・Proxy/Relay401/401/200/local-fast PASS、MemAvailable15.83 GiB。bind-recheck.service exit1、本体start/MCP/audit/事後snapshot未到達。固定14003拒否・14002許可・IPv6拒否の失敗箇所は未取得。BPF強制の有無未確定。次は保存resume.log・該当probe journal・本体停止状態の読取のみ。再実行/変更/削除なし。[詳細](mcp.md)。
