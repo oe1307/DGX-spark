@@ -1,0 +1,127 @@
+# バージョン・モデルrevision・イメージ管理
+
+最終記録：2026-12-13（JST）。構築時の実機出力から確認できた値を記載し、未取得の値は明記する。イメージタグ、OCI digest、ローカルイメージID、モデル重みのrevisionは別の識別子である。
+
+## 1. ホスト
+
+| 項目 | 確認値 |
+|---|---|
+| ハードウェア | NVIDIA DGX Spark、GB10、ARM64、128 GB / 4 TB |
+| OS | Ubuntu 24.04.5 LTS |
+| DGX release package | 7.6.0 |
+| dgx-spark-ota-update-meta | 26.09.3 |
+| Kernel / page size | 7.0.0-1027-nvidia / 4096 bytes |
+| NVIDIA driver / driver API | 580.196.07 / CUDA 13.0（nvidia-smi） |
+| GPU compute capability | 12.1 |
+| Docker Engine / CLI | 29.6.2 |
+| Docker Compose / Buildx | 5.2.0 / 0.35.0 |
+| containerd.io | 2.2.5 |
+| NVIDIA Container Toolkit | 1.20.2 |
+| Host Python | 未採取（コンテナ内Pythonとは別） |
+
+## 2. 推論モデル・コンテナ
+
+| 項目 | 確認値 |
+|---|---|
+| Qwen HF repo ID | nvidia/Qwen3.8-Flash-Next-FP4-Local |
+| Qwen HF revision | **未採取・未固定** |
+| Qwen weight / KV | QAD NVFP4、MXFP8等の混合精度 / FP8 KV |
+| Qwen API設定 | Context 65536、2 sequences、MTP 4 |
+| Qwen image tag（取得時） | eugr/spark-vllm-b12x:nightly-20261015 |
+| Qwen image digest（Compose固定） | sha256:03a956544e9f9b4b7ba91690469fbe7848bdbef29a7d2e0f5788368467bb3595 |
+| vLLM version | 0.1.dev21830+g8244d1c44.d20261015 |
+| API fingerprint | vllm-0.1.dev21830+g8244d1c44.d20261015-87bc3a94 |
+| コンテナ内Python / PyTorch | 3.12.3 / 2.13.0+cu130 |
+| B12Xの独立バージョン・commit | 未採取 |
+| CUDA検証イメージ | nvcr.io/nvidia/cuda:13.0.1-devel-ubuntu24.04 |
+| CUDA検証イメージdigest | sha256:7d2f6a8c2071d911524f95061a0db363e24d27aa51ec831fcccf9e76eb72bc92 |
+
+HF revisionはモデル取得時に明示固定していないため、今後の再ダウンロードで重みが変わる可能性がある。実際に利用されたsnapshotを確認してから推論設定へrevision固定を検討する。
+
+## 3. アプリケーション
+
+| 項目 | 確認値・状態 |
+|---|---|
+| LiteLLM | ホストのvenv、requirements.lock.txt生成済み（内容・正確なversion未採取） |
+| LiteLLM API | local-fast、Chat Completionsで動作確認 |
+| Open WebUI | ghcr.io/open-webui/open-webui:mainから取得、動作済みローカルタグlocal/open-webui:spark-verified |
+| Open WebUI version / digest / image ID | 未採取。ローカルタグはグローバルに解決できない |
+| SearXNG version | 2026.12.12-24d2ed53d（起動ログ） |
+| SearXNG image | docker.io/searxng/searxng:latest |
+| SearXNG digest / image ID | 未採取・Composeでは未固定 |
+| OpenCode / NemoClaw / Hermes / DeepSeek | 未導入。バージョンは実際の導入時に記録 |
+
+検討時のspark-ds41f-1209等は [model-research.md](model-research.md) の調査記録であり、この環境のインストール済みバージョンではない。
+
+## 4. 実機からの安全な採取手順
+
+以下は読み取り中心のコマンド。起動中のモデルを停止・再作成する必要はない。出力は公開前に確認し、秘密やホスト固有の識別情報を除く。環境変数の全表示、フルdocker inspect、展開済みcompose configはAPIキー等を含み得るため共有しない。
+
+### ホストとLiteLLM
+
+```bash
+uname -r
+getconf PAGESIZE
+grep '^PRETTY_NAME=' /etc/os-release
+nvidia-smi --query-gpu=name,driver_version --format=csv,noheader
+/usr/bin/docker --version
+/usr/bin/docker compose version
+nvidia-ctk --version
+dpkg-query -W dgx-release dgx-spark-ota-update-meta containerd.io
+python3 --version
+~/local-ai/gateway/.venv/bin/python -m pip show litellm | grep -E '^(Name|Version):'
+```
+
+既存のrequirements.lock.txtは依存関係の記録。共有する場合はプライベートURLやトークンを含まないか確認する。新規のpip freezeを行った場合も自動で上書き・公開しない。
+
+### 実際に稼働中のコンテナのdigest
+
+```bash
+for name in qwen38 open-webui searxng; do
+  printf '\n=== %s ===\n' "$name"
+  sudo /usr/bin/docker inspect "$name" --format 'configured={{.Config.Image}} imageID={{.Image}}'
+  image_id=$(sudo /usr/bin/docker inspect "$name" --format '{{.Image}}') || continue
+  sudo /usr/bin/docker image inspect "$image_id" --format 'repoDigests={{json .RepoDigests}} architecture={{.Architecture}}'
+done
+
+sudo /usr/bin/docker exec qwen38 vllm --version
+sudo /usr/bin/docker exec qwen38 python3 -c 'import torch; print(torch.__version__); print(torch.version.cuda)'
+sudo /usr/bin/docker logs searxng 2>&1 | grep -m1 'SearXNG '
+# Open WebUIがこの版で公開している場合
+curl -fsS --max-time 10 http://127.0.0.1:8080/api/version
+```
+
+タグが後から別イメージを指していても、実際に動いているコンテナの.Imageで採取する。RepoDigestsが空の場合はimage IDを記録し、必要なら上流との対応を調べる。ローカルタグの作成だけでは別ホストに同じイメージは配布されない。
+
+### モデルrevision候補の確認
+
+```bash
+MODEL_CACHE="$HOME/.cache/huggingface/hub/models--nvidia--Qwen3.8-Flash-Next-FP4-Local"
+ls -d "$MODEL_CACHE"/snapshots/* 2>/dev/null
+if [ -f "$MODEL_CACHE/refs/main" ]; then
+  /usr/bin/cat "$MODEL_CACHE/refs/main"
+fi
+# 稼働中のログにrevisionやsnapshotが記録されているか確認（公開前に内容を確認）
+sudo /usr/bin/docker logs qwen38 2>&1 \
+  | grep -Ei 'revision|snapshots/|loading weights|model loading' | tail -30
+```
+
+refs/mainは最後に解決した参照であり、複数snapshotがある場合は稼働中のモデルのrevisionを保証しない。実際に選択されたsnapshotを起動時設定・ログなどと照合できた場合にのみ確定値とする。キャッシュパスが異なる場合は実機のマウント先に合わせる。
+
+### 運用時の測定とUI設定（バージョン以外の残項目）
+
+```bash
+free -h
+vmstat 1 10
+df -h /
+sudo /usr/bin/docker logs qwen38 2>&1 \
+  | grep -Ei 'KV cache (size|memory)|available KV cache|maximum concurrency|GPU KV cache|model loading.*memory' | tail -30
+```
+
+- SearXNG追加後のメモリ・Swap活動、SSDの現空き容量、KV cache容量を [validation.md](validation.md) に追記する。
+- Open WebUI管理画面で検索結果数、取得文字数、ローダーtimeout・並列数、Function Calling、組み込みツール、システムプロンプト、Cookie転送の最終保存値を確認し [web-search.md](web-search.md) と [gateway-webui.md](gateway-webui.md) に反映する。キーの画面や設定DBの生データは公開しない。
+- OS再起動後の起動確認と復元試験はメンテナンス時に別途実施し、結果を [handoff.md](handoff.md) に反映する。
+
+## 5. 更新ルール
+
+更新前の値、更新後の値、日付、理由、確認方法、ロールバック方法を履歴に残す。モデルrevision・digestの変更をバージョンアップの暗黙の結果にしない。イメージの変更後はhealth、チャット、Tool Calling、Web検索の回帰確認を行う。最新であることを理由に自動的に更新しない。

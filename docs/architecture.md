@@ -102,3 +102,13 @@ Open WebUIとQwenはhost networking、SearXNGはbridge networking＋127.0.0.1:88
 ## 次の担当者へ
 
 まず [operations.md](operations.md) の現状確認を実行し、動作構成・バージョンを採取する。検索結果の品質や64Kの長時間安定性は [validation.md](validation.md) で評価する。次の導入は [roadmap.md](roadmap.md) のOpenCodeから。DeepSeek用の64 KiBカーネルやGPUモジュールへの変更は未実施であり、安易に変更しない。
+
+## 引き継ぎ・管理用ドキュメント
+
+- [AGENTS.md](../AGENTS.md)：AIエージェント向け作業方針。
+- [handoff.md](handoff.md)：直近の状態と次の作業。
+- [versions.md](versions.md)：バージョン・digest・revisionと採取手順。
+- [decisions.md](decisions.md)：技術選定・設計判断。
+- [security.md](security.md)：認証・権限・信頼境界。
+- [changelog.md](changelog.md)：構築・変更の時系列履歴。
+- [configs/guide.md](configs/guide.md)：公開用設定テンプレートと利用方法。

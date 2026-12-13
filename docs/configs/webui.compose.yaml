@@ -1,0 +1,22 @@
+services:
+  open-webui:
+    image: local/open-webui:spark-verified
+    container_name: open-webui
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      HOST: "127.0.0.1"
+      PORT: "8080"
+      ENABLE_OLLAMA_API: "false"
+      OPENAI_API_BASE_URL: "http://127.0.0.1:4000/v1"
+    volumes:
+      - open-webui:/app/backend/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+volumes:
+  open-webui:
+    external: true
+    name: open-webui

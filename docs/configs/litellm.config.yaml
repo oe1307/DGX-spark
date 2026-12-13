@@ -1,0 +1,9 @@
+model_list:
+  - model_name: local-fast
+    litellm_params:
+      model: openai/nvidia/Qwen3.8-Flash-Next-FP4-Local
+      api_base: http://127.0.0.1:8000/v1
+      api_key: local
+      timeout: 1800
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

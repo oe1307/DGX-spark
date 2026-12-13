@@ -1,0 +1,19 @@
+[Unit]
+Description=LiteLLM Local API Gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=USER_NAME
+Group=USER_GROUP
+WorkingDirectory=USER_HOME/local-ai/gateway
+EnvironmentFile=USER_HOME/local-ai/gateway/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=USER_HOME/local-ai/gateway/.venv/bin/litellm --config USER_HOME/local-ai/gateway/config.yaml --host 127.0.0.1 --port 4000
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

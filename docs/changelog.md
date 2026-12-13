@@ -1,0 +1,31 @@
+# 構築・設定変更履歴
+
+時刻はJST。2026-12-13の構築ログと既存ドキュメントを元に、作業順序で再構成した履歴。正確な時刻や実機確認がない情報は補わない。Gitの変更履歴と実機の変更履歴は区別する。
+
+## 2026-12-13
+
+| 段階 | 変更・結果 |
+|---|---|
+| 設計・比較調査 | DGX Spark 1台、精度優先、通常Qwenと高精度DeepSeek候補の方針を選定 |
+| ホスト確認 | Ubuntu、GB10、4 KiB kernel、128 GB公称メモリ、4 TB SSD、GPUドライバを確認 |
+| Docker障害切り分け | ZeroBrewのPodmanがdockerコマンドとして優先されnewuidmapエラー。標準/usr/bin/dockerとCDIを使用しCUDAコンテナ内nvidia-smi成功 |
+| vLLMイメージ取得・初期化 | nightly-20261015取得、digest記録。pythonではなくpython3を利用しCUDAテンソル演算確認。モデル取得・B12Xカーネル起動 |
+| 推論確認 | localhost:8000。初期化中の接続拒否後にhealth 200、日本語推論、Reasoning分離成功。直接Tool Calling往復PASS（5.09秒）、安定生成約39 t/s |
+| 推論永続化 | Qwenを対話コンテナからComposeへ移行。64K・FP8 KV・MTP 4を維持 |
+| API Gateway・UI | LiteLLMをホストvenvで起動しlocal-fast登録、Open WebUIをhost networkingで接続。日本語チャット・Reasoning経由確認 |
+| LiteLLMサービス化 | 15:13頃、systemd active/enabled、/v1/modelsで正常確認 |
+| UI永続化 | Open WebUIの1.12 GBバックアップ採取、既存volumeを参照するComposeへ移行、旧コンテナを退避。移行後UI動作確認 |
+| 自動起動設定 | Qwenのrestart policyをunless-stoppedに変更しinspectで確認。WebUIとSearXNGもunless-stopped |
+| Gateway Tool Calling | lookup_deviceの引数生成と疑似結果の利用に成功（1.88秒＋3.23秒） |
+| SearXNG | JSON検索API有効化、Compose起動。ホスト25件、WebUIコンテナ28件の取得を確認 |
+| Web検索の設定 | 15:21頃、UIから検索ツールが利用不可と表示。モデルのグローバル・機能・デフォルト・組み込みWeb検索設定を調整 |
+| コンテキスト超過 | 15:27頃、複数検索・ページ取得は成功するが65,536 tokensを超過。検索件数・取得文字数等を制限する対策を提案 |
+| Web検索再検証 | 15:45頃、同一質問の新規チャットで検索、空結果からの再試行、公式ページ取得、根拠URL付き最終回答の生成に成功。最終保存設定値・引用の厳密な照合は未確認 |
+| GitHub引き継ぎ記録 | READMEとdocs 8ファイルを整備（commit a605b4a）。実機の設定・調査・ログ由来の結果・ロードマップを記録 |
+| GitHub追加整備 | AGENTS.md、.gitignore、handoff、versions、decisions、security、changelog、設定テンプレートを追加。ドキュメント整備のみで実機変更はない |
+
+詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
+
+## 追記方法
+
+日付、対象、変更前後、理由、設定・バージョン、検証結果、残課題を記載する。複数回の試行や障害があった場合は最終結果だけでなく原因・復旧方法を記録する。実機変更とドキュメント変更を混同しない。必要に応じてGitHubのコミット、詳細文書へリンクする。秘密・個人情報は記載しない。

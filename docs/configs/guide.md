@@ -1,0 +1,75 @@
+# 設定テンプレートの使用方法
+
+このディレクトリは、2026-12-13の構築記録にある設定例を独立ファイル化したもの。元のMarkdownに掲載されている構成を抽出し、秘密情報・ホスト固有パスは変数またはプレースホルダーで表現している。実機から直接エクスポートしたファイルではなく、テンプレート自体の実機適用・構文検証は未実施。稼働中の環境にはそのまま上書きしない。
+
+| ファイル | ホストでの配置先 | 備考 |
+|---|---|---|
+| [qwen.compose.yaml](qwen.compose.yaml) | ~/local-ai/inference/qwen/compose.yaml | イメージdigest固定、HOST_HOME必須 |
+| [litellm.config.yaml](litellm.config.yaml) | ~/local-ai/gateway/config.yaml | local-fast、マスターキーは環境変数 |
+| [litellm.service](litellm.service) | /etc/systemd/system/litellm.service | USER_NAME、USER_GROUP、USER_HOMEを置換 |
+| [webui.compose.yaml](webui.compose.yaml) | ~/local-ai/webui/compose.yaml | 既存ローカルimage tagとexternal volume |
+| [searxng.compose.yaml](searxng.compose.yaml) | ~/local-ai/search/searxng/compose.yaml | secretを.envで設定 |
+| [searxng.settings.yml](searxng.settings.yml) | ~/local-ai/search/searxng/config/settings.yml | JSON検索有効 |
+| [.env.example](.env.example) | 下記の個別.env作成時の参照 | 実際のキーを含まない説明用 |
+
+## 1. 適用時の注意
+
+現在の実機では既に全サービスが動作している。設定の見直しや新しいホストでの再現時だけ使用する。まず [handoff.md](../handoff.md)、[operations.md](../operations.md)、[versions.md](../versions.md) を参照し、現在のファイルとの差分を確認する。
+
+リポジトリ内で直接Composeを起動せず、従来のホストディレクトリへ配置する。Composeのプロジェクト名、相対パス、volume名が変わると意図しないコンテナやデータ領域を作る可能性がある。現在のコンテナやvolume名を確認し、停止が必要な場合はタスク終了とバックアップを先に行う。旧UIコンテナとの二重起動を避ける。
+
+- Qwen：`HOST_HOME` を実際のホームの絶対パスに設定し、sudo実行時に/rootを誤って参照しない。新規ホストではキャッシュディレクトリと固定digestのイメージを準備する。[推論手順](../inference.md)
+- LiteLLM：仮想環境、既存.env、正しいホストユーザーとグループを確認する。テンプレートのUSER_NAME/USER_GROUP/USER_HOMEを全て置換し、systemd unitはsystemd-analyze verifyで確認。[Gateway手順](../gateway-webui.md)
+- Open WebUI：実機のローカルタグlocal/open-webui:spark-verifiedとnamed volume open-webuiを参照するため、新規ホストでは厳密なイメージ参照の取得、タグ付け、volume作成またはバックアップ復元が必要。`external: true` を外して意図せず空volumeへ移行しない。
+- SearXNG：config/settings.ymlの場所と.envを確認する。latestは構築時の指定で、再現用のdigest固定は未実施。起動前に [versions.md](../versions.md) で確認する。
+
+## 2. .envと秘密情報
+
+.env.exampleは3つのディレクトリで使う変数を列挙した説明用。1つのファイルを全サービスへコピーするものではない。現用.envは絶対に上書きせず、サービス別に必要な変数だけを保存する。
+
+| 配置 | 変数 |
+|---|---|
+| ~/local-ai/inference/qwen/.env | HOST_HOME（実機の絶対パス） |
+| ~/local-ai/gateway/.env | LITELLM_MASTER_KEY（既存の値、または新規時生成） |
+| ~/local-ai/search/searxng/.env | SEARXNG_SECRET（既存の値、または新規時生成） |
+
+新規構築時のみ、次のように作成できる。ディレクトリはあらかじめ作成しておく。既存ファイルには触れず、必要な変数がなければ安全に確認・追記する。
+
+```bash
+(
+  umask 077
+  test -e "$HOME/local-ai/inference/qwen/.env" ||
+    printf 'HOST_HOME=%s\n' "$HOME" > "$HOME/local-ai/inference/qwen/.env"
+  test -e "$HOME/local-ai/gateway/.env" ||
+    printf 'LITELLM_MASTER_KEY=sk-%s\n' "$(openssl rand -hex 32)" > "$HOME/local-ai/gateway/.env"
+  test -e "$HOME/local-ai/search/searxng/.env" ||
+    printf 'SEARXNG_SECRET=%s\n' "$(openssl rand -hex 32)" > "$HOME/local-ai/search/searxng/.env"
+)
+chmod 600 ~/local-ai/gateway/.env ~/local-ai/search/searxng/.env
+```
+
+実際の.env、展開済み設定、キーはGitHubへ追加しない。[security.md](../security.md) を参照する。
+
+## 3. 適用・検証
+
+各ディレクトリでバックアップ・差分確認後、秘密が展開された設定を出力しないように、構文の確認には以下を使う。
+
+```bash
+cd ~/local-ai/inference/qwen
+sudo /usr/bin/docker compose config --quiet
+cd ~/local-ai/webui
+sudo /usr/bin/docker compose config --quiet
+cd ~/local-ai/search/searxng
+sudo /usr/bin/docker compose config --quiet
+sudo systemd-analyze verify /etc/systemd/system/litellm.service
+```
+
+これはホストに配置した設定の構文確認例であり、まだ実行していない場合は検証済みと記録しない。実行中の構成に差分がある場合も自動で適用せず、意図した変更か確認する。
+
+起動・停止・ロールバックは [inference.md](../inference.md)、[gateway-webui.md](../gateway-webui.md)、[web-search.md](../web-search.md) の各手順を参照する。health、日本語推論、Gateway経由のTool Calling、Web検索まで回帰確認する。
+
+Open WebUIの管理画面に保存されるBearerキー、モデル機能設定・Native Web検索の最終設定等は、これらのComposeファイルだけでは再現されない。UIの既存volumeや安全なバックアップを復元し、必要に応じて管理画面を設定する。
+
+## 4. 更新ルール
+
+設定変更のたびに現用テンプレートと該当ドキュメントを整合させる。確認済みrevision・digestは [versions.md](../versions.md)、理由は [decisions.md](../decisions.md)、実機の変更履歴は [changelog.md](../changelog.md) へ記録する。
