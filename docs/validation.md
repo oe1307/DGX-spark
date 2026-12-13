@@ -324,3 +324,7 @@ curl -fsS http://127.0.0.1:4000/v1/chat/completions \
 ### 5.6 MCP追加専用スクリプト準備（2026-12-13）
 
 短時間mcppilotの一時追加・実MCP動作検証・限定削除についてユーザー明示承認取得。前回退避照合とfresh archive、fresh baseline/candidate plan、資格情報・guard/health・既存コンテナ維持を確認する一時スクリプトの構文検査、ローカル結果判定12件と模擬workflow8件の計20項目PASS。模擬環境のみであり実機apply/起動/推論は未実施。保守的な一時メモリ閾値は作成前12 GiB、作成後8 GiB。apply結果が想定外なら自動再実行・削除・state上書きなし。[詳細](mcp.md)。
+
+### 5.7 mcppilot一時追加の実機成功（2026-12-13）
+
+スクリプトSHA-256・前回バックアップ照合・fresh baseline変更0、直前archive 111 entries/5,918,720 bytes読取/SHA-256 PASS。直前planおよびapply（exit 0、succeeded）はfabric_agent.mcppilot、openshell_sandbox.mcppilot、terraform_data.agent_mcppilotの3 createのみ。deferred/unverified/warnings 0。既存assistant runtime/コンテナID維持、candidate-after変更0、credential/guard/health 200/200/200、proxy/relay認証とlocal-fast PASS。MemAvailable 15.98→14.50 GiB、Swap 581 MiB、vmstat初回累積値を除く4区間si/so 0。差1.48 GiBは観測前後差であり単一sandbox厳密測定ではない。mcppilot稼働中、実MCP・限定削除・archive復元未確認。実呼出し一時スクリプト構文・合成20ケースPASS（trace解析11、探索3、応答5、対象固定1）。native JSONL実機形式と全inventoryは未検証。[詳細](mcp.md)。
