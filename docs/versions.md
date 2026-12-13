@@ -49,7 +49,7 @@ HF revisionはモデル取得時に明示固定していないため、今後の
 | Open WebUI version / digest / image ID | 0.14.0（/api/version）、image ID `sha256:e395a16445712837b23b3ac3a23b9c02040a06b0db9fb6a5b95e68893ee5ee6c`、上流RepoDigest `ghcr.io/open-webui/open-webui@sha256:e395a16445712837b23b3ac3a23b9c02040a06b0db9fb6a5b95e68893ee5ee6c`（2026-12-13）。ローカルタグはグローバルに解決できない |
 | SearXNG version | 2026.12.12-24d2ed53d（起動ログ） |
 | SearXNG image | docker.io/searxng/searxng:latest |
-| SearXNG digest / image ID | image ID `sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0`、RepoDigest `searxng/searxng@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0`（2026-12-13採取）。Composeへのdigest固定は未実施 |
+| SearXNG digest / image ID | image ID `sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0`、RepoDigest `searxng/searxng@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0`（2026-12-13採取、同日sudo読取再確認で一致）。Composeへのdigest固定は未実施 |
 | OpenCode | 未導入・当面保留。候補MacはDarwin arm64、PATH上で未検出。再開時に版を再確認 |
 | NemoClaw / OpenShell | v0.1.0 / 0.1.10（2026-12-13実機version出力）。専用ディレクトリにbundle展開済み。公式checksum・両attestation検証成功。gateway・sandbox稼働、再起動後の承認付きruntime復旧確認済み。[詳細](nemoclaw.md) |
 | OpenClaw | イメージ取得・sandbox起動・UI/日本語推論確認済み。v0.1.0リリース指定イメージ ghcr.io/nvidia/nemoclaw/v1/openclaw@sha256:7f075e75b59e49120cc3fbb4cefbb8c6b4d70bf2d71f8693bbce4006119b4b6a（2026-12-13取得済み、OS=linux、Arch=arm64、Size=700445724 bytes。内部OpenClaw版は未取得） |

@@ -344,3 +344,7 @@ curl -fsS http://127.0.0.1:4000/v1/chat/completions \
 ### 5.11 限定削除後のブラウザ回帰とSearXNG事前確認（2026-12-13）
 
 ユーザー実機報告でOpenClaw Dashboardの既存会話表示・新規メッセージへの正常応答PASS。SearXNGトップページHTTP200。一般ユーザーのDocker socket permission deniedによりinspect/port/image inspectの再確認は失敗、image ID未取得に伴うNo such imageも発生。SearXNGの稼働コンテナ・binding・image ID/digestの最新採取は未完了。sudoで読取のみ再確認する。権限変更・再起動・外部検索なし。MCP独立trace・archive実restore等は未確認のまま。[詳細](mcp.md)。
+
+### 5.12 SearXNG非検索事前確認と検索許可コア（2026-12-13）
+
+sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ、image ID/RepoDigestはversions.md記録値一致。先のHTTP200と合わせ非検索事前確認完了。権限・設定・image変更、外部検索なし。実機外Python標準ライブラリの合成上流で検索許可・結果整形コア14件のunittestを実行、全PASS。事前許可なし/異なるquery/未知tool/余分な引数/bool・範囲外limit/制御・過長query拒否、正常結果上限、二重使用/上流失敗後再使用拒否、URL形式除外、audit本文なし、4並列時上流1回。完全MCP・HTTP transport・固定実上流client・永続audit/許可・credential・実機連携は未実装/未検証。試験コードはコミットせず、公開検索語の外部送信は明示許可待ち。[詳細](mcp.md)。
