@@ -127,6 +127,10 @@ UFW status inactive。iptables/ip6tablesのINPUTはACCEPT・0ルール。専用n
 
 専用guardのaccept 1件をiifname lo、宛先172.30.96.1、TCP 14001、fib saddr type localに置換。dry-run・適用成功。キーなし中継HTTP 401、accept 6 packets/409 bytes、元のdrop 13 packets/780 bytes。接続タイムアウト解消。正規キー・不正キー認証、OpenClaw初回invoke、外部拒否、負試験・永続化は未検証。
 
+### P2 初回OpenClaw日本語推論（2026-12-13、ユーザー実機出力）
+
+認証401/401/200、local-fastのみ。invoke exit 0、Fabric/agent status succeeded、日本語挨拶を確認。実行後のfree -h：total 121 GiB、used 108 GiB、free 1.0 GiB、buff/cache 13 GiB、MemAvailable 12 GiB、Swap 5.0/15 GiB。短い応答に成功、長時間負荷やsi/soは未測定。生成リクエスト単独のguard counter、推論後health、ツール実行・隔離負試験は未検証。次は[ファイル読み取り試験](agent-proxy.md)。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

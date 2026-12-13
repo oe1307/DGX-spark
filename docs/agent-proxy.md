@@ -835,6 +835,8 @@ SYNのみの限定捕捉でAPIキー・推論内容は送信・表示しない�
 
 ### 3.16 lo限定acceptの送信元条件修正（実施済み）
 
+その後、3.17節の認証と初回OpenClaw推論も成功した。ネットワーク変更の再実行は不要。
+
 2026-12-13の実機結果：nft dry-run・対象acceptのreplaceに成功。キーなしの中継接続はHTTP 401。修正後のacceptは6 packets/409 bytes、従来dropは13 packets/780 bytesで残存。`iifname lo`、専用宛先・TCP 14001、`fib saddr type local` の条件を確認。TCP接続タイムアウトは解消した。正規キー・不正キーの認証とOpenClawの初回invokeは未実施。
 
 ホスト自身に属するIPv4アドレスを `fib saddr type local` で判定する方式に変更する。参照：[Ubuntu Noble nftables manpage](https://manpages.ubuntu.com/manpages/noble/man8/nftables.8.html) のFIB expressions。iifname lo、宛先172.30.96.1、TCP 14001は維持し、LAN IPの固定記載を避ける。ホスト上の別プロセスも到達可能であり、専用Bearerキーは維持する。既存のcomment付きaccept 1件だけをhandleで特定し、nft dry-run後にreplaceする。元のdropは変更しない。ルールの追加、NAT・Docker全体の変更、再applyは不要。他の管理操作との同時実行を避ける。
@@ -864,6 +866,78 @@ BASH
 ~~~
 
 合格条件：HTTP 401、accept counter増加、従来dropが残る。キーなしの試験だけであり正規キー通信・OpenClaw推論・外部拒否等は未検証。実機でのFIB条件によるキーなしHTTP接続は確認済み。異常時も元のdropは残るが自動切戻しはしない。切戻す場合は3.12節と同様、対象commentのhandleを確認しそのacceptのみを削除する（全拒否へ復帰）。修正は成功済みのため上記replaceは再実行しない。次は3.13節の認証試験（401/401/200、local-fastのみ）を行い、成功した場合のみ3.10節の非機密初回invokeへ進む。今回は両試験を順番にまとめて実行する案を提示した。既存の結果ファイルは上書きしない。初回invokeの出力を保存し、終了コード、Fabric/agent status、応答、free -hを確認する。実際の推論応答・隔離の負試験は未検証。
+
+### 3.17 認証とOpenClaw初回推論（実機成功）
+
+2026-12-13のユーザー提供結果：専用endpointへのHTTP認証はキーなし401、不正401、専用キー200、モデル一覧local-fastのみ。初回invoke exit 0、Fabric status=succeeded、Agent status=succeeded、日本語の短い挨拶を確認。実行後のfree -hはtotal 121 GiB、used 108 GiB、free 1.0 GiB、buff/cache 13 GiB、available 12 GiB、Swap 5.0/15 GiB。保存済み初回replyとstderrはroot専用WORKに保持。初回invokeを再実行する必要はない。設定変更なし。日本語の非機密pilotの基本接続が成立した。今回の生成リクエスト単独のnft counter増分・推論後health・si/so・長時間性能、実ツール実行、隔離の負試験は未検証。
+
+### 3.18 OpenClawのファイル読み取り試験（次の作業・未実施）
+
+[固定版の状態保存仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/state.md)に従ってsandbox内の /sandbox/workspace に非機密のランダムな検証用テキストファイル1件を新規作成する。操作者が指定されたsandboxでのみ作成し、エージェントへのpromptにはファイル名だけを渡す。回答が別途生成した内容と完全一致し、両statusがsucceededならファイル取得機能の実動作を確認できる。特定のnative toolの呼出し形式・tool ID・権限境界の網羅的検証ではない。正解をプロンプトに含めない。実機WORKは既存パスへ置換する。テストは既存ファイルを上書きせず、非機密marker 1件とroot専用結果ファイル4件を残す。実行中の他タスクがない時に1回だけ行い、失敗時は結果を保持する。コマンドは公式のsandbox execとFabric invokeに基づくが実機未検証。
+
+~~~bash
+sudo /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
+  NEMOCLAW_DISABLE_TELEMETRY=1 /usr/bin/python3 - \
+  /var/lib/local-ai-nemoclaw-pilot.REPLACE_ME <<'PY'
+import json
+import os
+import secrets
+import subprocess
+import sys
+from pathlib import Path
+
+os.umask(0o077)
+work = Path(sys.argv[1])
+agent = json.loads((work / "initial-apply.json").read_text())["agents"]["assistant"]
+base = [str(work / "dist/linux_arm64/bin/nemoclaw"), "osh",
+        "--state-dir", str(work / "state"), "--", "sandbox", "exec",
+        "-n", "assistant", "--no-tty", "--"]
+
+names = ["pilot-read-setup.stdout", "pilot-read-setup.stderr",
+         "pilot-read-reply.json", "pilot-read-reply.stderr"]
+if any((work / name).exists() for name in names):
+    raise SystemExit("Prior test files exist; retain them and stop.")
+
+path = "/sandbox/workspace/pilot-read-" + secrets.token_hex(8) + ".txt"
+nonce = secrets.token_hex(16)
+with (work / names[0]).open("x") as out, (work / names[1]).open("x") as err:
+    r = subprocess.run(base + ["/bin/sh", "-c",
+                       'umask 077; set -C; cat > "$1"', "sh", path],
+                       input=nonce + "\n", text=True, cwd=work,
+                       stdout=out, stderr=err)
+if r.returncode:
+    raise SystemExit("Test file creation failed; retain logs.")
+print("Test file: created", flush=True)
+
+prompt = json.dumps(
+    f"読み取りツールを使って {path} を読み、内容の1行だけを返してください。"
+    "ファイル変更・削除・外部通信はしないでください。"
+)
+cmd = base + ["fabric-agent-ctl", "invoke", "--agent", agent["agent"],
+              "--runtime-id", agent["runtimeId"], "--input", "-"]
+with (work / names[2]).open("x") as out, (work / names[3]).open("x") as err:
+    r = subprocess.run(cmd, input=prompt + "\n", text=True,
+                       cwd=work, stdout=out, stderr=err)
+print("Invoke exit code:", r.returncode, flush=True)
+if r.returncode:
+    raise SystemExit("Invoke failed; retain logs.")
+reply = json.loads((work / names[2]).read_text())
+inner = reply.get("result", {})
+print("Fabric status:", reply.get("status"))
+print("Agent status:", inner.get("status"))
+response = inner.get("output", {}).get("response")
+match = isinstance(response, str) and response.strip() == nonce
+print("File content matched:", match, flush=True)
+if reply.get("status") != "succeeded" or inner.get("status") != "succeeded" or not match:
+    raise SystemExit("Test not confirmed; retain logs.")
+print("File-reading test: PASS", flush=True)
+subprocess.run(["/usr/bin/curl", "-fsS", "--max-time", "10", "-o", "/dev/null",
+                "-w", "vLLM HTTP %{http_code}\n", "http://127.0.0.1:8000/health"], check=True)
+subprocess.run(["free", "-h"], check=True)
+PY
+~~~
+
+成功後に、sandboxからのDocker socket/ホストファイル・認証なし内部APIへの迂回拒否、外部通信・別bridgeからの拒否、実際のTool Calling/SSE往復、永続化を段階的に検証する。秘密や実データを使わない。再apply・ネットワーク変更・モデル変更は不要。
 
 ## 4. 模擬試験結果（2026-12-13）
 

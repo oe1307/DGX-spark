@@ -80,7 +80,9 @@ df -h /
 
 2026-12-13のユーザー判断：Macでのコーディング需要は直近ではないため、MacへのOpenCodeインストール・SSHトンネル設定・接続・検証は実施しない。OpenCode自体や将来のコーディング機能を計画から削除するものではない。準備済みの [導入手順](opencode.md) と [V2テンプレート](configs/opencode.v2.json) は再開用に保存する。導入先・固定版・認証・隔離は再開時に再確認する。現用Gatewayのマスターキーをエージェントへ配布しない。
 
-### P2：汎用エージェント（次の導入検討対象）
+### P2：汎用エージェント（基本推論成功・機能と隔離の検証中）
+
+2026-12-13、NemoClaw/OpenClawから既存local-fastへの初回日本語推論成功。専用endpoint認証401/401/200、Fabric/agentともsucceeded、MemAvailable 12 GiB、Swap 5.0 GiB。現時点は非機密pilot。再apply・接続ルール再変更は不要。次は[ファイル読み取り試験（agent-proxy.md 3.18節）](agent-proxy.md)。
 
 P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX Spark側のNemoClaw/OpenClawとOpenShellを第一候補として現行の公式手順・ARM64対応・メモリ余裕・既存Docker/CDIとの互換性を確認する。Hermesは比較候補として維持する。
 
@@ -97,10 +99,12 @@ P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX 
 - [x] 第2段階初回apply成功確認（2026-12-13）。保存結果succeeded、changes 9、assistant runtimeあり、errorなし、所有コンテナ稼働1・正常終了1、local bridge 1、guard全拒否維持、proxy/relay/LiteLLM active、vLLM health 200、MemAvailable 13 GiB、Swap 5.0 GiB。重複apply不要。許可未追加の原因は未確定。
 - [ ] 接続専用スクリプト実機呼出し（2026-12-13）：SHA-256 OK、vLLM 200、`New container has host networking.` で許可追加前に停止。OpenShell公式固定版はSupervisor既定host・workload none。旧検査は役割分離を考慮していなかった。その後の実機診断でsandbox=none/別netns・UID 10001、Supervisor=host/UID 65534、Gateway=bridge/loopback公開・管理socketあり、sandbox/supervisorにsocket/bindなし、全コンテナ非privileged/cap_drop ALL/no-new-privileges、既存コンテナ維持、route local/lo/prefsrc 172.30.96.1、全拒否guard、vLLM 200を確認。
 - 2026-12-13、ユーザーが手動でlo限定accept 1件を適用し、従来drop 1件維持を確認（双方counter 0）。一括適用手順は再実行不要。再apply不要。
-- [ ] ホスト内経路の認証確認（3.13節）：最初のTCP connectがタイムアウト、HTTP認証未到達。3.14節診断で直接HTTP401、中継TCP timeout、accept 0→0、drop 7→10を確認。現在の許可条件に不一致。3.15節の実機捕捉でlo InのTCP SYN 3件の送信元がホストLAN側IPv4へ変わっていることを確認。Docker MASQUERADE ruleも存在（個別適用までは未確認）。3.16節の修正を実機適用済み。lo・専用宛先・ポート・fib saddr type localのaccept 1件、従来drop残存、HTTP401、accept 6 packets/409 bytesを確認。TCP timeout解消。次は[3.13節の認証試験](agent-proxy.md)に続き3.10節の初回invokeを行う（認証成功時のみ）。再apply・ルール再変更不要。
+- [x] ホスト内経路の認証確認（3.13節）：最初のTCP connectがタイムアウト、HTTP認証未到達。3.14節診断で直接HTTP401、中継TCP timeout、accept 0→0、drop 7→10を確認。現在の許可条件に不一致。3.15節の実機捕捉でlo InのTCP SYN 3件の送信元がホストLAN側IPv4へ変わっていることを確認。Docker MASQUERADE ruleも存在（個別適用までは未確認）。3.16節の修正を実機適用済み。lo・専用宛先・ポート・fib saddr type localのaccept 1件、従来drop残存、HTTP401、accept 6 packets/409 bytesを確認。TCP timeout解消。その後キーなし401、不正401、正規200、local-fastのみを実機確認。再apply・ルール再変更不要。
+- [x] OpenClaw初回invoke（2026-12-13）：exit 0、Fabric/agent succeeded、日本語応答、MemAvailable 12 GiB、Swap 5.0 GiB。
+- [ ] [OpenClawファイル読み取り試験（3.18節）](agent-proxy.md)：sandbox内の新規非機密markerの内容一致を検証。実機未実施。
 - [ ] 合成Tool Calling往復（2.1節）と実HTTP SSE、実bridgeの所有/interface確認、許可・隔離・通信保護の実機検証。
 - [ ] Docker管理操作の権限設計、sandboxからの隔離と実機互換性確認。
-- [ ] 既存のlocal-fastを利用し、不要なモデルや重複推論エンジンを導入しない構成を調査する。
+- [x] 既存のlocal-fastを利用し、新規モデル・重複推論エンジンを導入せず初回推論成功。
 - [ ] sandboxからGatewayへの限定経路・非管理認証・ネットワーク制御を設計する。現時点で検査対象のDB設定はない。仮想キーの利用可否や代替方式は未調査。Gatewayの設定変更・DB追加・停止が必要なら影響・バックアップ・復旧手順を提示して事前に相談する。
 - [ ] エージェントの権限・隔離・ツール呼出し、既存Qwen環境のメモリ余裕と回帰検証を計画する。無制限sudo・Docker socket・認証なしvLLMへの迂回アクセスを許可しない。
 
