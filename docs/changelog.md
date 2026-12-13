@@ -79,6 +79,7 @@
 | P3 MCP修正版plan成功 | filterのみ除去、3件create限定・complete=true・deferred/unverified/warnings 0、既存前後plan変更0・runtime ID一致、3サービス200/relay401・MemAvailable 16 GiB・Swap 581 MiB。applyなし。改良stdio 15項目、候補差分1+拒否6、plan 1+拒否4、Argon2id照合2項目ローカルPASS。次は[改良候補準備・実機照合](mcp.md)。短時間pilotの切戻し方針は候補、承認・実機実行未実施 |
 | P3 改良stdio実機自己試験成功・credential特定で安全停止 | SHA-256/候補編集/15項目自己試験PASS、登録特定で停止、digest照合/新規退避/plan/applyなし。固定版server型付き参照に合わせて読取処理を修正、合成state回帰17項目・MCP15項目ローカルPASS。次は[修正版の実機照合・改良候補plan](mcp.md)（未実施） |
 | P3 改良MCP候補の実機plan成功 | SHA-256/候補編集/15項目自己試験/型付きserver/credential digest前後一致/設定・state退避PASS。候補3 createのみ・全plan complete=true、deferred/unverified/warnings 0、元YAML前後変更0・既存runtime ID一致。3サービス200・relay401、MemAvailable 15 GiB・Swap 581 MiB。applyなし。次は[最新データ退避・明示承認](mcp.md)。一時バックアップスクリプト構文・合成11ケースPASS、実機未実施 |
+| P3 最新assistantデータ退避成功 | スクリプトSHA-256、保存済みplan、credential digest前後、services/guard、3サービスHTTP200、proxy/relay認証・local-fast、設定/state不変PASS。archive exit 0・111 entries・5,918,720 bytes・読取/SHA-256 PASS。MemAvailable 16 GiB・Swap 581 MiB・SSD空き3.3 TiB。plan/applyなし、復元・アプリ整合性未検証。次は[明示承認・短時間MCP実機試験](mcp.md) |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

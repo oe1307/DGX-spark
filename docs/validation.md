@@ -316,3 +316,7 @@ curl -fsS http://127.0.0.1:4000/v1/chat/completions \
 ### 5.4 改良MCP候補の実機plan成功（2026-12-13）
 
 修正版SHA-256照合、server code/markerのみの編集、ホスト上の自己試験15項目PASS。managed openshell_inference 1件、型付きserver参照・Argon2id credential digestのplan前後照合PASS。設定/state退避PASS。元YAML前後plan exit 0、complete=true、変更0。改良候補plan exit 0、complete=true、fabric_agent.mcppilot、openshell_sandbox.mcppilot、terraform_data.agent_mcppilotのcreate 3件のみ。全plan deferred/unverified/warnings 0、既存assistant runtime ID一致。事後vLLM/Open WebUI/OpenClaw HTTP200、relay未認証401、MemAvailable 15 GiB、Swap 581 MiB。apply・サービス変更なし。実sandbox/MCP統合・起動後のリソース・切戻しは未確認。次工程の一時バックアップスクリプトは構文検査とローカル合成11ケース（archive4/baseline4/候補選択3）PASS、実機未実施。[詳細](mcp.md)。
+
+### 5.5 MCP apply前の最新assistantデータ退避（2026-12-13）
+
+配布スクリプトSHA-256照合、保存済み候補/基準plan確認、managed openshell_inference 1件・型付きserver参照・credential digest前後照合、services/guard、vLLM/Open WebUI/OpenClaw HTTP200、proxy/relay認証・local-fast前後確認PASS。事前MemAvailable 16 GiB、Swap 581 MiB、SSD空き3.3 TiB（使用6%）。assistant archive exit 0、111 entries、5,918,720 bytes、読取・SHA-256 PASS。state/設定不変PASS。plan/apply・サービス変更なし。live archiveのみで実際の復元とアプリケーション整合性は未検証。短時間mcppilot追加・動作検証・限定削除の承認待ち。実sandbox起動・MCP呼出し・切戻しは未実施。[詳細](mcp.md)。
