@@ -27,6 +27,7 @@
 | P0実機再確認 | ユーザーの読み取りログから4サービス稼働・localhost待受・vLLM health 200、MemAvailable 14 GiB、Swap 5 GiB（4区間si/so 0）、SSD空き3.3 TiB、稼働イメージID/RepoDigest、LiteLLM 1.113.4、Open WebUI 0.14.0、シェルPython 3.15.3を記録。HFキャッシュrevision候補採取、稼働revision・KV確保容量は未確定。Mac Darwin arm64・OpenCode PATH未検出。zshのpath変数による認証確認失敗を特定、再確認手順を明示。サービス設定・実機インストール変更なし |
 | LiteLLM認証再確認・OpenCode保留 | /v1/modelsはキーなし401、不正キー401、正規キー200、local-fast。検査対象のDB設定なし。ユーザー判断で直近のMacコーディング需要がないためOpenCodeの導入を保留し、手順・テンプレートは再開用に保存。次の導入検討対象は汎用エージェント。DB追加、Gateway変更・再起動、実機インストールは行わない |
 | P2 NemoClaw導入前確認 | ユーザー提供出力でLinux aarch64/glibc 2.39/4 KiB、標準Docker 29.6.2、一般ユーザーのDocker socket permission denied、gh 2.106.1未認証、NemoClaw/OpenShell/OpenClaw PATH未検出、MemAvailable 14 GiB、SSD空き3.3 TiBを記録。v0.1.0 bundle（OpenShell 0.1.10同梱）の[固定版導入手順](nemoclaw.md)を追加。CLI展開、認証、sandbox構築は未実施。Docker権限・既存サービス変更なし |
+| P2 固定版CLI導入 | ユーザー提供の実機結果：NemoClaw v0.1.0 / OpenShell 0.1.10のversion確認、SHA-256照合2回およびSHA256SUMS・ARM64 archiveのGitHub attestation検証成功（v0.1.0公式workflow）。CLI展開済み。次のOpenClawイメージ取得・ネットワーク確認・接続設計を[nemoclaw.md](nemoclaw.md)に追加。Docker権限、既存サービス設定の変更なし。gateway・sandbox・推論接続未構築 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

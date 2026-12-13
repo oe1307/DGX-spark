@@ -97,7 +97,8 @@ Open WebUIとQwenはhost networking、SearXNGはbridge networking＋127.0.0.1:88
 | Native Web検索・ページ取得・URL付き回答 | 画面で確認済み |
 | 64Kコンテキストの長文検索対策 | 初回上限超過後、同じ質問で回答生成に成功。最終保存設定の全項目は未採取 |
 | Gateway経由の画像入力、長文・並列・長時間運用 | 未検証 |
-| OpenCode、NemoClaw、Hermes、MCP、RAG、DeepSeek | 未導入 |
+| NemoClaw / OpenShell CLI | v0.1.0 / 0.1.10導入済み、配布元検証成功。gateway・sandbox未構築 |
+| OpenCode、OpenClaw、Hermes、MCP、RAG、DeepSeek | 未導入 |
 
 ## 次の担当者へ
 

@@ -16,7 +16,8 @@ DGX Spark 1台で高精度なローカルLLMと全用途対応エージェント
 | Native Web検索 | 検索、再検索、URL取得、情報源付き最終回答の生成成功 |
 | コンテキスト管理 | 64K上限超過の後、同一質問の新規チャットで最終回答に成功。最終保存設定は未採取 |
 | OpenCode | 未導入・当面保留（Macでのコーディング需要が直近ではない） |
-| NemoClaw / Hermes | 未導入。次のエージェント候補 |
+| NemoClaw / OpenShell | CLI v0.1.0 / 0.1.10導入済み、公式checksum・attestation検証成功。gateway・sandbox未構築 |
+| OpenClaw / Hermes | 未導入。OpenClawイメージ取得が次の作業 |
 | DeepSeek / Strata / TensorFold / Project Maya | 未導入。比較・高精度候補 |
 | MCP / Playwright / 独自RAG / LangGraph | 未導入 |
 | 再起動・復旧試験 | 自動起動設定済み。OS再起動後の総合試験、バックアップ復元試験は未実施 |
@@ -85,7 +86,8 @@ P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX 
 2026-12-13の実機導入前確認：Linux aarch64、glibc 2.39、4 KiB、標準Docker 29.6.2、通常ユーザーのDocker socket接続はpermission denied、gh 2.106.1は未認証、NemoClaw/OpenShell/OpenClawはPATH上で未検出。MemAvailable 14 GiB、SSD空き3.3 TiB。NemoClaw v0.1.0（Agent Configs）と同梱OpenShell 0.1.10を候補とし、[導入前確認・固定版CLIの導入手順](nemoclaw.md) を整備。Docker権限や既存サービスは変更しない。
 
 - [x] CLI導入前のOS・glibc・コマンド・Docker権限・資源確認。
-- [ ] gh認証、公式checksum・attestation検証、固定版CLI bundleの専用ディレクトリへの展開、両CLIのversion確認（現時点で未実施）。
+- [x] 固定版CLI bundle展開、公式checksumと両ファイルのattestation検証、NemoClaw 0.1.0 / OpenShell 0.1.10のversion確認（2026-12-13）。
+- [ ] [OpenClawの固定digestイメージ取得とネットワーク・Listen・資源確認](nemoclaw.md)。まだコンテナは起動しない。
 - [ ] Docker管理操作の権限設計、sandboxからの隔離と実機互換性確認。
 - [ ] 既存のlocal-fastを利用し、不要なモデルや重複推論エンジンを導入しない構成を調査する。
 - [ ] sandboxからGatewayへの限定経路・非管理認証・ネットワーク制御を設計する。現時点で検査対象のDB設定はない。仮想キーの利用可否や代替方式は未調査。Gatewayの設定変更・DB追加・停止が必要なら影響・バックアップ・復旧手順を提示して事前に相談する。

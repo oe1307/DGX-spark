@@ -51,8 +51,9 @@ HF revisionはモデル取得時に明示固定していないため、今後の
 | SearXNG image | docker.io/searxng/searxng:latest |
 | SearXNG digest / image ID | image ID `sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0`、RepoDigest `searxng/searxng@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0`（2026-12-13採取）。Composeへのdigest固定は未実施 |
 | OpenCode | 未導入・当面保留。候補MacはDarwin arm64、PATH上で未検出。再開時に版を再確認 |
-| NemoClaw / OpenShell | PATH上で未検出。導入候補 v0.1.0 / 同梱0.1.10、2026-12-13公式リリース確認。実機導入未実施。[導入手順](nemoclaw.md) |
-| OpenClaw / Hermes / DeepSeek | 未導入。実際の導入時に版を記録 |
+| NemoClaw / OpenShell | v0.1.0 / 0.1.10（2026-12-13実機version出力）。専用ディレクトリにbundle展開済み。公式checksum・両attestation検証成功。gateway・sandbox未構築。[詳細](nemoclaw.md) |
+| OpenClaw | 未導入。v0.1.0リリース同梱候補イメージ ghcr.io/nvidia/nemoclaw/v1/openclaw@sha256:7f075e75b59e49120cc3fbb4cefbb8c6b4d70bf2d71f8693bbce4006119b4b6a（取得・ARM64実機確認は未実施） |
+| Hermes / DeepSeek | 未導入。実際の導入時に版を記録 |
 | GitHub CLI | 2.106.1（ZeroBrew、2026-12-13）。確認時未認証 |
 
 OpenCode v2.5.1は2026-12-13に公式リリースを確認した当時の導入候補であり、実機インストール済みではない。同日のユーザー判断でMac向け導入は保留。再開時は候補版を再評価する。配布ファイルとSHA-256は [opencode.md](opencode.md) を参照。
