@@ -340,3 +340,7 @@ curl -fsS http://127.0.0.1:4000/v1/chat/completions \
 ### 5.10 mcppilot限定削除・元構成復帰（2026-12-13）
 
 配布スクリプトSHA-256、保存済み試験記録・managed binding・sandbox/supervisor対・credential/guard/認証/catalog・HTTP health、candidate-before変更0 PASS。最新assistant archive 111 entries/5,949,440 bytes、読取/SHA-256 PASS。remove-planとapply（exit 0、succeeded）はfabric_agent.mcppilot/openshell_sandbox.mcppilot/terraform_data.agent_mcppilotのdelete 3件のみ、deferred/unverified/warnings 0。既存managed binding・assistant runtime ID・既存コンテナID維持、mcppilot対のみ削除。baseline-after exit 0、planned、変更0、deferred/unverified/warnings 0。credential/guard、HTTP200/200/200、Proxy/Relay 401/401/200・local-fastのみPASS。MemAvailable 14.89→15.90 GiB（追加直前15.98 GiBに近い）、Swap 581 MiB、vmstat初回累積値を除く4区間si/so 0。追加前後差は観測値でありsandbox固有の厳密測定ではない。再推論・サービス再起動・OS再起動/restoreなし。ブラウザの過去会話・短文応答、MCP独立trace、全inventory/隔離、archiveアプリ整合性・restoreは未確認。[詳細](mcp.md)。
+
+### 5.11 限定削除後のブラウザ回帰とSearXNG事前確認（2026-12-13）
+
+ユーザー実機報告でOpenClaw Dashboardの既存会話表示・新規メッセージへの正常応答PASS。SearXNGトップページHTTP200。一般ユーザーのDocker socket permission deniedによりinspect/port/image inspectの再確認は失敗、image ID未取得に伴うNo such imageも発生。SearXNGの稼働コンテナ・binding・image ID/digestの最新採取は未完了。sudoで読取のみ再確認する。権限変更・再起動・外部検索なし。MCP独立trace・archive実restore等は未確認のまま。[詳細](mcp.md)。

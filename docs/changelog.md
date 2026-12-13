@@ -85,6 +85,7 @@
 | P3 実MCP回答照合成功・事後確認停止 | invoke exit 0、Fabric/Agent succeeded、marker一致、unavailable報告なし。native trace前後0ファイル、事後credential/guard/3サービス200、Proxy catalog FAIL（正規キーHTTPコード未取得）、Relay/メモリ/コンテナID事後確認未到達。次は[読み取り診断](mcp.md)（一時state探索・HTTPコード、ローカル22ケースPASS、実機未実施）。再invoke/applyなし、限定削除未実施 |
 | P3 既存推論経路再確認成功・限定削除準備 | 保存済みmarker一致、credential/guard/3サービス200、Proxy/Relay 401/401/200・local-fast、state/config/container ID不変。前回catalog失敗再現せず原因不明、native trace 0ファイル・未確認。MemAvailable 14 GiB/Swap 581 MiB。再invoke/plan/applyなし。次は[限定削除](mcp.md)（一時スクリプト構文・判定25件PASS、実機未実施） |
 | P3 mcppilot限定削除成功・一時試験終了 | 直前archive 111 entries/5,949,440 bytes・読取/SHA-256、remove-plan/apply exit 0・succeeded・delete 3件のみ、既存managed/runtime/コンテナID維持・pilot対のみ消失、元YAML変更0・credential/guard/health/認証/catalog PASS。MemAvailable 14.89→15.90 GiB・Swap 581 MiB・vmstat後続4区間si/so 0。native trace/実restore/ブラウザ会話回帰未確認。次は[検索専用MCP設計](mcp.md)・非検索health、実機未導入 |
+| P3 既存OpenClawブラウザ回帰PASS・検索事前確認 | 過去会話表示・新規応答成功（ユーザー実機報告）、SearXNGトップHTTP200。Docker socket権限不足で稼働状態/port/image ID/digestの再取得未完了。sudoによる読取再確認へ。権限変更・外部検索なし。[詳細](mcp.md) |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

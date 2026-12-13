@@ -70,7 +70,7 @@
 
 ### 7.1 実機切戻し結果（2026-12-13）
 
-配布スクリプトSHA-256、保存済みcreate/invoke/diagnostic照合、全managed bindingの追加前との差がmcppilot 3件のみ、assistant/mcppilotの管理ラベルとsandbox/supervisor対、credential digest・services/guard・認証/catalog・3サービスHTTP200 PASS。candidate-before変更0、最新assistant archive 111 entries・5,949,440 bytes、読取/SHA-256 PASS。元YAML remove-planはfabric_agent.mcppilot、openshell_sandbox.mcppilot、terraform_data.agent_mcppilotのdelete 3件のみ、deferred/unverified/warnings 0、既存assistant runtime ID不変。承認付きapply exit 0・outcome=succeeded、同じdelete 3件のみ、deferred/unverified/warnings 0。mcppilotのコンテナ対だけ消失、既存managed binding・runtime ID・コンテナID維持。baseline-after exit 0・planned・変更0、deferred/unverified/warnings 0、credential digest・services/guard・HTTP200/200/200・Proxy/Relay 401/401/200・local-fastのみPASS。MemAvailable 14.89→15.90 GiB、Swap 581 MiB、vmstat初回累積値を除く4区間si/so 0。起動直前15.98 GiBに近い水準へ戻った（観測差であり厳密な個別メモリ測定ではない）。再推論・サービス再起動・実際の復元/OS再起動なし。既存Macブラウザの過去会話・新規短文応答は別途確認。初回合成MCP試験は終了し、恒常的なMCPは未導入。native trace・全inventory・隔離の網羅的検証、live archiveのアプリ整合性・restore、前回Proxy catalog失敗原因は未確認として残す。
+配布スクリプトSHA-256、保存済みcreate/invoke/diagnostic照合、全managed bindingの追加前との差がmcppilot 3件のみ、assistant/mcppilotの管理ラベルとsandbox/supervisor対、credential digest・services/guard・認証/catalog・3サービスHTTP200 PASS。candidate-before変更0、最新assistant archive 111 entries・5,949,440 bytes、読取/SHA-256 PASS。元YAML remove-planはfabric_agent.mcppilot、openshell_sandbox.mcppilot、terraform_data.agent_mcppilotのdelete 3件のみ、deferred/unverified/warnings 0、既存assistant runtime ID不変。承認付きapply exit 0・outcome=succeeded、同じdelete 3件のみ、deferred/unverified/warnings 0。mcppilotのコンテナ対だけ消失、既存managed binding・runtime ID・コンテナID維持。baseline-after exit 0・planned・変更0、deferred/unverified/warnings 0、credential digest・services/guard・HTTP200/200/200・Proxy/Relay 401/401/200・local-fastのみPASS。MemAvailable 14.89→15.90 GiB、Swap 581 MiB、vmstat初回累積値を除く4区間si/so 0。起動直前15.98 GiBに近い水準へ戻った（観測差であり厳密な個別メモリ測定ではない）。再推論・サービス再起動・実際の復元/OS再起動なし。既存Macブラウザの過去会話・新規応答は後続のユーザー実機報告でPASS（8.1節）。初回合成MCP試験は終了し、恒常的なMCPは未導入。native trace・全inventory・隔離の網羅的検証、live archiveのアプリ整合性・restore、前回Proxy catalog失敗原因は未確認として残す。
 
 ## 8. 次工程：検索専用MCP（設計候補・未実装）
 
@@ -81,4 +81,8 @@
 - native traceが取得できなかった教訓から、仲介自身の実行記録（要求識別子・method/tool・成功/拒否・件数・所要時間等、検索語本文・資格情報・応答本文を保存しない）を独立証跡にする。sandboxから改変できない場所に保管する。照合値と実行記録の対応を確認し、native inventory/traceも可能な範囲で独立検証する。
 - 恒常運用は既存assistantの置換を避ける。別名sandboxを正本構成に組み入れる案と別deploymentを比較し、共有provider ownership、credential、起動gate、runtime復旧、backup/切戻しを先に整合させる。無人applyやgate緩和なし。新しい構成の作成・変更は別途承認が必要。
 
-次の実機確認はMacの既存会話表示・非機密短文応答と、SearXNGコンテナ稼働・loopback公開・image ID/digest・トップページのHTTP health（外部検索なし）。既存JSON検索の再確認には非機密検索語を外部へ送信するため別途許可を得る。これらの確認・仲介実装・network grant・恒常sandboxは未実施。
+次の実機確認はMacの既存会話表示・非機密短文応答と、SearXNGコンテナ稼働・loopback公開・image ID/digest・トップページのHTTP health（外部検索なし）。既存JSON検索の再確認には非機密検索語を外部へ送信するため別途許可を得る。仲介実装・network grant・恒常sandboxは未実施。
+
+### 8.1 ブラウザ回帰確認・SearXNG事前確認（2026-12-13）
+
+ユーザー実機報告：OpenClaw Dashboardで以前の会話履歴表示と新規メッセージへの正常応答を確認。限定削除後のブラウザ回帰PASS。SearXNGトップページはHTTP200。一般ユーザーによるDocker inspect/port/image inspectはDocker socketのpermission denied、後続image指定も空で失敗したため、稼働コンテナ・port binding・image ID/digestの再採取は未完了。Docker権限や設定は変更しない。sudo /usr/bin/docker --host unix:///var/run/docker.sockによる読取専用inspect/port/image inspectに修正して再確認する。image IDの取得失敗時は後続のimage inspectを行わない。外部検索は実施していない。次はこれらの再採取と、公開情報に限定したJSON検索の明示許可、外部通信なしの仲介模擬試験。
