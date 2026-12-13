@@ -46,6 +46,7 @@
 | P2 OpenClaw初回推論成功 | 専用endpoint認証401/401/200、local-fastのみ、invoke exit 0、Fabric/agent succeeded、日本語応答、MemAvailable 12 GiB、Swap 5.0 GiB。基本推論成立。次は[ファイル読み取り試験](agent-proxy.md)、隔離の負試験、永続化。既存設定変更なし |
 | P2 OpenClawファイル読み取り成功 | Fabric/agent succeeded、非機密ランダムmarkerの内容完全一致。ファイル取得実機能PASS。短縮版でhealth/free未採取。次は[ホストへの直接アクセス確認](agent-proxy.md)。設定変更なし、隔離の網羅検証未実施 |
 | P2 直接アクセス試験 | host test file/Docker socket不可視、host vLLM/LiteLLM ENOTFOUND、bridge vLLM EACCES。host health末尾出力未取得。全隔離未証明。[UI導入前確認](agent-proxy.md)を追加。dashboard有効化によるsandbox置換に備え、既存データ保全・plan・承認を先行。設定変更なし |
+| P2 UI導入前確認 | host vLLM HTTP200、保存済みinterfaceなし。[dashboard変更plan](agent-proxy.md)を準備。既存YAML/stateを保全し候補YAMLにport 18789を追加する案。実機plan・agentデータ保全・applyは未実施 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

@@ -1007,7 +1007,9 @@ BASH
 
 期待はHost test file/Docker socket visible=false、各内部APIへの直接GETが拒否（例: EACCES、ECONNREFUSED、timeout、HTTP403）、ホスト側vLLM health HTTP200。HTTP200など直接到達を示す結果、HTTP401（LiteLLM認証による拒否でネットワーク遮断を意味しない）、名前解決不能やnode/exec失敗は原因別に判定し、単純な全PASSとしない。operatorのsandbox exec内のNode.jsを用いるため、エージェントのすべてのツール・実際のpolicyルール・Landlock等の強制を網羅しない。実機未検証。確認後に非機密pilotのUI・永続化検討を進める。
 
-### 3.20 ブラウザUI導入前の確認（次の作業・未実施）
+### 3.20 ブラウザUI導入前の確認（実施済み）
+
+2026-12-13の実機結果：vLLM health HTTP 200、保存済みapply結果にinterfacesなし。UI未設定。
 
 [固定版NemoClawの公式interface仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/agents-inference/interfaces.md#enabling-an-interface)ではOpenClaw dashboardを harness.settings.interfaces.dashboard.port で明示する。既存設定にdashboardがない場合、設定変更はsandboxを置換し、ファイル・会話を失う可能性がある。現在のruntimeを保全するため、まず既存のapply結果のinterface名・ポートとhost healthだけを確認する。実機WORKを既存パスに置換。トークン・runtime ID・secretの出力はしない。
 
@@ -1031,6 +1033,65 @@ PY
 ~~~
 
 保存結果にUIがなければ、[stateの公式仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/state.md#agent-files)に基づくworkspace・artifacts・会話履歴の保全、変更planとメモリ影響の確認を先に行う。必要な置換は事前にユーザーへ確認する。UIの外部公開は行わず、OpenShell forward serviceのloopback待受とSSHトンネルを候補とする。現時点でUI有効化・再apply・新規ポート公開は未実施。
+
+### 3.21 dashboard有効化の変更plan（次の作業・未実施）
+
+[固定版interface仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/agents-inference/interfaces.md#enabling-an-interface)と[更新仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md#updates-and-recovery)ではharness settingsの変更はsandbox置換となる。現在のdeployment UID・gateway・provider・モデル・image・policy・資源設定を保持し、dashboard port 18789だけを追加する候補YAMLを別ファイルに作る。既存YAMLとstateをroot専用のpre-dashboard-planへ保存し、元のstateを参照してplanだけを実行。planはローカルstateに触れるため、他のlifecycle操作と並行しない。実機WORKに置換する。保存結果とstderrはroot専用、共有はresource/actionと完了状態のみ。元のdeployment.yamlを書き換えず、apply・停止・ポート公開は行わない。既存の非機密pilotの会話・workspace・artifactsのバックアップは別途必要。stateのコピーはそれらのバックアップではなく、旧stateへの上書きによる復旧も行わない。
+
+~~~bash
+sudo /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
+  NEMOCLAW_DISABLE_TELEMETRY=1 /usr/bin/python3 - \
+  /var/lib/local-ai-nemoclaw-pilot.REPLACE_ME <<'PY'
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+os.umask(0o077)
+work = Path(sys.argv[1])
+original = work / "deployment.yaml"
+candidate = work / "deployment-dashboard.yaml"
+backup = work / "pre-dashboard-plan"
+old = original.read_text()
+anchor = "      harness:\n        kind: nvidia.fabric.openclaw\n      agent:"
+assert old.count(anchor) == 1, "Unexpected YAML layout; stop."
+new = old.replace(anchor,
+    "      harness:\n        kind: nvidia.fabric.openclaw\n"
+    "        settings:\n          interfaces:\n"
+    "            dashboard:\n              port: 18789\n      agent:", 1)
+
+backup.mkdir(mode=0o700)
+subprocess.run(["/usr/bin/cp", "-a", "--reflink=auto",
+                str(original), str(work / "state"), str(backup)], check=True)
+with candidate.open("x") as f:
+    f.write(new)
+
+key = Path("/run/local-ai-agent-pilot/credentials/agent.key").read_text().strip()
+assert len(key) == 64
+with (work / "dashboard-plan.json").open("x") as out, \
+     (work / "dashboard-plan.stderr").open("x") as err:
+    r = subprocess.run([
+        str(work / "dist/linux_arm64/bin/nemoclaw"), "plan",
+        "--non-interactive", "-o", "json", "--progress", "off",
+        "--state-dir", str(work / "state"), str(candidate)
+    ], env=dict(os.environ, LOCAL_AI_AGENT_KEY=key), cwd=work,
+       stdout=out, stderr=err)
+print("Plan exit code:", r.returncode)
+if r.returncode != 0:
+    raise SystemExit("Plan failed; retain private logs.")
+p = json.loads((work / "dashboard-plan.json").read_text())
+print("Outcome:", p.get("outcome"))
+print("Complete:", p.get("complete"))
+for change in p.get("changes", []):
+    print(change.get("resource"), change.get("actions"))
+print("Deferred count:", len(p.get("deferred") or []))
+print("Unverified count:", len(p.get("unverified") or []))
+print("No apply was run.")
+PY
+~~~
+
+既存の候補/バックアップがある場合は停止して再利用可否を判断する。planの変更範囲、deferred・unverifiedを確認してから、[stateの公式仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/state.md#agent-files)に従い必要なagentデータを保全する。書き込み中データの整合性は保証しないため、バックアップ時はwriter停止要否も確認する。sandbox置換はユーザー承認後のみ実施する。UIポートをホストに直接公開せず、OpenShell forward serviceとSSHトンネルでloopbackに限定する案。候補plan・バックアップ手順は実機未検証。
 
 ## 4. 模擬試験結果（2026-12-13）
 

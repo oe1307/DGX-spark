@@ -139,6 +139,10 @@ sandboxの新規非機密ランダムmarker作成、Fabric/agent succeeded、Fil
 
 sandbox内Node.jsからhost test file visible=false、Docker socket visible=false、Host vLLM/LiteLLM ENOTFOUND、Bridge vLLM EACCES。今回の直接接続はいずれもHTTP応答なし。ENOTFOUNDは名前解決失敗であり、全ネットワークpolicyの強制を証明しない。末尾host healthとsandbox exec終了コード・trap実行は未確認。次は[host health/UI導入前確認](agent-proxy.md)。設定変更なし。
 
+### P2 UI導入前確認（2026-12-13、ユーザー実機出力）
+
+vLLM health HTTP 200、保存済み初回apply結果にinterfaceなし。ブラウザUI未設定。[dashboard変更plan](agent-proxy.md)を準備。sandbox置換、UI有効化、forward、agentデータバックアップは未実施。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。
