@@ -379,14 +379,16 @@ sudo rmdir /run/local-ai-agent-pilot/credentials /run/local-ai-agent-pilot
 
 未生成unitに対する停止エラーは個別に確認する。停止できない・14001が残る場合はguardを削除しない。pilotが停止したことを確認するまでは既存rulesetの再読込やUFW有効化をしない。/runの一時キーとunitは再起動で失われ、再起動を跨ぐ構築は別途設計する。
 
-### 3.7 第2段階：全遮断のまま初回apply、所有bridgeのみ許可（準備済み・実機未実施）
+### 3.7 第2段階：全遮断のまま初回apply、所有bridgeのみ許可（既存結果検出で停止・状態確認中）
+
+2026-12-13のユーザー提供出力：固定commitのスクリプトSHA-256照合はOK。`Prior apply detected; retain state and inspect it.` で停止。スクリプトの初期検査 `initial-apply.json` の存在確認が停止理由であり、今回の呼出しでは新たなapply・通信許可は実行されていない。既存ファイルが作られた経緯、先行applyの成否、実際のリソース・guard状態は未確認。3.8節の診断を優先し、この手順を再実行しない。
 
 固定版公式資料の [usage](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md)、[inference](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/agents-inference/inference.md)、[CLI](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/reference/cli.md) を確認。applyはruntimeとprovider attachmentを構築するがモデル応答を要求しない。残る2件のdeferredはapply時の互換性確認に対応する。従って、全拒否のまま初回applyを実施し、成功後にのみbridgeを検証して接続を許可する。ユーザー承認済みのネットワーク変更範囲に限定する。新規モデルサービスは宣言していないが、gateway/agent関連イメージの取得と新規コンテナ/ネットワーク/ストレージ生成は発生する。実行中の既存推論タスクがない時間を選び、同時に他の管理操作・firewall変更・再起動をしない。
 
 [agent-pilot-apply.sh](configs/agent-pilot-apply.sh) を作成。Bash構文、埋込みPython構文、合成network/planデータ9ケースを別環境で確認済み。実機CLI・nft JSON・Docker/bridge検査・apply・実ネットワーク通信は未検証。固定commitのスクリプトを取得し、内容を確認してSHA-256照合後、通常ユーザーで既存WORKを引数に一度だけ実行する。
 
 ~~~bash
-REF=REPLACE_WITH_REVIEWED_COMMIT
+REF=7621906c60c2cb4dfcaf4f1ddbd47342a864315a8493e01f6be66d1f55c80717
 SCRIPT=$(mktemp)
 /usr/bin/curl -fsSL "https://raw.githubusercontent.com/oe1307/localLLM/$REF/docs/configs/agent-pilot-apply.sh" -o "$SCRIPT"
 printf '%s  %s\n' \
@@ -402,6 +404,73 @@ apply成功・assistant runtime確認後に、公式の所有ラベル nemoclaw.
 合格条件：apply exit 0、outcome succeeded、assistant runtimeあり、限定許可ルールと末尾dropの表示、既存vLLM 200とコンテナ維持。MemAvailableとvmstatを確認する。これはエージェントの実推論、実際のOpenShell経由の到達性、隔離、LAN・別bridgeからの拒否、SSE、Tool Callingを保証しない。実機の負試験・非機密の短いinvoke・Landlockと権限制限の確認が残る。HTTPは非機密pilot限定。正式利用の通信保護・永続化は別工程。
 
 失敗時：前半の検査やapply失敗、bridge/portの不一致時は許可を追加しない。applyは途中まで生成物を残すことがある。stateと既存のroot専用ログを保持し、同じスクリプトを再実行しない。許可追加後に異常が見つかった場合は、まず新規relay.socket/relay.serviceを停止し、専用tableのrule handleを確認して今回追加したaccept ruleのみを削除するか、専用chainを初期全拒否状態に戻す。guard自体は残す。必要に応じproxyも停止。destroyは公式の復旧手順に従い同じstateのplan --destroyをレビューしてから判断する（gateway bridge/storage/image等が残ることがある）。既存Dockerリソースやruleset全体を削除・restoreしない。古いstateへ自動復元しない。第1段階の切戻しは3.6節参照。中断・再起動後の一時unit/キー/guardの整合性は再確認が必要。
+
+### 3.8 既存apply結果検出時の診断（次の作業）
+
+初回applyスクリプトは、既存WORKのinitial-apply.jsonが存在すると、内容の成功・失敗を問わず重複適用防止のため停止する。結果ファイルはapply起動直前に作成されるため、存在だけでは実行完了を意味しない。現時点では削除・上書き・再apply・新規deployment作成・許可rule追加を行わない。
+
+以下は読み取り専用の診断。WORKは初回planで作成された実機の既存ディレクトリに置き換える。結果ファイルの本文、state、credential、環境変数を直接表示しない。
+
+~~~bash
+sudo /usr/bin/python3 - /var/lib/local-ai-nemoclaw-pilot.REPLACE_ME <<'PY'
+import json
+import pathlib
+import re
+import subprocess
+import sys
+from datetime import datetime
+
+work = pathlib.Path(sys.argv[1])
+docker = ["/usr/bin/docker", "--host", "unix:///var/run/docker.sock"]
+
+print("=== Apply files ===", flush=True)
+for name in ("initial-apply-plan.json", "initial-apply.json", "initial-apply.stderr"):
+    p = work / name
+    if not p.exists():
+        print(name, "not found")
+        continue
+    st = p.stat()
+    print(name, "bytes:", st.st_size,
+          "modified:", datetime.fromtimestamp(st.st_mtime).isoformat())
+
+print("\n=== Apply result ===")
+p = work / "initial-apply.json"
+if p.is_file():
+    try:
+        result = json.loads(p.read_text())
+        print("Outcome:", result.get("outcome"))
+        print("Changes:", len(result.get("changes", [])))
+        agent = result.get("agents", {}).get("assistant", {})
+        print("Assistant runtime:", bool(agent.get("runtimeId")))
+        print("Error present:", bool(result.get("error")))
+    except (ValueError, AttributeError, TypeError):
+        print("JSON is empty, invalid or incomplete")
+
+print("\n=== Active deployment processes ===", flush=True)
+subprocess.run("ps -eo pid,etime,comm | grep -E 'nemoclaw|tofu|terraform-provider' || true", shell=True)
+uid = re.search(r"^  uid: ([0-9a-f-]{36})\s*$", (work / "deployment.yaml").read_text(), re.M)
+if uid:
+    owner = "label=nemoclaw.nvidia.com/uid=" + uid[1]
+    print("\n=== Owned containers ===", flush=True)
+    subprocess.run(docker + ["ps", "-a", "--filter", owner, "--format", "{{.Image}} {{.Status}}"])
+    print("\n=== Owned networks ===", flush=True)
+    subprocess.run(docker + ["network", "ls", "--filter", owner, "--format", "{{.Driver}} {{.Scope}}"])
+
+print("\n=== Guard ===", flush=True)
+subprocess.run(["/usr/sbin/nft", "list", "table", "inet", "local_ai_pilot_guard"])
+print("\n=== Services ===", flush=True)
+for unit in ("local-ai-agent-proxy.service", "local-ai-agent-relay.socket", "litellm.service"):
+    print(unit, subprocess.run(["systemctl", "is-active", unit], capture_output=True, text=True).stdout.strip())
+print("\n=== vLLM ===", flush=True)
+subprocess.run(["/usr/bin/curl", "-fsS", "--max-time", "10", "-o", "/dev/null",
+                "-w", "HTTP %{http_code}\n", "http://127.0.0.1:8000/health"])
+subprocess.run(["free", "-h"])
+PY
+~~~
+
+判定：succeededかつassistant runtimeがあれば再applyより先に所有リソース・実bridge・guardの確認を行う。failed/interruptedならroot専用のエラー診断を確認し、失敗原因を特定して元のYAML/stateを使用する。空・不完全なら実際のリソース・stateと照合する。関連プロセスが稼働中なら競合を避ける。結果の生ログをGitHubに記録しない。必要なエラー本文は秘密や実機識別情報を除いて確認する。成功済みの場合も既存リソースの保全、接続元制限、メモリ・隔離検証は省略しない。
+
+参照：[固定版の中断時復旧](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md#recovering-an-interrupted-operation)、[CLIのJSON結果](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/reference/cli.md)。公式の復旧経路は元のYAMLとstate全体を保持することが前提。先行applyの結果が判明するまでは復旧applyやdestroyを行わない。
 
 ## 4. 模擬試験結果（2026-12-13）
 
