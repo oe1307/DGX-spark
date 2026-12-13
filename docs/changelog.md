@@ -29,6 +29,7 @@
 | P2 NemoClaw導入前確認 | ユーザー提供出力でLinux aarch64/glibc 2.39/4 KiB、標準Docker 29.6.2、一般ユーザーのDocker socket permission denied、gh 2.106.1未認証、NemoClaw/OpenShell/OpenClaw PATH未検出、MemAvailable 14 GiB、SSD空き3.3 TiBを記録。v0.1.0 bundle（OpenShell 0.1.10同梱）の[固定版導入手順](nemoclaw.md)を追加。CLI展開、認証、sandbox構築は未実施。Docker権限・既存サービス変更なし |
 | P2 固定版CLI導入 | ユーザー提供の実機結果：NemoClaw v0.1.0 / OpenShell 0.1.10のversion確認、SHA-256照合2回およびSHA256SUMS・ARM64 archiveのGitHub attestation検証成功（v0.1.0公式workflow）。CLI展開済み。次のOpenClawイメージ取得・ネットワーク確認・接続設計を[nemoclaw.md](nemoclaw.md)に追加。Docker権限、既存サービス設定の変更なし。gateway・sandbox・推論接続未構築 |
 | P2 OpenClawイメージ取得 | 固定digest Linux ARM64イメージ取得成功（700445724 bytes）。MemAvailable 14 GiB、Swap 5.0 GiB、SSD空き3.3 TiB、vLLM health 200。提示されたDocker network・main route・Listenに専用CIDR候補172.30.96.0/24、gateway port 17681との競合なし。管理者専用bundleの再検証・planのみの候補手順を[nemoclaw.md](nemoclaw.md)に追加。proxy・network・gateway・sandboxは未構築、plan未実行。既存サービス設定変更なし |
+| P2 初回plan・認証プロキシ試作 | 実機planはoutcome=planned、complete=false、create 9件、update/delete 0件、deferred 3件（キー、gateway互換性、Fabric capability）。既存stateを保持。localhost専用の[認証プロキシ](agent-proxy.md)を作成し、別環境の模擬HTTP上流・ASGIテスト34件PASS、実機未適用。実機一時試験手順を追加。ネットワーク変更、Gateway再起動、applyは未実施 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

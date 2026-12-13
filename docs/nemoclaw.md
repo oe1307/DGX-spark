@@ -121,7 +121,7 @@ managed gateway＋外部管理の推論provider（openai / openai-completions、
 
 参照：[初回デプロイ](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/get-started/first-deployment.md)、[構成スキーマ](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/schemas/nemoclaw-v1alpha1.schema.json)、[sandbox network](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/security/sandbox-network.md)。
 
-## 5. 次の作業：planのみ実行（未実施）
+## 5. 初回planのみ実行（実施済み）
 
 | 項目 | 初回候補 |
 |---|---|
@@ -220,7 +220,13 @@ BASH
 
 planはgateway未作成・推論キー未設定などでcomplete:falseやdeferredとなり得る。endpointはまだ存在しないためカタログ取得も未確認。成功終了でも推論や隔離の動作確認を意味しない。エラー時は修正前に出力を確認し、専用ディレクトリとstateを保持する。plan結果に既存サービスの変更・削除がないことを確認する。未解決のdeferredやadvisoryを検討し、プロキシ設計、接続保護、rollback、ユーザーの確認が揃うまでapplyしない。planの全ログは秘密・実機情報の有無を確認してから共有する。
 
-## 6. 後続作業（未実施）
+初回plan実機結果（2026-12-13）：公式bundle再照合OK、NemoClaw 0.1.0、outcome=planned、complete=false、create 9件（managed gateway runtime、docker image 2件、fabric agent、gateway storage、inference provider、sandbox、workspace、terraform_data）、update/delete 0件。deferred 3件：LOCAL_AI_AGENT_KEY未設定、gateway version/compute driverのprovider observation未完了、Fabric adapter capability未検証。既存サービス変更は計画されていないが、apply時の実機互換性を保証しない。管理者専用の既存WORK・deployment.yaml・stateを保持する。実機固有パスやUIDは記録しない。
+
+## 6. 次の作業：推論専用プロキシの実機試験
+
+[agent-proxy.md](agent-proxy.md) と [試作コード](configs/agent_proxy.py) を追加。模擬上流で34件PASS、実機未適用。まず同一プロセスのASGI経由で実機LiteLLM/Qwenとの接続・認証・JSON/SSE・Tool Callingを検証する。ポートを開かず、一時キーのみ用いる。ネットワークやGatewayを変更せず、NemoClawはまだapplyしない。
+
+## 7. 後続作業（未実施）
 
 - 管理者が標準Dockerのsocketに限定した操作経路を検討する。dockerグループへの加入はroot相当の権限付与であり、無断で実施しない。socketのchmod 666、エージェントへのsocket mount、無制限sudoは禁止。OpenShellの信頼された管理コンポーネントとエージェント自身を区別する。
 - 既存LiteLLM local-fastを外部管理のOpenAI Chat Completions endpointとして再利用する案を優先する。新規のmanaged vLLM/Ollama等は作らない。

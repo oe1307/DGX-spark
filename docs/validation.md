@@ -73,6 +73,12 @@ QwenのDocker statsは4.744 GiB/121.7 GiB、CPU 3.09%、PIDS 240、Block I/O 80.
 
 イメージ取得のみ。OpenClaw・OpenShell gatewayの稼働負荷や推論・ツールの回帰試験は未確認。
 
+### P2 初回plan・プロキシ試作（2026-12-13）
+
+実機初回plan：outcome=planned、complete=false、create 9件、update/delete 0件。deferredは推論専用キー未設定、gateway version/compute driver観測未完了、Fabric image capability未検証。実際のgateway/sandbox生成は未実施。
+
+[認証プロキシ](agent-proxy.md)のPython構文確認・模擬上流pytest 34件は全件PASS。実機LiteLLM/Qwen互換性・bridge隔離・OpenClaw・実HTTPのSSE時間特性は未検証。テストファイルはコミットしない。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。
