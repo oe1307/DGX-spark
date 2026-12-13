@@ -227,6 +227,10 @@ MacでOpen WebUI画面表示、OpenClaw日本語会話、再起動前会話履�
 
 既存SSH設定あり/なしのBatchModeはexit 255。専用Ed25519鍵登録後の認証exit 0。別port LaunchAgentでは秘密鍵0644とhost key確認失敗を修正し、28080/28789 HTTP200。SIGTERM後にPID更新、HTTP200/200で再接続成功。Bitwardenバックアップと元秘密鍵のバイト一致・passphraseによる公開鍵導出確認、Git管理外へのコピー一致・権限0600・非対話認証exit 0。正式plist lint OK・enable/bootstrap、running、同一SSHのloopback 18080/18789、HTTP200/200。Mac再起動後も正式job running・新PID・last exit code (never exited)、同一SSHのloopback 18080/18789・HTTP200/200を実機確認。ログイン時自動起動は合格。正式版の強制終了後再接続・実ネットワーク断、旧鍵整理、鍵の全経路の露出有無、転送制限負試験は未検証。
 
+### P2 旧秘密鍵整理・現行sandbox隔離/Native Tool Calling回帰（2026-12-13、ユーザー実機出力）
+
+旧鍵cmp一致、ユーザー承認で削除、旧鍵不存在PASS、Mac両HTTP200。現行sandboxのhost test file/Docker socket visible=false、host alias vLLM/LiteLLM ENOTFOUND、bridge vLLM/LiteLLM EACCES。別途vLLM/OpenClaw HTTP200、MemAvailable 16 GiB、Swap 582 MiB/15 GiB。ENOTFOUNDはDNS失敗として記録し全隔離とはみなさない。常駐relay経由のlocal-fast function選択（auto）HTTP200、lookup_deviceとdevice_id一致、tool_call_id付き合成結果送信HTTP200、ランダム16桁hex confirmationとonlineを回答に含むことを確認。Native Tool Calling PASS。実OpenClawツール実行回帰・特定tool trace・外部/別bridge隔離は未検証。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

@@ -1,6 +1,6 @@
 # 推論専用認証プロキシ（P2 pilot）
 
-2026-12-13。**模擬上流34件PASS、DGX SparkでASGI経由の認証・JSON・SSE基本試験PASS。常駐サービス・bridge接続は未適用。** 現在の [agent_proxy.py](configs/agent_proxy.py) はlocalhost専用。OpenShell sandboxからの接続はまだできない。既存Gatewayを変更せず認証分離するための段階的検証とする。
+2026-12-13。**模擬上流34件PASS、ASGI認証・JSON・SSE基本試験PASS。永続proxy/relay・OpenClaw導入、DGX再起動後の手動runtime復旧、Mac自動接続、現行経路のNative Tool Calling往復は実機成功。** [agent_proxy.py](configs/agent_proxy.py) はlocalhost専用で、guard付きrelayとOpenShellの仲介経路によりpilotから利用する。3.44–3.45節に直近の回帰結果、3.46節に残作業を記録する。全面的な隔離・外部接続・全ツールの権限保証は未検証。以下の途中経過は当時の記録を残す。
 
 ## 1. 制限・試作の理由
 
@@ -123,7 +123,7 @@ BASH
 
 ASGITransportはアプリを同一プロセスで呼び出すため新しい待受ポートを作らない。上流へは実際に短い推論を4回送る。既存の対話処理と重ねずに実行する。SSE形式は確認できるがASGITransportが応答をバッファするため逐次到着の時間特性は別途実HTTPで測る。合成のfunction toolのみで外部サービスは呼ばない。終了時に一時agent keyは失われる。既存の.env、設定、モデル、コンテナに変更はない。検証用コードは一時コマンドとしテストファイルはコミットしない。
 
-### 2.1 残りのTool Callingのみの検証（未実施）
+### 2.1 一時ASGI経由のTool Calling検証案（未実施、現行常駐経路では3.45節で成功）
 
 基本試験を繰り返さず、実際のQwenがfunction toolを選択し、予測できない合成ツール結果を利用するかを確認する。固定ソースを検証した後、現用Gateway venvを変更せずに実行する。上流推論は2回のみ。他の対話処理と重ねない。
 
@@ -1749,9 +1749,23 @@ done
 
 running・両port loopback・HTTP200を確認できれば今回のログイン後自動接続は合格。失敗時は専用SSH stderrログを確認し、host key検証や鍵のpassphraseを無効化しない。旧秘密鍵は新配置とバイト一致・バックアップ・正式jobを確認したうえで、ユーザー承認後に旧コピーだけ整理する。秘密鍵が第三者に取得された可能性がある場合は専用公開鍵の失効・新規鍵発行を検討する。再起動後確認は実機成功。旧コピー整理は未実施。
 
-### 3.44 旧秘密鍵の整理（次の作業）
+### 3.44 旧秘密鍵の整理（実機成功）
 
-Git管理下に残る旧秘密鍵だけを対象とする。正式版の鍵・known_hosts・Bitwardenバックアップ・DGXのauthorized_keysは変更しない。旧鍵と新鍵が通常ファイルでsymlinkでないこと、新鍵mode 0600、cmp一致、正式plistのIdentityFile引数が新鍵を指すことを確認したうえで、ユーザーが削除を選択する場合のみrm -iで旧秘密鍵を削除する。公開鍵は秘密でないためそのままでもよい。旧鍵のmode 0644時に第三者へ露出した可能性がある場合はコピー削除だけでなく失効・交換が必要。削除後、正式job・両HTTP200を確認する。削除・鍵失効は未実施。
+2026-12-13実機出力：旧・新秘密鍵のcmp一致、新鍵mode 0600、rm -iでユーザーが削除承認。後続の旧秘密鍵不存在確認PASS、Macの18080/18789両HTTP200。Git管理下の旧秘密鍵コピーのみ削除した。DGX公開鍵・新鍵・Bitwardenバックアップは維持。旧公開鍵の整理は不要。過去の露出や旧コピーの完全消去、鍵失効・交換は未検証・未実施。
+
+Git管理下に残る旧秘密鍵だけを対象とする。正式版の鍵・known_hosts・Bitwardenバックアップ・DGXのauthorized_keysは変更しない。旧鍵と新鍵が通常ファイルでsymlinkでないこと、新鍵mode 0600、cmp一致、正式plistのIdentityFile引数が新鍵を指すことを確認したうえで、ユーザーが削除を選択する場合のみrm -iで旧秘密鍵を削除する。公開鍵は秘密でないためそのままでもよい。旧鍵のmode 0644時に第三者へ露出した可能性がある場合はコピー削除だけでなく失効・交換が必要。削除後、正式job・両HTTP200を確認する。旧コピー削除は実機成功。鍵失効は未実施。
+
+### 3.45 現行sandboxの隔離・常駐経路のNative Tool Calling回帰（実機結果）
+
+2026-12-13ユーザー実機出力。Macで誤ってDGX用隔離試験を実行した際はnemoclawのパスが存在せず、試験は不成立。その後通常SSHではPTY allocation request failedとなったが認証鍵は未特定。専用トンネル鍵はshell用でない。標準SSHに-F /dev/null、PubkeyAuthentication=no、IdentityAgent=none、StrictHostKeyChecking=yes、専用known_hostsを指定した管理用パスワード接続でDGXへログインし、hostnameを確認して試験を実施した。既存SSH制限や認証設定は変更していない。
+
+現行sandboxで3.19節相当の非機密host markerとDocker socketの存在確認は両方false。host.openshell.internal経由のvLLM/LiteLLMはENOTFOUND、専用bridge宛先の8000/4000は両方EACCES。末尾healthが当該execの出力にないため別途DGXで確認し、vLLM/OpenClaw HTTP200、MemAvailable 16 GiB、Swap 582 MiB/15 GiB。観測したプロセス・経路で直接アクセスは成立していない。DNS失敗はnetwork policy拒否と同一視しない。全経路・Landlock/seccompの強制・外部通信・別bridgeからの到達不能は未証明。
+
+他の生成処理を避け、DGXのroot専用agent.keyを読み取るPython標準ライブラリのHTTPクライアントで稼働中の172.30.96.1:14001/v1/chat/completionsを利用。設定変更・新規待受なし、秘密は出力しない。model=local-fast、tool_choice=auto、temperature=0、max_tokens=2048、lookup_deviceの必須device_id=TEST-001を持つ合成function toolを提示。1回目HTTP200、tool name/arguments PASS。返却されたtool_call_idを維持したassistantメッセージと、実行の代わりに生成したstatus=online・ランダム16桁hex confirmationのtoolメッセージを送り、2回目HTTP200、回答がconfirmationとonlineを含むことを確認。Tool result used: PASS、Native Tool Calling: PASS。relay→専用認証proxy→LiteLLM→vLLM/Qwenという現用HTTP経路での実モデルfunction往復成功。外部サービス・実端末・実行ツールは使用していない。現行OpenClawによる実ファイル操作・tool trace・全ツール互換性は別途検証。
+
+### 3.46 現行OpenClaw runtimeのファイル読み取り回帰（次の作業）
+
+3.18節の非機密ランダムmarker方式を、3.39節で成功した最新recovery-apply.jsonのagents.assistantと現在のstateで繰り返す。古いinitial-apply/rotation-applyのruntime IDは使わない。root専用の新規作業ディレクトリに結果・stderrを保存し、sandbox execで/sandbox/workspace内に一意名の非機密ファイルを上書きせず作成。正解をpromptに含めず、その1ファイルの読み取りのみ依頼してFabric/agent status=succeeded、responseとmarkerの完全一致を確認する。失敗時に再applyや設定変更をせず、秘密を表示しない。実行中の他タスクと重ねない。合格しても特定native tool ID・全隔離・外部ツール連携を証明しない。実機未実施。テスト結果と非機密markerは必要な確認後に整理できる。
 
 ## 4. 模擬試験結果（2026-12-13）
 
