@@ -380,3 +380,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.20 host-only固定port再試験停止（2026-12-13）
 
 ユーザー実機結果：再開スクリプトSHA-256一致、旧port-zero assertion一致、固定wheel/broker/launcher/unit・sealed venv、専用account/credential・inactive/empty state、既存事前credential/guard/4サービス200・Proxy/Relay401/401/200/local-fast PASS、MemAvailable15.83 GiB。bind-recheck.service exit1、本体start/MCP/audit/事後snapshot未到達。固定14003拒否・14002許可・IPv6拒否の失敗箇所は未取得。BPF強制の有無未確定。次は保存resume.log・該当probe journal・本体停止状態の読取のみ。再実行/変更/削除なし。[詳細](mcp.md)。
+
+### 5.21 host-only固定port拒否の強制失敗確認（2026-12-13）
+
+ユーザー実機のresume.log/journalでRuntimeError: Fixed positive port 14003 was not deniedを確認。非root transientの127.0.0.1:14003 bindが成功し、後続14002許可/IPv6拒否は未到達。本体MainPID0、loaded/inactive/static、14002非listen。cgroup2fs。固定port制限は当該probeで強制されなかった。ビルド時BPF_FRAMEWORK非対応・kernel/link等の直接原因は未確定。旧port0失敗を試験方法だけに帰した説明を訂正。次はPID1 Features・限定unit property・kernel BPF config・関連managerログの読取。IP egress、本体起動、OpenClaw連携、実検索未検証。代替socket activation/PrivateNetwork案は未実装・未承認。設定変更・再実行なし。[詳細](mcp.md)。

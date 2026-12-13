@@ -97,6 +97,7 @@
 | P3 固定wheel照合完了・host-only導入準備 | 10件のSHA-256照合成功、全hash lock採取。承認済みの専用user/venv/credential/unit、一時起動と停止用スクリプト作成、構文・ローカル15件PASS（固定bundle10・venv2・transient2・HTTP/audit1）。実機適用未実施、既存サービス変更・firewall・実検索・NemoClaw操作なし。[詳細](mcp.md) |
 | P3 host-only専用環境導入成功・bind事前試験停止 | 固定10 hash/既存事前health・credential/guard PASS、MemAvailable15.90 GiB、専用UID・offline venv/root所有化・独立暗号化credential・unit配置/verify成功、bind-check exit1。本体未起動、事後snapshotなし。systemd v255のanyは正ポートのみ、旧port0負試験の誤りを確認（実機ログ未照合）。固定port再開専用スクリプト16件PASS、実機未実施。再install/削除なし。[詳細](mcp.md) |
 | P3 host-only固定port再試験停止 | 旧port0 assertion一致・専用wheel/venv/unit/credential保全・既存事前health/guard/認証PASS、MemAvailable15.83 GiB。固定port bind-recheck exit1、本体未起動・事後比較未到達。直接原因未確認、次は保存resume.log/専用probe journalの限定読取。再実行・削除・設定緩和なし。[詳細](mcp.md) |
+| P3 固定port制限の強制失敗確認 | 保存ログで14003 bind成功による拒否assertionと確定、後続14002/IPv6未到達。本体loaded/inactive/static/PID0、14002非listen、cgroup2fs。旧port0原因の説明訂正、固定版BPF実装を確認。原因は未確定、PID1 Features/kernel config/関連ログを読取確認へ。設定緩和・再起動・再試行なし。[詳細](mcp.md) |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
