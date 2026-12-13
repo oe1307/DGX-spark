@@ -626,11 +626,13 @@ PY
 
 次の候補（未承認・未適用）：実機が公式どおりSupervisor=host、workload=noneであれば、Supervisorから既存の172.30.96.1:14001への通信はホスト内のlocal route（lo）を通る可能性が高い。実際のroute getとnamespaceを確認する。元のbridge限定acceptはこの通信を許可しない可能性がある。既存のendpoint・state・プロキシを保持し、専用guardにiifname loと確認済みのローカル送信元/宛先IP・TCP 14001に限るacceptを追加し、bridge/LAN/その他インターフェースのdropを維持する案を比較する。この案はローカルプロセスに経路を許可するもので、Supervisorだけを識別するルールではない。独立Bearerキーが引き続き必要。既存127.0.0.1:14001もホスト内から到達可能であり、直接推論APIへの迂回防止はワークロードのnetwork=noneとOpenShellのポリシーの実証が必要。通信保護や正式利用は未確立。専用bridgeのみを許可する既承認方針と経路が異なるため、診断結果とユーザー確認を得てから変更する。alternatively supervisor bridge modeはGatewayのloopback待受との到達性・再構築影響を検討する必要がある。診断結果でlocal routeを確認済み。次節に具体的な変更案を示す。既承認のbridge限定方針からの変更について、実行時に明示承認を得るまでnft変更・再apply・invokeは行わない。
 
-### 3.12 ホスト内限定の通信許可（提案・未適用）
+### 3.12 ホスト内限定の通信許可（手動適用済み・通信試験未実施）
+
+2026-12-13、ユーザーは簡略化した手順で `/usr/sbin/nft -c` による事前確認とルール1件の追加を実施。表示されたchainは先頭にiifname lo、送信元・宛先172.30.96.1、TCP 14001のaccept（comment local-ai-pilot-loopback-allow）、末尾に従来のdropが1件ずつ存在し、双方counter 0。適用成功。初回の `/usr/bin/nft` はパス誤りで実行されず、正しい `/usr/sbin/nft` で解消した。下記の一括適用コマンドは再実行しない。今回の簡略手順では追加前の個別バックアップ・自動切戻し・認証試験は実行していない（第1段階のバックアップは保持）。次は3.13節の読み取り・HTTP試験のみ。
 
 [固定版OpenShellの推論接続仕様](https://github.com/ai-openshell/openshell/blob/152c59d3178039e3fbb4a5595f9fff7216a6be92/docs/how-it-works/inference.mdx)では、native APIへの通信をSupervisorがポリシーで検査し、許可されたendpointにのみ実credentialを代理注入する。実機route結果に合わせ、専用guardのdropの直前にiifname lo、送信元/宛先とも172.30.96.1、TCP 14001のacceptを1件追加する案とする。専用bridgeも含め他interfaceからの着信は引き続き拒否する。既存ルール、YAML、state、Gateway、モデル、socket、proxyは変更せず、再applyしない。このruleはSupervisorのプロセス固有の認証ではない。別のローカルプロセスも同じ経路に到達可能であり、専用キー・OpenShellの隔離が必要。
 
-次のコマンドは既存の全拒否guardとlocal route、サービス稼働を再検査し、nft -cで変更を検証する。操作者が端末上で ALLOW-LOOPBACK と入力した場合のみ実際のルールを追加する（本方針への明示承認）。先のコンテナ診断後に別のデプロイ・ネットワーク変更・再起動がない状態で実行する。WORKは既存pilotパスに置換。既存guardのバックアップをroot専用WORKに保存する。追加前に同じ条件を再確認し、実HTTPでキーなし401・正規200・local-fastのみを確認する。認証情報やレスポンス本文は出力しない。HTTP確認に失敗した場合は追加ruleをcomment/handleで特定し削除する。削除失敗時は新規relay socket/service停止を試みる。実機での変更・通信試験は未実施。
+以下は当初の一括適用案（参照用・再実行不要）。既存の全拒否guardとlocal route、サービス稼働を再検査し、nft -cで変更を検証する。操作者が端末上で ALLOW-LOOPBACK と入力した場合のみ実際のルールを追加する（本方針への明示承認）。先のコンテナ診断後に別のデプロイ・ネットワーク変更・再起動がない状態で実行する。WORKは既存pilotパスに置換。既存guardのバックアップをroot専用WORKに保存する。追加前に同じ条件を再確認し、実HTTPでキーなし401・正規200・local-fastのみを確認する。認証情報やレスポンス本文は出力しない。HTTP確認に失敗した場合は追加ruleをcomment/handleで特定し削除する。削除失敗時は新規relay socket/service停止を試みる。実機での変更・通信試験は未実施。
 
 ~~~bash
 sudo /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
@@ -722,6 +724,51 @@ PY
 ~~~
 
 成功時は追加acceptと従来dropの2件を確認し、3.10節の初回invokeに進む。実HTTPモデル一覧の確認はホスト側の通信・認証試験であり、OpenClaw経由の推論成功を意味しない。外部ネットワークからの拒否、sandboxからの迂回拒否、実ポリシー、Tool Calling、SSE、メモリ負荷、永続化は別途検証する。非機密のpilotに限定。通常の切戻しはnft -a list table inet local_ai_pilot_guardでcomment local-ai-pilot-loopback-allowのhandleを確認し、その追加ruleだけを削除する（nft delete rule inet local_ai_pilot_guard input handle HANDLE）。既存dropは残す。再起動・ルール全体の復元/flush・UFW設定変更は行わない。
+
+### 3.13 設定済みloopback経路の認証確認（次の作業・未実施）
+
+既存ルールは変更せず、ホスト内から専用endpointへキーなし・不正キー・専用キーの3リクエストを送る。認証キーの値は表示しない。推論リクエストは送らない。
+
+~~~bash
+sudo /usr/bin/python3 - <<'PY'
+import json
+from pathlib import Path
+from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
+from urllib.error import HTTPError
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+url = "http://172.30.96.1:14001/v1/models"
+key = Path("/run/local-ai-agent-pilot/credentials/agent.key").read_text().strip()
+opener = build_opener(ProxyHandler({}), NoRedirect())
+
+for label, token, expected in [
+    ("No key", None, 401),
+    ("Invalid key", "invalid-probe", 401),
+    ("Valid key", key, 200),
+]:
+    headers = {"Authorization": "Bearer " + token} if token else {}
+    try:
+        with opener.open(Request(url, headers=headers), timeout=10) as r:
+            status = r.status
+            models = [m["id"] for m in json.load(r)["data"]] if status == 200 else []
+    except HTTPError as e:
+        status, models = e.code, []
+    print(label, status, flush=True)
+    if status != expected:
+        raise SystemExit("Unexpected status; stop.")
+    if expected == 200:
+        if models != ["local-fast"]:
+            raise SystemExit("Unexpected model list; stop.")
+        print("Models:", models)
+print("Connection: PASS")
+PY
+sudo /usr/sbin/nft list table inet local_ai_pilot_guard
+~~~
+
+合格条件は401/401/200、local-fastのみ、accept counter増加。これらはホスト内経路の確認であり、OpenClaw自身の推論・外部からの拒否・ポリシーの隔離実証ではない。異常時は実行結果を確認し、ルールを重複追加しない。必要な切戻しは3.12節末尾を参照。成功後に3.10節の初回invokeへ進む。
 
 ## 4. 模擬試験結果（2026-12-13）
 

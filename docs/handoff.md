@@ -95,7 +95,8 @@ P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX 
 - [x] UFW実効状態inactive、IPv4/IPv6 INPUT ACCEPT・0ルール、専用nft dry-run PASS（2026-12-13）。ユーザーが第4節の専用ネットワーク変更方針を承認済み。
 - [x] 第1段階（2026-12-13）：専用全拒否guard、非root proxy、FreeBind relay socket起動、実HTTPモデル一覧401/200、専用キー再planでcredential deferred解消。create 9件・変更削除0件・既知2deferred。vLLM health 200、MemAvailable 14 GiB、Swap 5.0 GiB。bridge未生成・全拒否維持。
 - [x] 第2段階初回apply成功確認（2026-12-13）。保存結果succeeded、changes 9、assistant runtimeあり、errorなし、所有コンテナ稼働1・正常終了1、local bridge 1、guard全拒否維持、proxy/relay/LiteLLM active、vLLM health 200、MemAvailable 13 GiB、Swap 5.0 GiB。重複apply不要。許可未追加の原因は未確定。
-- [ ] 接続専用スクリプト実機呼出し（2026-12-13）：SHA-256 OK、vLLM 200、`New container has host networking.` で許可追加前に停止。OpenShell公式固定版はSupervisor既定host・workload none。旧検査は役割分離を考慮していなかった。その後の実機診断でsandbox=none/別netns・UID 10001、Supervisor=host/UID 65534、Gateway=bridge/loopback公開・管理socketあり、sandbox/supervisorにsocket/bindなし、全コンテナ非privileged/cap_drop ALL/no-new-privileges、既存コンテナ維持、route local/lo/prefsrc 172.30.96.1、全拒否guard、vLLM 200を確認。次は[ホスト内限定acceptの提案・実行時明示承認・認証試験（3.12節）](agent-proxy.md)。変更未適用。再apply不要。成功後に初回invoke。隔離強制・迂回拒否等は未検証。
+- [ ] 接続専用スクリプト実機呼出し（2026-12-13）：SHA-256 OK、vLLM 200、`New container has host networking.` で許可追加前に停止。OpenShell公式固定版はSupervisor既定host・workload none。旧検査は役割分離を考慮していなかった。その後の実機診断でsandbox=none/別netns・UID 10001、Supervisor=host/UID 65534、Gateway=bridge/loopback公開・管理socketあり、sandbox/supervisorにsocket/bindなし、全コンテナ非privileged/cap_drop ALL/no-new-privileges、既存コンテナ維持、route local/lo/prefsrc 172.30.96.1、全拒否guard、vLLM 200を確認。- 2026-12-13、ユーザーが手動でlo限定accept 1件を適用し、従来drop 1件維持を確認（双方counter 0）。一括適用手順は再実行不要。再apply不要。
+- [ ] [ホスト内経路の認証確認（3.13節）](agent-proxy.md)：401/401/200、local-fast、accept counter確認。成功後に初回invoke。隔離強制・迂回拒否等は未検証。
 - [ ] 合成Tool Calling往復（2.1節）と実HTTP SSE、実bridgeの所有/interface確認、許可・隔離・通信保護の実機検証。
 - [ ] Docker管理操作の権限設計、sandboxからの隔離と実機互換性確認。
 - [ ] 既存のlocal-fastを利用し、不要なモデルや重複推論エンジンを導入しない構成を調査する。
