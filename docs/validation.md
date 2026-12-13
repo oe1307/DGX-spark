@@ -179,6 +179,10 @@ local-ai-openclaw-forward.service active、openshell Listen 127.0.0.1:18789の�
 
 ControlMaster auto、ControlPersist 1800、ServerAliveInterval 15、ServerAliveCountMax 6。18080/18789ともHTTP200。ssh -Gによる現在設定の確認であり、既存masterの起動時設定・実際の端末終了後・再起動後の継続は未検証。次はDGX側の永続化前の読み取り確認。
 
+### P2 DGX再起動復旧preflight（2026-12-13、ユーザー実機出力）
+
+Docker/LiteLLM active enabled、nftables inactive disabled、proxy/relay.socket/relay.service/dashboard forward active transient。qwen38/open-webui/searxng running unless-stopped。WORK ext4、/run tmpfs、credential dir root:root 0700、各key root:root 0600、proxy 0644。guardは確認済みaccept 846 packets/510540 bytesとdrop 13 packets/780 bytes。管理gateway restart policy未取得。再起動・素材退避は未実施。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

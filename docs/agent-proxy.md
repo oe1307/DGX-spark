@@ -1416,7 +1416,9 @@ done
 
 実際の端末終了後の再接続・Mac側自動再接続は未検証。DGX側は一時unitと/run内の資格情報に依存しており、再起動前にguardをfail-closedで先行起動する永続化設計、必要な資格情報の安全な保全、gateway/runtime復旧手順の確認が必要。再起動・既存サービス停止はまだ実行しない。
 
-### 3.31 DGX再起動復旧に向けた現状確認（次の作業・未実施）
+### 3.31 DGX再起動復旧に向けた現状確認（実機確認済み）
+
+2026-12-13のユーザー実機出力：docker.service/litellm.service active・enabled、nftables.service inactive・disabled。proxy、relay socket/service、dashboard forwardはすべてactive・transient。qwen38/open-webui/searxngはrunning・restart unless-stopped。WORKはext4、/runはtmpfs。proxy root:root 0644、credential directory root:root 0700、agent/master key root:root 0600。専用guardはlo・宛先・TCP14001・fib saddr type local accept 846 packets/510540 bytesと従来drop 13 packets/780 bytes。NemoClaw管理gatewayのrestart policyは今回未採取。既存nftables.serviceの有効化や全ruleset復元は行わない。
 
 DGXの実機状態を変更せず、既存サービスの起動設定、Docker restart policy、pilotの一時ファイル/資格情報のパーミッションと格納先、専用guardを確認する。実機WORKへ置換。資格情報の内容・環境変数・フルinspectは表示しない。
 
@@ -1449,6 +1451,71 @@ sudo /usr/sbin/nft list table inet local_ai_pilot_guard
 ~~~
 
 結果を基に、(1) 専用guardをfail-closedでrelayより先に確立し、既存ネットワークルールを変更しない、(2) proxyコードと必要なcredentialを適切に保護された永続領域から提供する（非rootのproxy、LoadCredentialを維持）、(3) 既存Docker/LiteLLM/vLLMの稼働確認を経た上でagent runtimeを同じsandboxで復旧し、破壊的planは拒否する、(4) dashboard forwardをloopback限定で復旧する、という順序を設計する。実際のunit構成、永続credential管理、復旧計画の安全性は未検証。現時点では再起動・サービス停止・firewall変更・永続化の適用は行わない。Mac側の自動再接続は別工程。新sandbox隔離回帰、旧token拒否、バックアップ復元も残作業。
+
+### 3.32 永続領域へのboot素材退避（次の作業・未実施）
+
+既存root専用WORKのboot-assetsを新規作成し、固定版proxyコード・実機の専用guardスナップショット（counter値除去）・一時unit定義を保存する。guardが確認済み2ルールと一致しなければ停止。現行のagent/master credentialを[systemd-creds](https://www.freedesktop.org/software/systemd/man/255/systemd-creds.html)のhost key方式で暗号化し、標準出力を比較処理に直結して復号結果が原本と完全一致することを確認する。平文credentialを新たに永続領域へ保存しない。初回利用時にsystemdがroot専用host keyを生成する場合がある。TPM非依存と同一ホスト再起動時の再現性を優先した選択であり、ディスク全体の取得やroot侵害に対する保護を保証しない。host keyと暗号化ファイルの保全・master key更新時の同期が必要。保存内容はGitに含めず、表示・共有しない。実機WORKを置換する。
+
+~~~bash
+sudo /bin/bash <<'BASH'
+set -euo pipefail
+umask 077
+
+WORK=/var/lib/local-ai-nemoclaw-pilot.REPLACE_ME
+R=/run/local-ai-agent-pilot
+B="$WORK/boot-assets"
+
+[[ ! -L "$WORK" && $(stat -c '%u:%a' "$WORK") == 0:700 ]]
+[[ -x /usr/bin/systemd-creds ]]
+[[ $(findmnt -n -o FSTYPE -T "$WORK") == ext4 ]]
+[[ ! -L "$R/credentials" && $(stat -c '%u:%a' "$R/credentials") == 0:700 ]]
+for key in agent.key master.key; do
+  [[ -f "$R/credentials/$key" && ! -L "$R/credentials/$key" ]]
+  [[ $(stat -c '%u:%a' "$R/credentials/$key") == 0:600 ]]
+  test -s "$R/credentials/$key"
+done
+[[ ! -L "$R/agent_proxy.py" && $(stat -c '%u:%a' "$R/agent_proxy.py") == 0:644 ]]
+mkdir -m 700 "$B"
+
+echo "77f5ece80a2ed9876983687836970afb6343013e52633b79ee34b7a167188a25  $R/agent_proxy.py" | sha256sum -c -
+install -m 600 "$R/agent_proxy.py" "$B/agent_proxy.py"
+cmp -s "$R/agent_proxy.py" "$B/agent_proxy.py"
+
+/usr/sbin/nft list table inet local_ai_pilot_guard |
+  sed -E 's/counter packets [0-9]+ bytes [0-9]+/counter/g' > "$B/guard.nft"
+diff -w "$B/guard.nft" - <<'NFT'
+table inet local_ai_pilot_guard {
+ chain input {
+  type filter hook input priority filter - 10; policy accept;
+  iifname "lo" ip daddr 172.30.96.1 tcp dport 14001 fib saddr type local counter accept comment "local-ai-pilot-loopback-allow"
+  ip daddr 172.30.96.1 tcp dport 14001 counter drop
+ }
+}
+NFT
+echo 'Firewall snapshot: PASS'
+
+systemctl cat local-ai-agent-proxy.service \
+  local-ai-agent-relay.socket local-ai-agent-relay.service \
+  local-ai-openclaw-forward.service > "$B/transient-units.txt"
+
+for key in agent.key master.key; do
+  /usr/bin/systemd-creds --with-key=host --name="$key" \
+    encrypt "$R/credentials/$key" "$B/$key.cred"
+  chmod 600 "$B/$key.cred"
+  /usr/bin/systemd-creds --name="$key" --newline=no \
+    decrypt "$B/$key.cred" - |
+    cmp -s "$R/credentials/$key" -
+  echo "$key encrypted round-trip: PASS"
+done
+
+/usr/bin/curl --noproxy '*' -fsS --max-time 5 \
+  -o /dev/null -w 'vLLM HTTP %{http_code}\n' \
+  http://127.0.0.1:8000/health
+echo 'Boot assets: PASS'
+BASH
+~~~
+
+成功しても自動起動は未設定。guard.nftは現行ルールの退避であり、そのまま稼働中のtableへ再ロードしない。次は専用guard・credential復元・proxy・relay・runtime復旧・dashboard forwardを順序制御するunitを設計し、既存ポートとの競合、他のnft tableの保全、破壊的planの拒否を確認する。今回の操作は素材退避と暗号化往復だけで、既存runtime・service・nftルールを変更しない。失敗時は部分成果を保持し再実行せず原因を確認する。実機未検証。
 
 ## 4. 模擬試験結果（2026-12-13）
 
