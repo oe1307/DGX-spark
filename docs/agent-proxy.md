@@ -772,7 +772,9 @@ sudo /usr/sbin/nft list table inet local_ai_pilot_guard
 
 合格条件は401/401/200、local-fastのみ、accept counter増加。これらはホスト内経路の確認であり、OpenClaw自身の推論・外部からの拒否・ポリシーの隔離実証ではない。異常時は実行結果を確認し、ルールを重複追加しない。必要な切戻しは3.12節末尾を参照。成功後に3.10節の初回invokeへ進む。
 
-### 3.14 TCP接続タイムアウトの切り分け（未実施）
+### 3.14 TCP接続タイムアウトの切り分け（実施済み）
+
+2026-12-13の実機結果：proxy/relay socket active、relay service inactive、127.0.0.1:14001 (Python) と172.30.96.1:14001 (systemd)のListenあり。直接接続HTTP 401、中継接続TCP connect timeout。route local/lo/src 172.30.96.1。専用guardのaccept counterは0のまま、dropは7→10 packets（420→600 bytes）。現在の許可条件に一致せずdropされることを確認。relay serviceは接続未成立のため起動前と考えられる。DockerのPOSTROUTING MASQUERADE等による送信元IP変換は候補だが未確認。3.15節で実パケットを確認してから変更を判断する。
 
 以下は設定変更なしの診断。APIキーを送信せず、localhostと中継endpointで比較し、nft counterの増分、ルート、socket/serviceの状態を確認する。正常なら双方HTTP 401。relay serviceはsocket activation前にはinactiveの場合がある。
 
@@ -799,7 +801,35 @@ echo '=== Firewall after ==='
 sudo /usr/sbin/nft list table inet local_ai_pilot_guard
 ~~~
 
-直接経路が正常なら中継側を優先して調査する。drop増加なら実際の通信条件、両counter増分なしなら当該INPUT chainより前の経路等、accept増加ならTCP応答側や他chain等も確認する。結果が得られる前に制限を緩和しない。実機診断は未実施。
+直接経路が正常なら中継側を優先して調査する。drop増加なら実際の通信条件、両counter増分なしなら当該INPUT chainより前の経路等、accept増加ならTCP応答側や他chain等も確認する。結果が得られる前に制限を緩和しない。実機診断結果は本節冒頭を参照。
+
+### 3.15 NATと実際のパケットの確認（未実施）
+
+Docker bridgeの既定のMASQUERADEは送信元アドレスを変更し得る（[公式資料](https://docs.docker.com/engine/network/port-publishing/#masquerade-or-snat-for-outgoing-packets)）。当該subnetの既存POSTROUTING ruleと、キーなしの接続試験時のTCP SYNのインターフェース・送信元を確認する。tcpdumpが未導入なら追加インストールせずその旨を記録。設定・既存Dockerルールは変更しない。
+
+~~~bash
+/bin/bash <<'BASH'
+sudo -v || exit 1
+echo '=== Docker NAT ==='
+sudo /usr/sbin/iptables -t nat -S POSTROUTING |
+  grep -F '172.30.96.0/24' || true
+echo '=== TCP SYN capture ==='
+if ! command -v tcpdump >/dev/null; then
+  echo 'tcpdump not installed'
+  exit 0
+fi
+sudo /usr/bin/timeout 8s tcpdump -i any -nn -l -c 3 \
+  'ip and dst host 172.30.96.1 and tcp dst port 14001 and tcp[tcpflags] & tcp-syn != 0' &
+CAP=$!
+sleep 1
+/usr/bin/curl --noproxy '*' --connect-timeout 3 --max-time 5 \
+  -sS -o /dev/null -w 'HTTP %{http_code}\n' \
+  http://172.30.96.1:14001/v1/models || true
+wait "$CAP" || true
+BASH
+~~~
+
+SYNのみの限定捕捉でAPIキー・推論内容は送信・表示しない。実際の送信元とinterfaceを確認し、lo限定・専用宛先ポート・元のdropを維持できる修正案を判断する。NATやDocker daemon全体の設定は変更しない。
 
 ## 4. 模擬試験結果（2026-12-13）
 

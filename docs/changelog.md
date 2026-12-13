@@ -40,6 +40,7 @@
 | P2 OpenShell役割別診断 | 実機でsandbox=none/別netns/UID10001、Supervisor=host/UID65534、Gateway=bridge/loopback公開・管理socketあり、全3件非privileged/cap_drop ALL/no-new-privileges、sandbox/supervisor socket/bindなし、既存コンテナ維持、local route lo/prefsrc 172.30.96.1、guard全拒否、vLLM 200を確認。[lo限定accept案と実行時承認・認証試験](agent-proxy.md)を追記。実機変更・invoke・負試験未実施 |
 | P2 ホスト内限定通信許可 | ユーザーがnft dry-run後にlo・送信元/宛先・TCP 14001限定accept 1件を手動適用、従来drop維持（双方counter 0）。実際の認証通信は未検証。[設定済み経路の認証試験](agent-proxy.md)を追記。再apply・ルール再追加不要 |
 | P2 ホスト内接続タイムアウト | 設定済み経路のキーなしHTTP試験でTCP connect timeout。認証未到達、後続試験未実施。設定変更なしの[直接・中継経路の比較診断](agent-proxy.md)を追加。原因未確定 |
+| P2 guard遮断の確認 | 直接経路HTTP401、中継TCP timeout、accept 0→0/drop 7→10 packets。現行許可条件への不一致を確認。Docker NATによる送信元変換は未確認。[NAT・TCP SYN診断](agent-proxy.md)を追加。実機設定変更なし |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
