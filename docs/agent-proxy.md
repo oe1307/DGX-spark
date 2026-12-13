@@ -833,7 +833,9 @@ BASH
 
 SYNのみの限定捕捉でAPIキー・推論内容は送信・表示しない。実際の送信元とinterfaceを確認し、lo限定・専用宛先ポート・元のdropを維持できる修正案を判断する。NATやDocker daemon全体の設定は変更しない。
 
-### 3.16 lo限定acceptの送信元条件修正（次の作業・未適用）
+### 3.16 lo限定acceptの送信元条件修正（実施済み）
+
+2026-12-13の実機結果：nft dry-run・対象acceptのreplaceに成功。キーなしの中継接続はHTTP 401。修正後のacceptは6 packets/409 bytes、従来dropは13 packets/780 bytesで残存。`iifname lo`、専用宛先・TCP 14001、`fib saddr type local` の条件を確認。TCP接続タイムアウトは解消した。正規キー・不正キーの認証とOpenClawの初回invokeは未実施。
 
 ホスト自身に属するIPv4アドレスを `fib saddr type local` で判定する方式に変更する。参照：[Ubuntu Noble nftables manpage](https://manpages.ubuntu.com/manpages/noble/man8/nftables.8.html) のFIB expressions。iifname lo、宛先172.30.96.1、TCP 14001は維持し、LAN IPの固定記載を避ける。ホスト上の別プロセスも到達可能であり、専用Bearerキーは維持する。既存のcomment付きaccept 1件だけをhandleで特定し、nft dry-run後にreplaceする。元のdropは変更しない。ルールの追加、NAT・Docker全体の変更、再applyは不要。他の管理操作との同時実行を避ける。
 
@@ -861,7 +863,7 @@ sudo "$NFT" list table inet local_ai_pilot_guard
 BASH
 ~~~
 
-合格条件：HTTP 401、accept counter増加、従来dropが残る。キーなしの試験だけであり正規キー通信・OpenClaw推論・外部拒否等は未検証。実機でのFIB条件の動作は未検証。異常時も元のdropは残るが自動切戻しはしない。切戻す場合は3.12節と同様、対象commentのhandleを確認しそのacceptのみを削除する（全拒否へ復帰）。成功後は3.13節の認証試験へ進む。
+合格条件：HTTP 401、accept counter増加、従来dropが残る。キーなしの試験だけであり正規キー通信・OpenClaw推論・外部拒否等は未検証。実機でのFIB条件によるキーなしHTTP接続は確認済み。異常時も元のdropは残るが自動切戻しはしない。切戻す場合は3.12節と同様、対象commentのhandleを確認しそのacceptのみを削除する（全拒否へ復帰）。修正は成功済みのため上記replaceは再実行しない。次は3.13節の認証試験（401/401/200、local-fastのみ）を行い、成功した場合のみ3.10節の非機密初回invokeへ進む。今回は両試験を順番にまとめて実行する案を提示した。既存の結果ファイルは上書きしない。初回invokeの出力を保存し、終了コード、Fabric/agent status、応答、free -hを確認する。実際の推論応答・隔離の負試験は未検証。
 
 ## 4. 模擬試験結果（2026-12-13）
 

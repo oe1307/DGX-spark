@@ -42,6 +42,7 @@
 | P2 ホスト内接続タイムアウト | 設定済み経路のキーなしHTTP試験でTCP connect timeout。認証未到達、後続試験未実施。設定変更なしの[直接・中継経路の比較診断](agent-proxy.md)を追加。原因未確定 |
 | P2 guard遮断の確認 | 直接経路HTTP401、中継TCP timeout、accept 0→0/drop 7→10 packets。現行許可条件への不一致を確認。Docker NATによる送信元変換は未確認。[NAT・TCP SYN診断](agent-proxy.md)を追加。実機設定変更なし |
 | P2 実送信元IP不一致 | TCP SYN捕捉3件でlo In・ホストLAN側IPv4を送信元とすることを確認、Docker MASQUERADE ruleあり。固定送信元条件不一致が原因。[lo限定・FIB local送信元のreplace案](agent-proxy.md)を追加。実機修正・通信認証は未実施 |
+| P2 FIB local条件の実機修正 | 対象acceptを置換し、キーなしHTTP401、accept 6 packets/409 bytes、従来drop維持を確認。TCP timeout解消。[認証確認・初回invoke](agent-proxy.md)が次工程。正規キー認証・エージェント実推論・隔離負試験未実施 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

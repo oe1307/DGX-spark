@@ -228,7 +228,7 @@ planはgateway未作成・推論キー未設定などでcomplete:falseやdeferre
 
 2026-12-13の第2段階実機呼出し：固定スクリプトSHA-256 OK、既存initial-apply.jsonが存在するため重複apply防止で停止。今回の呼出しでapply・通信許可は実施していない。その後の読み取り診断で先行apply成功（9件、assistant runtime記録、errorなし）、所有bridge、guard全拒否、vLLM health 200、MemAvailable 13 GiB、Swap 5.0 GiBを確認。再apply不要。許可追加が未完了となった理由は未確定。次は[接続専用スクリプト](configs/agent-pilot-connect.sh)と[初回invoke](agent-proxy.md)（3.9–3.10節）。構文・合成9ケースPASS、実機限定許可・推論は未検証。元のYAML/state/結果は保持する。
 
-2026-12-13、接続専用スクリプトはSHA-256 OK・vLLM 200の後、host networking検査で停止。固定版OpenShellのDocker driverはSupervisor既定host・workload noneであるため、全新規コンテナへのhost禁止条件は役割分離を考慮していなかった。実機のrole/namespace/権限・local routeを[agent-proxy.md 3.11節](agent-proxy.md)で診断する。初期guardの許可追加前に停止、再apply・invokeなし。実機診断でsandbox=none、Supervisor=host、Gateway=bridge、役割別権限、既存コンテナ維持、local route lo/prefsrc 172.30.96.1、全拒否guard、vLLM 200を確認。ユーザーの手動設定によりlo限定accept 1件追加・従来drop維持を確認（双方counter 0、2026-12-13）。次は[3.13節](agent-proxy.md)の認証試験のみ。成功後に初回invoke。再applyなし。実際のエージェント通信と隔離の負試験は未検証。
+2026-12-13、接続専用スクリプトはSHA-256 OK・vLLM 200の後、host networking検査で停止。固定版OpenShellのDocker driverはSupervisor既定host・workload noneであるため、全新規コンテナへのhost禁止条件は役割分離を考慮していなかった。実機のrole/namespace/権限・local routeを[agent-proxy.md 3.11節](agent-proxy.md)で診断する。初期guardの許可追加前に停止、再apply・invokeなし。実機診断でsandbox=none、Supervisor=host、Gateway=bridge、役割別権限、既存コンテナ維持、local route lo/prefsrc 172.30.96.1、全拒否guard、vLLM 200を確認。ユーザーの手動設定によりlo限定accept 1件追加・従来drop維持を確認（双方counter 0、2026-12-13）。その後のTCP timeoutは実パケットの送信元不一致に起因。3.16節の実機修正でlo・専用宛先・TCPポート・fib saddr type localのaccept、従来drop維持、キーなしHTTP 401を確認。次は[3.13節](agent-proxy.md)の認証試験と成功後の初回invoke（3.10節）。再applyなし。実際のエージェント通信と隔離の負試験は未検証。
 
 ## 7. 後続作業（未実施）
 

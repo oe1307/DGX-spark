@@ -123,6 +123,10 @@ UFW status inactive。iptables/ip6tablesのINPUTはACCEPT・0ルール。専用n
 
 直接経路HTTP 401、中継経路TCP timeout、accept counter 0、drop counter増加。Docker POSTROUTING MASQUERADE ruleあり。TCP SYN 3件はlo In、送信元は候補bridge IPではなくホストLAN側IPv4、宛先は172.30.96.1:14001。固定送信元条件不一致を確認。NAT個別ruleの適用は未トレース。lo限定・FIB local送信元への置換案は未適用。認証・実推論・負試験未検証。
 
+### P2 FIB local送信元条件の実機修正（2026-12-13）
+
+専用guardのaccept 1件をiifname lo、宛先172.30.96.1、TCP 14001、fib saddr type localに置換。dry-run・適用成功。キーなし中継HTTP 401、accept 6 packets/409 bytes、元のdrop 13 packets/780 bytes。接続タイムアウト解消。正規キー・不正キー認証、OpenClaw初回invoke、外部拒否、負試験・永続化は未検証。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。
