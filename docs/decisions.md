@@ -89,3 +89,9 @@
 **状態：採用・正式設定およびMac再起動後の自動接続を実機確認済み。** 通常のSSHはBitwarden SSH Agentを維持し、自動接続はGit管理外のpassphrase付き専用Ed25519鍵、macOSキーチェーン、専用known_hosts、strict checkingを使う。既存SSH設定・muxに依存しない。別portでSIGTERM後再接続を確認してから、正式版でloopback 18080/18789・両HTTP200を確認した。ユーザーログイン時起動・再接続はLaunchAgentで管理し、DGX側のruntime無人applyとは分離する。
 
 代替：手動SSH、共有mux、Bitwarden Agent依存、自動接続用にパスフレーズなしの鍵。既存SSH設定への影響や保管庫ロック中の認証、秘密鍵保護の観点から今回の方針を選択。Mac再起動後の無人認証・両HTTP200は実機確認済み。旧秘密鍵整理・実ネットワーク断回復・転送制限負試験は未検証。[手順・実機記録](agent-proxy.md)。
+
+## D14：MCP初回試験は短時間の独立sandboxで行う
+
+**状態：候補（2026-12-13、実機create-only plan PASS、apply未承認・未実施）。** 現行assistantの履歴・ファイル・推論と隔離を維持するため、同一deploymentの名前が異なる使い捨てmcppilotを優先。既存image、local-fast、provider、isolated policyを再利用し、単一合成stdio toolのみ公開。固定版adapterはper-server tool filter非対応なのでサーバー自身がtool/引数を制限する。任意の外部MCPへの適用は不可。[mcp.md](mcp.md)参照。
+
+代替：既存assistantにMCP設定追加（置換・履歴喪失リスク）、別managed gateway/deployment（追加資源・network/relay/認証境界の再設計）、既存gatewayをexternalとして別deployment利用（認証・workspace/provider ownership未検証）。短時間の同一deployment pilotは最小差分だが、試験中は旧正本YAMLとstateが一致せず、予期せぬ再起動時にdashboard gateが安全停止し得る。明示承認、最新archive、credential digest照合、直前plan、元YAMLでmcppilotのみdeleteの切戻しを条件とする。gateの緩和・無人applyは禁止。長期運用は正本YAMLと復旧手順の整合化又は別deploymentの安全な分離を比較し、別途判断する。

@@ -304,3 +304,7 @@ curl -fsS http://127.0.0.1:4000/v1/chat/completions \
 ### 5.1 MCP追加候補planの初回実機試行（2026-12-13）
 
 設定/state退避PASS。元YAMLのplan前後ともexit 0、planned、complete=true、changes 0、deferred/unverified/warnings 0、既存assistant runtime ID一致。追加候補planのみexit 1、エラー詳細未取得。applyなし。事後vLLM/Open WebUI/OpenClaw HTTP200、MemAvailable 16 GiB・Swap 581 MiB（実行前後の表示値同じ）、vmstat 1 5の初回累積値を除く4区間でsi/so 0。追加sandboxは起動しておらず、負荷・MCP実行・候補互換性は未確認。後続の保存済みJSON読み取りで原因特定：adapterがnative/per-server MCP tool-filter supportを宣言していないためlocalprobe.allowed_toolsを拒否。stdio MCP実行は未確認。次は[mcp.md](mcp.md)に従い該当ブロックだけを除く再plan（未実施）。
+
+### 5.2 MCPフィルター除去後の実機再plan（2026-12-13）
+
+元YAML不変・filterのみ除去・設定/state退避PASS。元YAML前後plan exit 0、complete=true、変更0・deferred/unverified/warnings 0。追加候補plan exit 0、complete=true、fabric_agent.mcppilot、openshell_sandbox.mcppilot、terraform_data.agent_mcppilot create 3件、既存runtime ID一致、deferred/unverified/warnings 0。applyなし。事後vLLM/Open WebUI/OpenClaw HTTP200・relay401、MemAvailable 16 GiB・Swap 581 MiB。実sandbox起動・MCP動作は未確認。改良stdio 15項目、YAML変更範囲1件・想定外変更拒否6件、plan allowlist正常1件・異常4件、Argon2id一致・不一致2件はローカル模擬PASS（実機外Python 3.13.5）。[詳細・次工程](mcp.md)。

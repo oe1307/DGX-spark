@@ -76,6 +76,7 @@
 | P3 MCP事前確認 | 実機7 unit active、基準health 200/200/200・relay401、MemAvailable 16 GiB・Swap 581 MiB、sandbox exec PASS・非root・Node.js 26.14.0・Python 3.14.10、Gateway Python 3.15.3。固定版MCP仕様照合、標準ライブラリ合成stdio案を準備（後続再検査で7項目PASS・初期化前拒否FAIL、以前の8項目PASS記載を訂正）。次は[別sandbox候補plan](mcp.md)。実機MCP/plan/apply未実施、現行サービス変更なし |
 | P3 MCP追加候補plan失敗・基準維持 | 退避PASS、既存前後plan変更0件・complete=true・runtime ID一致、候補のみexit 1・原因未取得。applyなし、3サービスHTTP200、MemAvailable 16 GiB・Swap 581 MiB、vmstat後続4区間si/so 0。提示コード再検査で7項目PASS・初期化前拒否FAIL。次は[保存済みplanエラー確認](mcp.md) |
 | P3 MCP候補plan失敗原因特定 | 保存済みJSONの読み取りでOpenTofu postcondition failed、固定版OpenClaw adapterのper-server MCP tool-filter非対応・localprobe.allowed_tools拒否を確認。descriptorも照合。次はallowed_toolsだけを除く別候補再plan、合成サーバー自体の単一tool制限を利用。編集模擬6件PASS。実機再plan・apply・サービス変更なし |
+| P3 MCP修正版plan成功 | filterのみ除去、3件create限定・complete=true・deferred/unverified/warnings 0、既存前後plan変更0・runtime ID一致、3サービス200/relay401・MemAvailable 16 GiB・Swap 581 MiB。applyなし。改良stdio 15項目、候補差分1+拒否6、plan 1+拒否4、Argon2id照合2項目ローカルPASS。次は[改良候補準備・実機照合](mcp.md)。短時間pilotの切戻し方針は候補、承認・実機実行未実施 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
