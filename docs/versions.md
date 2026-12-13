@@ -51,6 +51,8 @@ HF revisionはモデル取得時に明示固定していないため、今後の
 | SearXNG digest / image ID | 未採取・Composeでは未固定 |
 | OpenCode / NemoClaw / Hermes / DeepSeek | 未導入。バージョンは実際の導入時に記録 |
 
+OpenCode v2.5.1は2026-12-13に公式リリースを確認した導入候補であり、実機インストール済みではない。配布ファイルとSHA-256は [opencode.md](opencode.md) を参照。
+
 検討時のspark-ds41f-1209等は [model-research.md](model-research.md) の調査記録であり、この環境のインストール済みバージョンではない。
 
 ## 4. 実機からの安全な採取手順

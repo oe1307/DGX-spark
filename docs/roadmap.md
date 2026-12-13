@@ -35,7 +35,7 @@
 | Memory | SQLite（会話・状態）＋Qdrant（知識検索） |
 | Retrieval | BGE-M3 + BGE-reranker-v2-m3、Dense/Sparse混合検索 |
 
-OpenCodeはGatewayの`http://127.0.0.1:4000/v1`、`local-fast`を利用（別ホストなら認証付きSSH転送等）。カスタムOpenAI互換provider、tools対応、64K context、最大出力初期案16384。設定schemaはインストール版公式docsで確認。キーは環境変数等で提供し実値は記録しない。コードエージェントの作業ディレクトリ・テスト・Git操作を限定。
+OpenCodeはGatewayの`http://127.0.0.1:4000/v1`、`local-fast`を利用（別ホストなら認証付きSSH転送等）。カスタムOpenAI互換provider、tools対応、64K context、最大出力初期案16384。V2.5.1を初期候補とする[準備手順とV2テンプレート](opencode.md)を整備済み（実機未適用）。初回は隔離した別クライアントを推奨し、非管理キーと読み取り専用ツールの検証から開始する。設定schemaはインストール版で確認。キーは環境変数等で提供し実値は記録しない。コードエージェントの作業ディレクトリ・テスト・Git操作を限定。
 
 NemoClawはOpenShellで隔離、既存推論APIを選択。Express Installで不要なモデルを重複取得しない。OpenAI互換、local-fast、Chat Completions APIを優先し、sandboxからGatewayへの経路を設定。以前の調査ではNEMOCLAW_VLLM_PORT=4000が候補だったが現行のオンボーディング・OpenShell手順を確認する。ホストの127.0.0.1とsandbox内の127.0.0.1は同一とは限らない。
 

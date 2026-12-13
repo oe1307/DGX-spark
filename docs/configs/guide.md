@@ -11,6 +11,7 @@
 | [searxng.compose.yaml](searxng.compose.yaml) | ~/local-ai/search/searxng/compose.yaml | secretを.envで設定 |
 | [searxng.settings.yml](searxng.settings.yml) | ~/local-ai/search/searxng/config/settings.yml | JSON検索有効 |
 | [.env.example](.env.example) | 下記の個別.env作成時の参照 | 実際のキーを含まない説明用 |
+| [opencode.v2.json](opencode.v2.json) | 新規の専用検証workspace/opencode.json | V2、P0・非管理キー・隔離確認後のみ使用。既存設定を上書きしない。[導入手順](../opencode.md) |
 
 ## 1. 適用時の注意
 

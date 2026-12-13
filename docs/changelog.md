@@ -23,6 +23,7 @@
 | Web検索再検証 | 15:45頃、同一質問の新規チャットで検索、空結果からの再試行、公式ページ取得、根拠URL付き最終回答の生成に成功。最終保存設定値・引用の厳密な照合は未確認 |
 | GitHub引き継ぎ記録 | READMEとdocs 8ファイルを整備（commit a605b4a）。実機の設定・調査・ログ由来の結果・ロードマップを記録 |
 | GitHub追加整備 | AGENTS.md、.gitignore、handoff、versions、decisions、security、changelog、設定テンプレートを追加。ドキュメント整備のみで実機変更はない |
+| P0/P1引き継ぎ・OpenCode準備 | 公式V2設定・v2.5.1 release assetのdigestを確認。認証・隔離の前提、読み取り専用設定例、段階検証を[opencode.md](opencode.md)に追加。JSON構文と追加リンクの静的確認のみ。実機アクセスなし、既存サービス変更なし、インストール・認証分離・動作検証は未実施 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
