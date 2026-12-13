@@ -308,3 +308,7 @@ curl -fsS http://127.0.0.1:4000/v1/chat/completions \
 ### 5.2 MCPフィルター除去後の実機再plan（2026-12-13）
 
 元YAML不変・filterのみ除去・設定/state退避PASS。元YAML前後plan exit 0、complete=true、変更0・deferred/unverified/warnings 0。追加候補plan exit 0、complete=true、fabric_agent.mcppilot、openshell_sandbox.mcppilot、terraform_data.agent_mcppilot create 3件、既存runtime ID一致、deferred/unverified/warnings 0。applyなし。事後vLLM/Open WebUI/OpenClaw HTTP200・relay401、MemAvailable 16 GiB・Swap 581 MiB。実sandbox起動・MCP動作は未確認。改良stdio 15項目、YAML変更範囲1件・想定外変更拒否6件、plan allowlist正常1件・異常4件、Argon2id一致・不一致2件はローカル模擬PASS（実機外Python 3.13.5）。[詳細・次工程](mcp.md)。
+
+### 5.3 改良stdioの実機自己試験とcredential照合準備（2026-12-13）
+
+配布スクリプトSHA-256照合OK、候補のserver code/markerのみ変更PASS、ホスト上の自己試験15項目PASS。stateの資格情報登録特定で安全停止（digest照合、追加退避・候補書込、plan、applyは未実施）。既存設定変更なし。固定版ソースの型付きserver参照に合わせて読取検査を修正。合成state回帰17項目（正常2/拒否15、state不変・秘密非表示）、MCP再試験15項目はローカルPASS。実機の修正版照合・改良候補plan・sandboxでのMCP統合は未確認。[詳細](mcp.md)。

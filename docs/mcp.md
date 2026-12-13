@@ -34,7 +34,9 @@
 
 [固定版credential rotation仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/security/credential-rotation.md)ではCLI planは推論credential実値を照合しない。applyでキーが変化していると共有providerに接続する既存sandboxも置換され得る。[固定版digest実装](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/crates/openshell-provider/src/credential.rs)を照合し、stateの対象registrationのcredential_digest（Argon2id v19 m=19456,t=2,p=1）と現行root専用agent.keyを既存システムlibargon2で照合する読取確認を候補準備に追加。値・digestは出力しない。該当registrationが一意でない、digest不在、lib未導入、不一致なら停止し、インストールやstate変更を自動で行わない。実機照合は未実施。
 
-次は前回の成功候補からMCP args（サーバーコード・照合値）だけを変更した別候補を作成し、上記の実機ホスト自己試験、credential照合、設定/state退避、元YAML前後plan、同じ3件のみcreate・既存runtime ID一致、health確認を実施。applyなし。
+初回改良候補準備の実機結果（2026-12-13）：スクリプトSHA-256照合OK、MCP argsのみの候補編集PASS、ホスト上のプロトコル自己試験15項目PASS。その後 `Expected one state credential registration; stop.` で安全停止。digest照合・設定/stateの新規退避・候補ファイル作成・plan・applyは未実施。既存設定変更なし。
+
+固定版[型付き参照実装](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/crates/nemoclaw-openshell/src/inputs.rs)と[resource type](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/crates/nemoclaw-openshell/src/lifecycle.rs)を再確認。推論登録はmanaged openshell_inferenceで、credential_env/endpoint/credential_sourceをserver参照内に保持する。初版はstate属性直下のcredential_envのみ検索しており、固定版schemaに不適合だった。実機stateの実際の構造は次の実行で確認する。修正版はmanaged openshell_inferenceが一意、rootの現行instanceが一つ、型付きserverの参照名・endpoint・api・credential_sourceが期待と一致、既定Argon2id digestの照合成功の場合に限り続行。deposed/tainted、曖昧な登録、欠落、旧構造、不一致は停止。秘密値・digest非表示、stateは読取のみ。ローカル合成stateによる17項目（正常2・拒否15）PASS、MCP自己試験15項目再PASS。新規installなし、一時スクリプトはGit管理外。次は修正版による実機credential照合・設定/state退避・改良候補plan・既存環境再確認（未実施）。applyなし。
 
 ## 5. 運用・切戻し設計（候補・未実施）
 
