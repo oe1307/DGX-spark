@@ -1519,11 +1519,23 @@ BASH
 
 成功しても自動起動は未設定。guard.nftは現行ルールの退避であり、そのまま稼働中のtableへ再ロードしない。次は専用guard・credential復元・proxy・relay・runtime復旧・dashboard forwardを順序制御するunitを設計し、既存ポートとの競合、他のnft tableの保全、破壊的planの拒否を確認する。今回の操作は素材退避と暗号化往復だけで、既存runtime・service・nftルールを変更しない。失敗時は部分成果を保持し再実行せず原因を確認する。上記素材退避は実機成功済み。
 
-### 3.33 専用guard起動unitの導入（次の作業・未実施）
+### 3.33 専用guard起動unitの導入（実機成功）
+
+2026-12-13のユーザー実機出力：固定installer SHA-256 OK、bash構文確認後に実行、独立namespaceの初回作成・再実行・drift拒否試験PASS、local-ai-pilot-guard.service active/enabled、現行2ルール維持（accept 859 packets/512180 bytes、drop 13 packets/780 bytes）、vLLM HTTP200、Guard boot service PASS。再起動は未実施。
 
 [専用installer](configs/agent-pilot-install-guard.sh)を固定commitから取得し、SHA-256照合・bash -nの後、root権限で実機WORKを引数として実行する。現行のboot-assets/guard.nftと実機の2ルールの一致を確認し、root専用boot-assetsにensure-guard.shとunit原本を新規作成する。helperはtableがない場合だけ排他的なcreate tableとchain/ruleを1トランザクションで作り、存在時はcounterを除いた一致確認のみ。異なる既存tableを上書き・flushしない。独立した一時network namespaceで初回作成・再実行・想定外ルールの拒否の3ケースを確認する（ホストのルールに試験用ruleを追加しない）。namespaceが利用できない場合は中止。systemd-analyze verify後、/etc/systemd/system/local-ai-pilot-guard.serviceを新規導入し、startによる既存guard照合、enable、health確認を実施する。
 
 既存nftables.serviceの起動や既存Docker/SSH/推論サービスの停止・変更は行わない。DefaultDependencies=no、RequiresMountsFor、After=local-fs.target/nftables.service、Before=relay socket/serviceとshutdown.targetを用い、通常のsocketの起動順序と衝突しないよう設計。nftables.serviceは依存として起動しない。ExecStopでguardを消さない。今後の永続relayにはRequires/Afterでguard成功を必須とする。**現段階では既存の一時relayにはこの依存は追加されず、guard unitだけが自動起動対象となる。** 実機のboot順序、再起動後復旧、継続的なrule drift検知は未検証。自動起動を取り消す場合は `sudo systemctl disable local-ai-pilot-guard.service`（guardの削除は不要）。失敗時は途中ファイルを保持し、再実行・再起動はしない。
+
+### 3.34 永続proxy/relay unitの準備（次の作業・未実施）
+
+[installer](configs/agent-pilot-stage-inference.sh)を固定commitから取得し、SHA-256とbash構文を確認後、rootで既存WORKを引数に実行する。既存guard・一時unitの稼働、固定proxy、暗号化credentialの保護、現行2ルールを確認。既存proxyの非root User/Groupとvenvを保持する。既存のtransient unitと異なる名前で以下を新規作成する。
+
+- local-ai-pilot-material.service: LoadCredentialEncryptedでagent/masterを復号し、/runに必要なコードとcredentialを復元。既存ファイルは内容・所有者・modeが一致する場合だけ利用し、上書きしない。
+- local-ai-pilot-proxy.service: 既存の非root・制限・localhost待受を維持。material、guard、LiteLLMに依存。
+- local-ai-pilot-relay.socket/service: 専用IP/port・FreeBind・DynamicUserを維持。guardにBindsTo/After、proxyにRequires/After。socket起動直前にもguardを照合。socketのDefaultDependencies=noでproxyとの起動順序循環を避ける設計。
+
+systemd-analyze verify後に新規unitを配置し、daemon-reload、materialのみ起動する。実systemdの暗号化credential読み込みと既存ファイル一致を確認するが、/runが空の状態の復元とboot順序はまだ未試験。新proxy/relayはinactive、socketはdisabledのまま。現在の一時サービス・エージェント・推論コンテナを止めず、切り替えも行わない。現段階ではguardのみ自動起動対象。新unitが既に存在する場合は中止する。実機未検証。次はタスク終了確認・ユーザー承認後の短時間の推論経路切り替え、401/401/200とlocal-fast、OpenClaw推論の回帰試験、enableを行う。異常時は新サービスを停止し、保存済み一時unit構成での復旧を検討する。rootの並行操作によるguard変更や再起動後runtimeの復旧は別工程。
 
 ## 4. 模擬試験結果（2026-12-13）
 

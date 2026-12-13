@@ -187,6 +187,10 @@ Docker/LiteLLM active enabled、nftables inactive disabled、proxy/relay.socket/
 
 proxy SHA-256 OK、Firewall snapshot PASS、agent.key/master.key encrypted round-trip PASS、vLLM HTTP200、Boot assets PASS。systemd-creds host keyが暗号化媒体上にない旨の警告あり。新たな平文credential保存なし。boot-assetsをroot専用WORKへ保全。永続unit・再起動試験は未実施。
 
+### P2 専用guard起動unit（2026-12-13、ユーザー実機出力）
+
+固定installer SHA-256 OK、独立network namespaceの初回作成/再実行/drift拒否PASS、local-ai-pilot-guard.service active/enabled、現行2ルール維持（accept 859 packets/512180 bytes、drop 13 packets/780 bytes）、vLLM HTTP200、Guard boot service PASS。boot時の順序、永続relay依存、再起動試験は未実施。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

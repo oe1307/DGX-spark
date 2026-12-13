@@ -17,7 +17,9 @@
 | [agent-pilot-apply.sh](agent-pilot-apply.sh) | 通常ユーザーから既存pilot WORKを引数に実行 | 第2段階：全拒否applyと所有bridge限定許可。構文・合成9ケース確認、実機apply成功、許可未追加。[手順・切戻し](../agent-proxy.md) |
 | [agent-pilot-connect.sh](agent-pilot-connect.sh) | 通常ユーザーから既存pilot WORKを引数に実行 | 成功済みapplyの続行専用、限定許可のみ、構文・合成9ケースPASS、実機host networking検出で停止、3.11節診断優先（再実行しない）。[手順](../agent-proxy.md) |
 
-| [agent-pilot-install-guard.sh](agent-pilot-install-guard.sh) | 既存root専用WORKを引数にrootで実行 | boot-assets保存済み環境に専用guard unitを新規導入。独立namespace試験とunit検証を含む。実機未適用。[3.33節](../agent-proxy.md) |
+| [agent-pilot-install-guard.sh](agent-pilot-install-guard.sh) | 既存root専用WORKを引数にrootで実行 | boot-assets保存済み環境に専用guard unitを新規導入。独立namespace試験とunit検証を含む。実機導入PASS、再起動未検証。[3.33節](../agent-proxy.md) |
+
+| [agent-pilot-stage-inference.sh](agent-pilot-stage-inference.sh) | 既存root専用WORKを引数にrootで実行 | 永続proxy/relayを別名で準備。systemd verify・暗号化credential読込を確認、新proxy/relayは未起動。実機未適用。[3.34節](../agent-proxy.md) |
 
 ## 1. 適用時の注意
 
