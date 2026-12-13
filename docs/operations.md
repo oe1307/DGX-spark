@@ -33,7 +33,7 @@ curl -sS -o /dev/null -w 'vLLM HTTP %{http_code}\n' http://127.0.0.1:8000/health
 
 処理中リクエストを終了してから停止・再起動。初期化に時間を要する。健康確認はモデルAPIへの実リクエストも行う。restart: unless-stoppedは明示停止したコンテナを勝手に起動しない設定だが、再作成や起動コマンドで起動できるため高精度モデルの排他制御は別途必要。
 
-OS起動時のDocker/LiteLLM、Compose restart policyは設定済み。NemoClaw pilotは専用guard、material、proxy、relay.socket、dashboard forwardを永続化し、現bootでの切替成功。guard/relay.socket/dashboardのenableを確認済み。dashboardは変更なしplanを起動条件とし、runtime復旧のための無人applyは行わない。初回OS再起動後の総合テストは未実施。作業終了と重要データ保全を確認してから[再起動検証（3.38節）](agent-proxy.md)を行う。
+OS起動時のDocker/LiteLLM、Compose restart policyは設定済み。NemoClaw pilotは専用guard、material、proxy、relay.socket、dashboard forwardを永続化し、現bootでの切替成功。guard/relay.socket/dashboardのenableを確認済み。dashboardは変更なしplanを起動条件とし、runtime復旧のための無人applyは行わない。初回OS再起動で基準サービスとguard/material/proxy/relayの自動復旧、dashboardの安全停止を実機確認。承認付きruntime-only applyと永続dashboard再起動も成功。再起動後のMac接続・UI実推論と履歴保持は未確認。[再起動検証・復旧（3.38–3.40節）](agent-proxy.md)を参照し、無人applyや不要な再実行を避ける。
 
 ## 3. よくあるエラー
 

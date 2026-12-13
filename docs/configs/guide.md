@@ -25,7 +25,7 @@
 
 | [agent-pilot-install-dashboard.sh](agent-pilot-install-dashboard.sh) | 既存root専用WORKを引数にrootで実行 | 永続dashboard forwardを変更なしplanで制御。承認後にデータ退避とforwardのみ切替。実機切替・enable PASS、再起動/復元未検証。[3.37節](../agent-proxy.md) |
 
-| [agent-pilot-recover-runtime.py](agent-pilot-recover-runtime.py) | 既存root専用WORKを引数にrootで実行 | 再起動後のruntime-only updateに限定した承認付き復旧。退避・最新plan・結果検証・dashboard起動。無人apply不可。実機未検証。[3.39節](../agent-proxy.md) |
+| [agent-pilot-recover-runtime.py](agent-pilot-recover-runtime.py) | 既存root専用WORKを引数にrootで実行 | 再起動後のruntime-only updateに限定した承認付き復旧。退避・最新plan・結果検証・dashboard起動。無人apply不可。実機復旧PASS、archive復元・再起動後UI実推論未検証。[3.39節](../agent-proxy.md) |
 
 ## 1. 適用時の注意
 

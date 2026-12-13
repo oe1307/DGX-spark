@@ -215,6 +215,10 @@ Mac OpenClaw UIで日本語会話成功、tool操作表示あり、外部通信�
 
 Docker/LiteLLM/guard/material/proxy/relay.socket active、guard 2ルール復元、gateway/sandbox/supervisor・基準3コンテナ起動、Open WebUI HTTP200、relay401。Qwen初期化後healthy・vLLM HTTP200。初期化中MemAvailable 46 GiB/Swap 0、vLLM HTTP200時18 GiB/Swap 583 MiB。dashboard gateはplan変更1でfailed、安全停止成功。complete=true、deferred/unverified 0、fabric_agent.assistant updateのみ。runtime apply・再起動後のUI実推論・archive復元は未実施。
 
+### P2 再起動後runtime手動復旧（2026-12-13、ユーザー実機出力）
+
+固定script SHA-256 OK、再起動前archive照合PASS、復旧直前sandbox archive読取PASS、RECOVER-RUNTIME承認、前後のplanはruntime-only update、apply exit 0、新runtime ID・dashboard token存在、proxy/relayそれぞれ401/401/200・local-fast、OpenClaw/vLLM HTTP200、Runtime recovery PASS。sandbox再作成なしのapply結果。実ファイル/履歴保持、Mac新token認証・実推論、archive復元は未検証。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

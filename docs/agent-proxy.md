@@ -1658,9 +1658,24 @@ free -h
 
 基準サービスがactive、既存3コンテナがrunning、guardの2ルールが復元され、vLLM/Open WebUI HTTP200、relayの未認証HTTP401が期待。初期化中のactivating/HTTP000等はロード完了後に再確認し、無条件restartをしない。dashboardは変更なしplanなら起動を試みるが、runtime停止を検知して変更ありplanとなればfailedでも設計どおりの安全停止である。最新のroot専用boot-assets/dashboard-plan-*/plan.jsonの変更概要を確認し、sandbox置換・削除・不明な変更を含む場合はapplyしない。runtime-only updateでも明示承認と現在の退避・状態確認が必要。guardまたはrelayの復旧失敗時は開放・強制起動しない。自動復旧成功を宣言するには別途認証・日本語推論・Tool Callingと隔離の回帰、MacからのUI再接続が必要。初回再起動は実機実施済み。基準復旧・安全停止を確認。runtime手動復旧・バックアップ復元は未実施。
 
-### 3.39 再起動後のruntime手動復旧（次の作業・未実施）
+### 3.39 再起動後のruntime手動復旧（実機成功）
 
-[復旧スクリプト](configs/agent-pilot-recover-runtime.py)を固定commit・SHA-256で取得し、Python構文確認後にroot・最小環境で既存WORKを引数に実行する。3.37節のYAML・archive checksumと現行guard、全依存unit、14001の認証401/401/200・local-fast、vLLM health、dashboard停止を確認する。毎回新規root専用boot-assets/runtime-recovery-*へplan・YAML/state・現時点のworkspace/artifacts archiveを保存し読取とSHA-256を確認する。秘密は出力しない。planはcomplete=true、deferred/unverified/warningsなし、fabric_agent.assistant updateの1件だけ、記録済みprimary runtime IDありの場合のみ許容。RECOVER-RUNTIME承認後にguard/healthと最新planを再確認し、同じruntime ID・変更内容のみならapplyを一度実行する。固定版のapplyはplanを再計算するため事前判定と完全一致する保証はなく、無人運用にはしない。別の管理操作と並行して実行しない。結果もsucceeded・runtime-only update・新runtime ID・dashboard token存在を確認し、既存の永続dashboard unitをstart（そのunit自身の変更なしplanとHTTP gateも必須）。成功時は新recovery-apply.jsonを現在のruntime/interface情報として使用する。新tokenはローカルでのみ取得し、共有しない。失敗時は再実行・destroy・状態上書き・sandbox再作成をせずprivateログを保持する。archiveのアプリ整合性・復元は未検証。実機未実施。
+2026-12-13実機出力：固定script SHA-256 OK、再起動前archive照合PASS、proxy/relay 401/401/200・local-fast、vLLM HTTP200。before-plan成功・runtime-only update、現在のsandbox archive読取PASS、RECOVER-RUNTIME承認後の再planも同じupdate、apply exit 0、新runtime IDと非空dashboard tokenの存在確認、proxy/relay認証再確認、永続dashboard unit起動・OpenClaw HTTP200、Runtime recovery PASS。現在のapply結果はboot-assets/runtime-recovery-*/recovery-apply.jsonの今回成功したもの。旧rotation-apply.jsonは履歴。applyの結果はruntime-only updateでsandbox置換なし。ただし実ファイル・会話履歴の保持、Mac側再接続、新tokenでの認証と実推論、archiveの復元は別途確認する。
+
+[復旧スクリプト](configs/agent-pilot-recover-runtime.py)を固定commit・SHA-256で取得し、Python構文確認後にroot・最小環境で既存WORKを引数に実行する。3.37節のYAML・archive checksumと現行guard、全依存unit、14001の認証401/401/200・local-fast、vLLM health、dashboard停止を確認する。毎回新規root専用boot-assets/runtime-recovery-*へplan・YAML/state・現時点のworkspace/artifacts archiveを保存し読取とSHA-256を確認する。秘密は出力しない。planはcomplete=true、deferred/unverified/warningsなし、fabric_agent.assistant updateの1件だけ、記録済みprimary runtime IDありの場合のみ許容。RECOVER-RUNTIME承認後にguard/healthと最新planを再確認し、同じruntime ID・変更内容のみならapplyを一度実行する。固定版のapplyはplanを再計算するため事前判定と完全一致する保証はなく、無人運用にはしない。別の管理操作と並行して実行しない。結果もsucceeded・runtime-only update・新runtime ID・dashboard token存在を確認し、既存の永続dashboard unitをstart（そのunit自身の変更なしplanとHTTP gateも必須）。成功時は新recovery-apply.jsonを現在のruntime/interface情報として使用する。新tokenはローカルでのみ取得し、共有しない。失敗時は再実行・destroy・状態上書き・sandbox再作成をせずprivateログを保持する。archiveのアプリ整合性・復元は未検証。上記のruntime手動復旧は実機成功。再実行不要。
+
+### 3.40 再起動後のMac接続・実推論（次の作業・未実施）
+
+Macでlocalhost 18080/18789のHTTPとlsofによるListen状態を確認する。既存接続が使えるなら新規forward不要。両portにListenがなく既存経路が切れていれば、標準SSHで明示loopback forwardを張る。既存port使用中なら原因を確認し、他のSSH muxを無断停止しない。例：
+
+```bash
+/usr/bin/ssh -F /dev/null -fN -o ExitOnForwardFailure=yes \
+  -o ServerAliveInterval=15 -o ServerAliveCountMax=6 \
+  -L 127.0.0.1:18080:127.0.0.1:8080 \
+  -L 127.0.0.1:18789:127.0.0.1:18789 USER@SPARK_HOST
+```
+
+-F /dev/nullはこの一時接続だけ既存SSH設定の重複forward・muxを回避する。既定のhost key検証を維持する。接続に独自IdentityFile等が必要なら既存設定確認後に調整する。既存の成功したrecovery-apply.jsonからassistant/dashboardのtokenPathをrootで確認し、認証済みnemoclaw osh sandbox exec経由で現在のtokenをローカル取得する。旧tokenを使い回さない。token付きURLは本人のブラウザのみで使い、チャット・GitHub・ログ共有には出さない。OpenClawの新しい短い非機密日本語会話と以前の会話/ファイル保持、Open WebUIの再接続を確認する。その後Mac側の恒久自動再接続を設計する。DGXのruntime復旧は承認付き手動のまま。
 
 ## 4. 模擬試験結果（2026-12-13）
 
