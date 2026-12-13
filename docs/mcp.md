@@ -12,11 +12,15 @@
 
 [NemoClaw v0.1.0のMCP設定](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/agents-inference/agents.md#configuring-mcp-servers)ではagent.mcp.serversのstdioのurlはsandbox内実行ファイル、argsは引数。固定版[Fabric OpenClaw adapter実装](https://github.com/NVIDIA/NeMo-Fabric/blob/1b200fa125a43168538a234be079c8510d75ccfb/adapters/python/openclaw/src/nemo_fabric_adapters/openclaw/adapter.py)の_mcp_configはstdio command/argsとallowed_toolsをnative toolFilter.includeに変換する。認証、実際のツール発見・実行は別途検証が必要。
 
-初回は現行固定imageにあるPython標準ライブラリのみを使う限定stdio合成ツール（probe_status、TEST-001限定、非機密の照合値を応答）を候補とする。ネットワーク、外部API、ファイル操作、追加依存、追加GPU・モデルを必要としない。試験用の最小JSON-RPC実装は本番用MCP SDK代替ではない。ローカルPythonで8項目（初期化前拒否、initialize、tools/list、正しいtools/call、引数拒否、未知ツール拒否、非対応method拒否、ping）を確認済み。実機・OpenClaw統合・完全なMCP仕様適合は未検証。一時試験コードはコミットしない。
+初回は現行固定imageにあるPython標準ライブラリのみを使う限定stdio合成ツール（probe_status、TEST-001限定、非機密の照合値を応答）を候補とする。ネットワーク、外部API、ファイル操作、追加依存、追加GPU・モデルを必要としない。試験用の最小JSON-RPC実装は本番用MCP SDK代替ではない。2026-12-13、提示したplan用コードそのものをローカルPython 3.13.5で再検査。initialize、tools/list、正しいtools/call、引数拒否、未知ツール拒否、非対応method拒否、pingの7項目はPASS。初期化前tools/list拒否はFAIL（初期化状態を管理していない）。以前の8項目PASSとの記載を訂正する。固定応答のため、実ツール使用の独立した照合には予測不能な確認値やtraceが別途必要。JSON文字列として埋め込んだPythonコードのPyYAML往復はローカルPASSだが、NemoClawの候補YAML全体の解析成功は未確認。実機・OpenClaw統合・完全なMCP仕様適合は未検証。一時試験コードはコミットしない。
 
-## 3. 次工程（候補planのみ・未実施）
+## 3. 候補plan（実機試行・失敗、既存基準維持）
 
 既存deployment-dashboard.yamlとstateをroot専用領域で退避し、現在の変更なしplanを確認。元のassistant、gateway、provider、モデル、認証、image、ネットワーク設定を保持したまま、追加候補sandboxのみ（名前mcppilot案、CPU 2/メモリ4Gi上限、isolated、dashboardなし、同じlocal-fast、単一stdio tool）を別YAMLとして作成。認証キーは既存のroot専用credentialからプロセス環境にだけ渡す。候補planのresource/actionとcomplete/deferred/unverified/warningsを確認、既存assistantのruntime ID一致を確認し、元YAMLでの変更なしplanを再確認する。planはローカルstateに触れるため、他のlifecycle操作と並行しない。生YAML/state/plan/stderrは非公開。apply・destroy・サービス停止・image取得・firewall変更は実施しない。
+
+実機結果（2026-12-13）：設定/state退避PASS、元YAML baseline exit 0・planned・complete=true・変更なし・deferred/unverified/warnings 0。mcppilot追加候補planはexit 1（エラー詳細未取得）。finallyで元YAMLを再planしexit 0、planned、complete=true、変更なし、deferred/unverified/warnings 0、既存assistant runtime ID一致を確認。applyなし。事後vLLM/Open WebUI/OpenClaw HTTP200、MemAvailable 16 GiB・Swap 581 MiB、vmstat初回累積値を除く4区間si/so 0。現用構成の維持確認成功。追加候補のcreate-only性・互換性は未確認。原因特定まで再plan・apply・state復元・サービス再起動を行わない。
+
+次工程はroot専用boot-assets/mcp-plan-*/candidate.jsonのerror.messageとdiagnostics（path/line/column/message）、必要な場合のみcandidate.stderrの限定診断を確認する。[固定版CLI仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/reference/cli.md#output-and-failure)では既知の互換性エラーや観測失敗は非ゼロ終了になり得る。実際のエラーを確認するまでは構文・schema・互換性のいずれが原因か断定しない。共有前に秘密・固有識別子を除く。raw logsやstateは公開しない。
 
 重要：現行[dashboard installer](configs/agent-pilot-install-dashboard.sh)の起動gateはdeployment-dashboard.yamlと現行stateの変更なしplanを必須とし、[runtime復旧](configs/agent-pilot-recover-runtime.py)は旧YAMLのバイト一致・単一assistant runtime updateを前提とする。同一deploymentへsandboxを追加applyすると旧YAMLでは削除等が計画され、dashboardの再起動や復旧が安全停止する可能性がある。候補planがcreateのみでも適用可とは判断しない。別deployment案との比較、正本YAML・gate・復旧・退避・切戻しの設計を整合させ、明示承認を得てから次工程へ進む。別deploymentでも既存gatewayや共有providerの管理・認証境界を確認する。
 

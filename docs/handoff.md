@@ -139,7 +139,7 @@ P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX 
 
 ### P3以降
 
-MCP/Playwright → 高精度モデル（DeepSeek公式重みとspark-ds41f） → モデル排他管理 → 独自RAG・Deep Research。まず固定版のstdio MCPを別sandboxで非機密・読み取り専用の合成ツールに限定して試す案。現行assistantのimage/agent設定・stateを破壊しないことをplanで確認し、リソースと退避・承認を確認するまではapplyしない。[P3事前確認・stdio MCP計画](mcp.md)：2026-12-13実機PASS。7 unit active、基準3コンテナ稼働、Qwen/Open WebUI healthy、vLLM/Open WebUI/OpenClaw HTTP200・relay未認証401、MemAvailable 16 GiB、Swap 581 MiB、SSD空き3.3 TiB。sandbox exec exit 0、UID 10001、aarch64、Node.js 26.14.0、Python 3.14.10、workspace存在、mcporter未検出。次は既存assistantを維持した別sandboxの候補planのみ。dashboard gateと復旧スクリプトは現行YAML/stateを前提とするため、運用整合性を確認するまではapplyしない。高精度モデルのホスト要件は未検証で、現在の4 KiBカーネルを無断で変更しない。[roadmap.md](roadmap.md) を参照する。
+MCP/Playwright → 高精度モデル（DeepSeek公式重みとspark-ds41f） → モデル排他管理 → 独自RAG・Deep Research。まず固定版のstdio MCPを別sandboxで非機密・読み取り専用の合成ツールに限定して試す案。現行assistantのimage/agent設定・stateを破壊しないことをplanで確認し、リソースと退避・承認を確認するまではapplyしない。[P3事前確認・stdio MCP計画](mcp.md)：2026-12-13実機PASS。7 unit active、基準3コンテナ稼働、Qwen/Open WebUI healthy、vLLM/Open WebUI/OpenClaw HTTP200・relay未認証401、MemAvailable 16 GiB、Swap 581 MiB、SSD空き3.3 TiB。sandbox exec exit 0、UID 10001、aarch64、Node.js 26.14.0、Python 3.14.10、workspace存在、mcporter未検出。候補plan実機試行：退避PASS、元YAMLの前後planともexit 0・complete=true・変更なし・deferred/unverified/warnings 0、既存runtime ID一致。追加候補のみexit 1、原因未取得。applyなし、事後3サービスHTTP200、MemAvailable 16 GiB・Swap 581 MiB、vmstatの後続4区間si/so 0。次は保存済みcandidate.jsonのerror/diagnostics確認（必要時のみstderr）。再planやapplyを先行しない。dashboard gateと復旧スクリプトは現行YAML/stateを前提とするため、運用整合性を確認するまではapplyしない。高精度モデルのホスト要件は未検証で、現在の4 KiBカーネルを無断で変更しない。[roadmap.md](roadmap.md) を参照する。
 
 ## 5. 引き継ぎ更新ルール
 

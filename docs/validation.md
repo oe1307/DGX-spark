@@ -300,3 +300,7 @@ curl -fsS http://127.0.0.1:4000/v1/chat/completions \
 ## 5. P3 MCP導入前の実機確認（2026-12-13）
 
 ユーザー実機出力：aarch64、4096 bytes、MemAvailable 16 GiB（総121 GiB、使用105 GiB）、Swap使用581 MiB/15 GiB、ルートFS空き3.3 TiB・使用6%。Docker、LiteLLM、専用guard/material/proxy/relay.socket/dashboardの7 unitがactive（oneshot guard/materialはexitedで正常）。Qwen/Open WebUI healthy、SearXNGと現行gateway/sandbox稼働。vLLM/Open WebUI/OpenClaw HTTP200、専用relay未認証HTTP401。Gateway venv Python 3.15.3。認証済み管理execでsandbox UID 10001・aarch64、Node.js v26.14.0、Python 3.14.10、workspace存在、mcporter未検出、exit 0を確認。現用設定の変更・サービス停止・追加推論は行っていない。実機のMCP接続・別sandbox起動・ピークメモリは未検証。[次工程](mcp.md)。
+
+### 5.1 MCP追加候補planの初回実機試行（2026-12-13）
+
+設定/state退避PASS。元YAMLのplan前後ともexit 0、planned、complete=true、changes 0、deferred/unverified/warnings 0、既存assistant runtime ID一致。追加候補planのみexit 1、エラー詳細未取得。applyなし。事後vLLM/Open WebUI/OpenClaw HTTP200、MemAvailable 16 GiB・Swap 581 MiB（実行前後の表示値同じ）、vmstat 1 5の初回累積値を除く4区間でsi/so 0。追加sandboxは起動しておらず、負荷・MCP実行・候補互換性は未確認。次は[mcp.md](mcp.md)の保存済みエラー診断。
