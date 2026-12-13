@@ -1,6 +1,6 @@
 # 今後の構築ロードマップ
 
-通常推論、チャットUI、API Gateway、Native Tool Calling、Web検索まで実機動作。次は専用エージェント、高精度モデルを追加。以下は未導入の計画を含む。
+通常推論、チャットUI、API Gateway、Native Tool Calling、Open WebUI Web検索に加え、NemoClaw/OpenClawの非機密pilot、再起動後の手動runtime復旧、Mac自動接続、現行runtimeのファイル読み取り・限定隔離回帰は実機確認済み。次はMCP/Playwright。以下は未導入の計画を含む。
 
 ## 1. 次の作業
 
@@ -10,7 +10,8 @@
 - [x] LiteLLM経由Tool Calling往復テスト
 - [x] SearXNG、Native Web検索、コンテキスト超過後の回答再テスト
 - [ ] 最終Web検索設定値、画像・長文、メモリ・Swap、バージョン記録、再起動総合確認
-- [ ] NemoClaw/OpenClaw（汎用AI）、Hermes Agent比較（次の導入検討対象）
+- [x] NemoClaw/OpenClaw（非機密pilot）：基本推論・限定隔離・再起動後手動復旧・Mac自動接続・現行ファイル読み取り確認
+- [ ] Hermes Agent比較（候補として維持）
 - [ ] MCP・Playwright・隔離コード実行、権限制御・承認
 - [ ] DeepSeek公式重み + spark-ds41f、モデル排他制御
 - [ ] RAG、長期記憶、Deep Research、並列実行
@@ -41,6 +42,14 @@ OpenCodeの以下は将来再開時の参考案（当面実施しない）。Ope
 次の導入検討対象はNemoClaw/OpenClaw。[v0.1.0 Agent Configs方式](nemoclaw.md)のCLIと同梱OpenShell 0.1.10は実機導入・配布元検証済み。OpenClawの固定digest ARM64イメージ取得・ネットワーク確認済み。次は管理者専用bundleでplanのみ実行し、推論接続保護と隔離を設計する（gateway・sandbox・proxy未構築）。旧v0の一括インストーラーではなく固定版bundleとplan/apply方式を候補とする。NemoClawはOpenShellで隔離、既存推論APIを選択。Express Installで不要なモデルを重複取得しない。OpenAI互換、local-fast、Chat Completions APIを優先し、sandboxからGatewayへの経路を設定。以前の調査ではNEMOCLAW_VLLM_PORT=4000が候補だったが現行のオンボーディング・OpenShell手順を確認する。ホストの127.0.0.1とsandbox内の127.0.0.1は同一とは限らない。LiteLLM /v1/models の認証は確認済みだが、検査対象のDB設定はなし。専用の非管理認証・隔離・メモリ余裕は導入前に確認し、既存Gatewayの変更や再起動を要する案は事前に相談する。OpenCodeのためだけのDB追加は行わない。
 
 参考：[NemoClaw Spark guide](https://build.nvidia.com/spark/nemoclaw/overview)、[Hermes Agent Spark guide](https://build.nvidia.com/spark/hermes-agent/instructions)、[OpenCode providers](https://opencode.ai/ja/docs/providers/)、[LangGraph](https://docs.langchain.com/oss/python/langgraph/overview)。
+
+### P3：MCPの段階導入（次の作業・提案）
+
+固定版の[NemoClaw v0.1.0のMCP設定](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/agents-inference/agents.md#configuring-mcp-servers)では、agent.mcp.serversからOpenClaw/HermesにstdioまたはStreamable HTTPの既存MCPサーバーを接続できる。stdioでは実行ファイルと依存物がsandbox内に必要。MCPサーバーをNemoClaw自身が準備するわけではない。HTTP接続時は[公式例](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/examples/features/mcp.yaml)のように必要な宛先・MCP method/toolだけenforcement: enforceで許可する。固定版の[更新仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md)ではpublic Fabric設定変更に伴うsandbox置換に注意。
+
+初回は外部送信・新たなネットワークgrant・外部APIキーを必要としないstdio方式を候補とする。現在のイメージ内Node.js等の実行パスと版を読み取り確認し、最小限の非機密合成ツールだけを公開する別sandbox案を作る。追加メモリ余裕と新規sandbox用の設定・state/退避を確認し、planで既存assistant/gateway等の削除・置換がないことを確認する。現用agentの会話を保持するため、既存assistantのMCP設定を直接applyしない。明示承認前に作成・変更しない。未実施。
+
+次段階は既存SearXNGへの検索専用仲介（検索文字列は外部に送信されるため非機密・限定用途から）、MCP method/tool制限と拒否試験、Playwrightの隔離・送信/書き込み承認設計。一般egressやホストのDocker/sudoを解放しない。実機でSDK/adapter互換性を確認して進める。
 
 ## 3. 高精度モデル
 

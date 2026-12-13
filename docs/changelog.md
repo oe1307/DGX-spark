@@ -71,6 +71,7 @@
 | P2 Mac SSH自動再接続・正式移行 | 専用鍵、host key固定、別portのSIGTERM再接続PASS、Bitwardenバックアップ照合、Git管理外の鍵、正式job running・loopback 18080/18789・HTTP200。次は[Mac再起動後確認](agent-proxy.md)。旧鍵整理・ログイン後自動起動未検証 |
 | P2 Mac再起動後の自動接続成功 | 正式job running・新PID・loopback 18080/18789・両HTTP200。ログイン時自動起動PASS。次は[旧秘密鍵の整理](agent-proxy.md)。正式版の強制終了・実ネットワーク断の回復、旧鍵整理は未検証 |
 | P2 旧鍵整理・現行隔離/Native Tool Calling回帰 | 旧鍵不存在PASS・Mac両HTTP200。host marker/socket不可視、host alias ENOTFOUND、bridge両API EACCES、別途health200。常駐relay経由の実モデルfunction選択・合成結果利用PASS。次は[現行OpenClawファイル読み取り回帰](agent-proxy.md)。全隔離・実ツール回帰は未検証 |
+| P2 現行OpenClawファイル読み取り回帰 | 最新runtime、Fabric/Agent succeeded、非機密marker完全一致、実機PASS。次は[P3 MCP接続準備](roadmap.md)。特定tool trace・全隔離・外部連携は未検証 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

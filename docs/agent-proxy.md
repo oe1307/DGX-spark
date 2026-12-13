@@ -1763,9 +1763,11 @@ Git管理下に残る旧秘密鍵だけを対象とする。正式版の鍵・kn
 
 他の生成処理を避け、DGXのroot専用agent.keyを読み取るPython標準ライブラリのHTTPクライアントで稼働中の172.30.96.1:14001/v1/chat/completionsを利用。設定変更・新規待受なし、秘密は出力しない。model=local-fast、tool_choice=auto、temperature=0、max_tokens=2048、lookup_deviceの必須device_id=TEST-001を持つ合成function toolを提示。1回目HTTP200、tool name/arguments PASS。返却されたtool_call_idを維持したassistantメッセージと、実行の代わりに生成したstatus=online・ランダム16桁hex confirmationのtoolメッセージを送り、2回目HTTP200、回答がconfirmationとonlineを含むことを確認。Tool result used: PASS、Native Tool Calling: PASS。relay→専用認証proxy→LiteLLM→vLLM/Qwenという現用HTTP経路での実モデルfunction往復成功。外部サービス・実端末・実行ツールは使用していない。現行OpenClawによる実ファイル操作・tool trace・全ツール互換性は別途検証。
 
-### 3.46 現行OpenClaw runtimeのファイル読み取り回帰（次の作業）
+### 3.46 現行OpenClaw runtimeのファイル読み取り回帰（実機成功）
 
-3.18節の非機密ランダムmarker方式を、3.39節で成功した最新recovery-apply.jsonのagents.assistantと現在のstateで繰り返す。古いinitial-apply/rotation-applyのruntime IDは使わない。root専用の新規作業ディレクトリに結果・stderrを保存し、sandbox execで/sandbox/workspace内に一意名の非機密ファイルを上書きせず作成。正解をpromptに含めず、その1ファイルの読み取りのみ依頼してFabric/agent status=succeeded、responseとmarkerの完全一致を確認する。失敗時に再applyや設定変更をせず、秘密を表示しない。実行中の他タスクと重ねない。合格しても特定native tool ID・全隔離・外部ツール連携を証明しない。実機未実施。テスト結果と非機密markerは必要な確認後に整理できる。
+2026-12-13ユーザー実機出力：最新recovery-apply.jsonのruntime IDを使用し、非機密ランダムmarker作成成功、Fabric/Agent statusともsucceeded、File content matched=True、File-reading test PASS。現行runtimeにおけるファイル取得機能の回帰確認成功。特定native tool ID・trace、全隔離、外部ツール連携、全ファイル保持・archive復元は未検証。
+
+3.18節の非機密ランダムmarker方式を、3.39節で成功した最新recovery-apply.jsonのagents.assistantと現在のstateで繰り返す。古いinitial-apply/rotation-applyのruntime IDは使わない。root専用の新規作業ディレクトリに結果・stderrを保存し、sandbox execで/sandbox/workspace内に一意名の非機密ファイルを上書きせず作成。正解をpromptに含めず、その1ファイルの読み取りのみ依頼してFabric/agent status=succeeded、responseとmarkerの完全一致を確認する。失敗時に再applyや設定変更をせず、秘密を表示しない。実行中の他タスクと重ねない。合格しても特定native tool ID・全隔離・外部ツール連携を証明しない。実機成功済み。テスト結果と非機密markerは必要な確認後に整理できる。
 
 ## 4. 模擬試験結果（2026-12-13）
 

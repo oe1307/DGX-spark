@@ -231,6 +231,10 @@ MacでOpen WebUI画面表示、OpenClaw日本語会話、再起動前会話履�
 
 旧鍵cmp一致、ユーザー承認で削除、旧鍵不存在PASS、Mac両HTTP200。現行sandboxのhost test file/Docker socket visible=false、host alias vLLM/LiteLLM ENOTFOUND、bridge vLLM/LiteLLM EACCES。別途vLLM/OpenClaw HTTP200、MemAvailable 16 GiB、Swap 582 MiB/15 GiB。ENOTFOUNDはDNS失敗として記録し全隔離とはみなさない。常駐relay経由のlocal-fast function選択（auto）HTTP200、lookup_deviceとdevice_id一致、tool_call_id付き合成結果送信HTTP200、ランダム16桁hex confirmationとonlineを回答に含むことを確認。Native Tool Calling PASS。実OpenClawツール実行回帰・特定tool trace・外部/別bridge隔離は未検証。
 
+### P2 現行OpenClawファイル読み取り回帰（2026-12-13、ユーザー実機出力）
+
+最新recovery-apply.jsonと現在のstateを使用。非機密ランダムmarkerのsandbox内新規作成、Fabric/Agent status=succeeded、回答とmarker完全一致、File-reading test PASS。現行runtimeのファイル取得機能を確認。特定native tool ID/trace、全隔離、外部ツール連携、全ファイル保持・archive復元は未検証。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。
