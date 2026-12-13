@@ -89,6 +89,7 @@
 | P3 SearXNG非検索事前確認完了・許可コア模擬試験 | sudo読取でrunning、127.0.0.1:8888のみ、image ID/RepoDigest記録値一致、先のHTTP200。外部検索・権限変更・image更新なし。完全一致の事前許可/一回消費/引数・結果制限/auditコアの合成14件PASS、MCP/HTTP実装・実上流・永続audit等は未検証。JSON再確認は公開検索語の外部送信承認待ち。[詳細](mcp.md) |
 | P3 JSON検索再確認の限定許可取得 | `SearXNG documentation` の実機JSON API検証・外部送信をユーザー承認。固定queryのloopback GET 1回、時間/サイズ上限・集計出力・再試行なしの手順を提示。実機結果は未取得、設定変更なし、恒常検索やnetwork grantの承認ではない。[詳細](mcp.md) |
 | P3 SearXNG JSON API再確認成功・検索仲介試作 | 承認済み固定query1回、curl exit 0・HTTP200・application/json・query一致・29件・unresponsive 0。MCP 2025-06-18限定ASGI/SQLite承認・audit/固定上流clientを試作、実機外オフラインunittest 35件PASS。実HTTP/native連携・実機依存/認証・network grant・service化は未検証。次は既存venvのオフライン試験。候補・試験コードはGit管理外。[詳細](mcp.md) |
+| P3 検索仲介の実機オフライン試験成功・wire試験準備 | 両SHA-256一致、既存Gateway venvで35/35 PASS（1.888秒）。実機外loopback実TCP/HTTPの7判定群PASS、合成上流・一時listener/DBのみ。実機wire・OpenClaw接続・実検索・恒常化未実施。次は[wire試験](mcp.md)。一時試験コードはGit管理外 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

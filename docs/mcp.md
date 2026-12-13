@@ -113,4 +113,10 @@
 - search_mcp.py: 49b31009ae3e5d5d6956af5dbb750a00c0ac9c1b7752875ba54a5e11c5619550
 - check_search_mcp.py: 04200e9de65b95a603ed5ec563e3681d8cb15faf569143fede48d447633a5070
 
-次工程は実機オフライン試験結果を確認し、単独service化と独立認証・限定grantの設計を評価する。既存assistantの変更、network grant、次回の外部検索は今回の承認範囲外。
+既存assistantの変更、network grant、次回の外部検索は今回の承認範囲外。実機オフライン結果と次工程は以下。
+
+### 8.5 実機オフライン試験・loopback HTTP試験準備（2026-12-13）
+
+ユーザー実機結果：search_mcp.py/check_search_mcp.pyのSHA-256一致、既存Gateway venvを使ったASGITransport/MockTransportの全35件PASS（1.888秒）。asyncio debugのslow task診断（0.143秒）が1件出たがテストはok、失敗/errorなし。依存追加・外部検索・listenerなし。個別依存バージョンは次の試験で採取する。
+
+次は同一仲介ソースのHTTP wire試験。実機外にcheck_search_mcp_wire.pyを作成し実行、7つの判定群PASS（Starlette 0.50.0、httpx 0.28.1、Uvicorn 0.48.0、h11 0.16.0）。仲介のSHA-256を固定照合し、同一プロセス内の試験専用モジュールのUPSTREAMのみを一時的に合成HTTPサーバーへ置換。合成上流とUvicornは127.0.0.1のOS割当ポートのみを使い、既存8888や外部ホストには接続しない。上流のredirect先も合成サーバー内の別pathだけ。非機密fixtureと一時キー・DBを用いる。実TCP経由の認証/Host/Origin拒否、MCP initialize/initialized/単一tool/GET拒否、未承認/不一致拒否、4並列中1回だけ合成上流GET・結果上限、上流前commitと応答request IDに対応するaudit、listener/app再生成とDB再open後の再使用拒否、redirect非追従と失敗時の許可消費を確認。セッション終了も確認済み。終了時listener閉鎖・一時DBを削除。これは同一プロセス内の再生成であり、OS再起動・プロセスクラッシュ・電源断耐久性の確認ではない。実機wire試験は未実施。既存venvでcheck_search_mcp_wire.pyを実行する（sudo・install・service設定・恒常待受・外部検索なし）。SHA-256: b5e08b15de4ef4a7df9aade1566b450ae0af18c56d8b0b952640c05e2719d746。一時試験コードはGit管理外。独立実行UID/認証経路/credentialとnetwork grantの整合、SearXNGへの仲介経由の実検索、OpenClaw接続、恒常service化は未検証。次はwire実機結果と独立service設計を確認する。
