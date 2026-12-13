@@ -1153,9 +1153,11 @@ PY
 
 これは稼働中の非機密pilotのファイル退避であって、writer停止を伴う整合性保証済みsnapshotや履歴復元の試験ではない。tar警告/失敗時はapplyしない。重要な履歴の厳密な保存が必要ならwriter停止・native DB整合性と復元の確認を別途行う。停止・sandbox置換・再applyはこのコマンドでは実施しない。成功後、置換の影響と退避限界を説明してユーザーの承認を得る。旧stateを上書きして復旧しない。永続volumeへの移行はgateway設定変更も伴うため別工程とする。
 
-### 3.23 dashboard有効化（承認付きapply案・未実施）
+### 3.23 dashboard有効化（実機成功）
 
-ユーザーの退避結果を受け、元YAML/stateを保持しつつ、3.21節で確認済みの候補YAMLを同じstateでapplyする案。保存tarのchecksum、backup.stderr空、元YAMLと候補の一致、保存plan、既存サービスのhealth、直前planの3件のresource/action・complete・deferred/unverifiedを再確認する。実機WORKを置換。並行タスク・lifecycle操作がなく、非機密pilotのsandbox再作成・新規会話開始・退避データの復元未保証を受け入れる場合だけ端末で RECREATE-PILOT と入力する（明示承認）。それまではapplyしない。旧sandboxのファイル・会話は新sandboxに自動復元されない。重要なデータがある場合は中止し、writer停止・整合性・復元を別途検証する。planはローカルstateを扱い、applyは再計画するため他の操作と同時実行しない。既存Gateway・推論エンジン・nftルール・ホスト公開ポートは変更しない計画。永続volume設計はgateway設定変更を伴うため別工程。実機applyは未検証。
+2026-12-13のユーザー提供結果：backup checksum PASS、vLLM HTTP200、直前plan 3件 PASS、RECREATE-PILOT入力による承認、apply exit 0、outcome=succeeded、assistant runtimeあり、interface assistant/dashboard/18789、適用後vLLM HTTP200。free -h: total 121 GiB、used 109 GiB、free 838 MiB、buff/cache 13 GiB、available 12 GiB、Swap 5.0/15 GiB。**現在の適用済み設定は deployment-dashboard.yaml、現在のruntime/interface情報は dashboard-apply.json、stateは従来のstateディレクトリ。** 旧deployment.yamlとinitial-apply.jsonは履歴として保持し、再applyや旧runtime IDでのinvokeはしない。バックアップは保持し復元未実施。
+
+ユーザーの退避結果を受け、元YAML/stateを保持しつつ、3.21節で確認済みの候補YAMLを同じstateでapplyする案。保存tarのchecksum、backup.stderr空、元YAMLと候補の一致、保存plan、既存サービスのhealth、直前planの3件のresource/action・complete・deferred/unverifiedを再確認する。実機WORKを置換。並行タスク・lifecycle操作がなく、非機密pilotのsandbox再作成・新規会話開始・退避データの復元未保証を受け入れる場合だけ端末で RECREATE-PILOT と入力する（明示承認）。それまではapplyしない。旧sandboxのファイル・会話は新sandboxに自動復元されない。重要なデータがある場合は中止し、writer停止・整合性・復元を別途検証する。planはローカルstateを扱い、applyは再計画するため他の操作と同時実行しない。既存Gateway・推論エンジン・nftルール・ホスト公開ポートは変更しない計画。永続volume設計はgateway設定変更を伴うため別工程。実機applyは成功済み。以下のapply手順は履歴・参照用で再実行不要。
 
 ~~~bash
 sudo /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
@@ -1257,6 +1259,54 @@ PY
 ~~~
 
 成功時にdashboard port 18789が結果に記載されることを確認。続いて新runtimeの推論・隔離回帰、OpenShell forward serviceでloopback限定待受、MacからSSHトンネル、token認証・ブラウザ応答確認を行う。tokenは共有しない。今回のコマンドではforwardを開始しない。失敗・結果ファイル存在時は再実行せず、root専用ログと現在stateを保持する。旧stateの上書き、無断destroy、再applyは行わない。backup.stderrが空でなければ原因確認まで停止する。
+
+### 3.24 dashboardへのloopback接続（次の作業・未実施）
+
+[固定版の公式interface仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/agents-inference/interfaces.md#forwarding-reading-the-token-and-signing-in)に従う。dashboard-apply.jsonの現在のinterfaceからtokenPathを取得し、認証済みsandbox execでUIのtokenを読む。tokenは操作者だけが見る端末に表示し、共有・コミット・生ログ出力を避ける。実機WORKに置換。DGX Spark上で実行し、OpenShell forwardをforegroundで127.0.0.1:18789のみに待ち受けさせる。UIの公開や再applyは不要。端末を開いたままにする。
+
+~~~bash
+sudo /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
+  NEMOCLAW_DISABLE_TELEMETRY=1 /usr/bin/python3 - \
+  /var/lib/local-ai-nemoclaw-pilot.REPLACE_ME <<'PY'
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import quote
+
+work = Path(sys.argv[1])
+p = json.loads((work / "dashboard-apply.json").read_text())
+assert p["outcome"] == "succeeded"
+i, = [i for i in p["interfaces"]
+      if i["sandbox"] == "assistant" and i["interface"] == "dashboard"]
+assert i["port"] == 18789
+path = i["tokenPath"]
+assert path.startswith("/sandbox/artifacts/") and path.endswith("/dashboard.token")
+nc = str(work / "dist/linux_arm64/bin/nemoclaw")
+base = [nc, "osh", "--state-dir", str(work / "state"), "--"]
+token = subprocess.check_output(
+    base + ["sandbox", "exec", "-n", "assistant", "--no-tty",
+            "--no-login-shell", "--", "cat", path],
+    cwd=work, text=True
+).strip()
+assert token
+print("Private URL (do not share):", flush=True)
+print("http://127.0.0.1:18789/#token=" + quote(token, safe=""), flush=True)
+print("Starting loopback forward. Keep this terminal open.", flush=True)
+os.chdir(work)
+os.execv(nc, base + ["forward", "service", "assistant",
+                     "--target-port", "18789", "--local", "127.0.0.1:18789"])
+PY
+~~~
+
+別のMacターミナルで通常使用しているDGX SparkのSSH接続先を指定して次を実行する（SSHホスト名を置換）。
+
+~~~bash
+ssh -o ExitOnForwardFailure=yes -N -L 127.0.0.1:18789:127.0.0.1:18789 USER@SPARK_HOST
+~~~
+
+MacのブラウザでDGX端末に表示されたPrivate URLを開き、非機密の日本語挨拶を依頼して応答を確認する。URL fragmentのtokenを第三者と共有しない。ポート競合時は既存プロセスを停止せず原因を確認する。両forwardはCtrl+Cで終了でき、agent/modelは停止しない。SSH接続名・host/Mac側のport空き・実際のtoken認証・WebSocket・推論は未検証。再作成後の隔離・Tool Calling回帰、データ復元・永続化は別途確認する。
 
 ## 4. 模擬試験結果（2026-12-13）
 

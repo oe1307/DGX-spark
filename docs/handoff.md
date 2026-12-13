@@ -82,7 +82,7 @@ df -h /
 
 ### P2：汎用エージェント（基本推論成功・機能と隔離の検証中）
 
-2026-12-13、NemoClaw/OpenClawから既存local-fastへの初回日本語推論成功。専用endpoint認証401/401/200、Fabric/agentともsucceeded、MemAvailable 12 GiB、Swap 5.0 GiB。現時点は非機密pilot。再apply・接続ルール再変更は不要。続くファイル読み取り試験でもFabric/agent succeeded、内容完全一致を確認。ホストへの直接アクセス試験ではテストファイル・Docker socket不可視、host aliasの内部APIはENOTFOUND、bridge vLLMはEACCES。後続の確認でhost vLLM HTTP 200、保存済みinterfaceなしを確認。dashboard変更planはcomplete=true、agent/sandbox delete-create、管理情報updateの3件のみ、deferred/unverified 0。sandboxデータ退避は96 entries、4,587,520 bytes、読み取り検証PASS。次は[明示承認付きdashboard apply（3.23節）](agent-proxy.md)。
+2026-12-13、NemoClaw/OpenClawから既存local-fastへの初回日本語推論成功。専用endpoint認証401/401/200、Fabric/agentともsucceeded、MemAvailable 12 GiB、Swap 5.0 GiB。現時点は非機密pilot。再apply・接続ルール再変更は不要。続くファイル読み取り試験でもFabric/agent succeeded、内容完全一致を確認。ホストへの直接アクセス試験ではテストファイル・Docker socket不可視、host aliasの内部APIはENOTFOUND、bridge vLLMはEACCES。後続の確認でhost vLLM HTTP 200、保存済みinterfaceなしを確認。dashboard変更planはcomplete=true、agent/sandbox delete-create、管理情報updateの3件のみ、deferred/unverified 0。sandboxデータ退避は96 entries、4,587,520 bytes、読み取り検証PASS。dashboard applyは明示承認後に成功、assistant/dashboard/18789、vLLM HTTP200、MemAvailable 12 GiB、Swap 5.0 GiB。現在の設定はdeployment-dashboard.yaml、現在のruntime/interfaceはdashboard-apply.json。旧YAML/初回結果は履歴のみ。次は[dashboardへのloopback接続（3.24節）](agent-proxy.md)。
 
 P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX Spark側のNemoClaw/OpenClawとOpenShellを第一候補として現行の公式手順・ARM64対応・メモリ余裕・既存Docker/CDIとの互換性を確認する。Hermesは比較候補として維持する。
 
@@ -106,7 +106,8 @@ P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX 
 - [x] UI導入前確認（3.20節）：host vLLM HTTP 200、保存済みinterfaceなし。
 - [x] dashboard変更plan（3.21節）：元YAML/stateを退避、別候補YAMLでplan成功、complete=true、変更3件、deferred/unverified 0。applyなし。
 - [x] sandboxデータ退避（3.22節）：exit 0、96 entries、4,587,520 bytes、archive validation PASS、SHA-256保存。稼働中の退避で履歴整合性・復元未保証。backup.stderr未確認。
-- [ ] [明示承認付きdashboard apply（3.23節）](agent-proxy.md)：退避checksum・候補・直前plan・health再確認後、操作者がRECREATE-PILOTと入力した場合のみsandbox/agent再作成。実機未実施。
+- [x] dashboard apply（3.23節）：checksum・直前plan確認、RECREATE-PILOT承認、exit 0、succeeded、assistant runtime、dashboard 18789、vLLM 200、available 12 GiB、Swap 5.0 GiB。
+- [ ] [dashboard接続（3.24節）](agent-proxy.md)：OpenShell forward・SSHトンネル・token・Macブラウザで非機密推論。新sandboxでの隔離回帰・復元・永続化は未実施。
 - [ ] 合成Tool Calling往復（2.1節）と実HTTP SSE、実bridgeの所有/interface確認、許可・隔離・通信保護の実機検証。
 - [ ] Docker管理操作の権限設計、sandboxからの隔離と実機互換性確認。
 - [x] 既存のlocal-fastを利用し、新規モデル・重複推論エンジンを導入せず初回推論成功。

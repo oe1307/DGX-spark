@@ -151,6 +151,10 @@ exit 0、planned、complete=true、fabric_agent.assistant/openshell_sandbox.assi
 
 Backup exit 0、96 entries、4,587,520 bytes、archive validation PASS、SHA-256保存。applyなし。稼働中のファイル退避でありDB整合性・会話復元は未検証。backup.stderrは未取得。次は[明示承認付きdashboard apply](agent-proxy.md)。
 
+### P2 dashboard有効化（2026-12-13、ユーザー実機出力）
+
+Backup checksum PASS、適用前後vLLM HTTP200、直前plan 3件PASS、RECREATE-PILOT承認、apply exit 0、outcome succeeded、assistant runtimeあり、assistant/dashboard/18789。Mem total 121 GiB、used 109 GiB、free 838 MiB、buff/cache 13 GiB、available 12 GiB、Swap 5.0/15 GiB。UIのforward・token認証・新runtime推論/隔離回帰・復元・永続化は未検証。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。
