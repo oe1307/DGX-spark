@@ -44,6 +44,7 @@
 | P2 実送信元IP不一致 | TCP SYN捕捉3件でlo In・ホストLAN側IPv4を送信元とすることを確認、Docker MASQUERADE ruleあり。固定送信元条件不一致が原因。[lo限定・FIB local送信元のreplace案](agent-proxy.md)を追加。実機修正・通信認証は未実施 |
 | P2 FIB local条件の実機修正 | 対象acceptを置換し、キーなしHTTP401、accept 6 packets/409 bytes、従来drop維持を確認。TCP timeout解消。[認証確認・初回invoke](agent-proxy.md)が次工程。正規キー認証・エージェント実推論・隔離負試験未実施 |
 | P2 OpenClaw初回推論成功 | 専用endpoint認証401/401/200、local-fastのみ、invoke exit 0、Fabric/agent succeeded、日本語応答、MemAvailable 12 GiB、Swap 5.0 GiB。基本推論成立。次は[ファイル読み取り試験](agent-proxy.md)、隔離の負試験、永続化。既存設定変更なし |
+| P2 OpenClawファイル読み取り成功 | Fabric/agent succeeded、非機密ランダムmarkerの内容完全一致。ファイル取得実機能PASS。短縮版でhealth/free未採取。次は[ホストへの直接アクセス確認](agent-proxy.md)。設定変更なし、隔離の網羅検証未実施 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

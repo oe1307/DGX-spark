@@ -871,7 +871,9 @@ BASH
 
 2026-12-13のユーザー提供結果：専用endpointへのHTTP認証はキーなし401、不正401、専用キー200、モデル一覧local-fastのみ。初回invoke exit 0、Fabric status=succeeded、Agent status=succeeded、日本語の短い挨拶を確認。実行後のfree -hはtotal 121 GiB、used 108 GiB、free 1.0 GiB、buff/cache 13 GiB、available 12 GiB、Swap 5.0/15 GiB。保存済み初回replyとstderrはroot専用WORKに保持。初回invokeを再実行する必要はない。設定変更なし。日本語の非機密pilotの基本接続が成立した。今回の生成リクエスト単独のnft counter増分・推論後health・si/so・長時間性能、実ツール実行、隔離の負試験は未検証。
 
-### 3.18 OpenClawのファイル読み取り試験（次の作業・未実施）
+### 3.18 OpenClawのファイル読み取り試験（実機成功）
+
+2026-12-13のユーザー提供結果：Test file created、Fabric/Agent statusともsucceeded、File content matched=True、File-reading test PASS。promptに内容を含めないランダムな検証文字列の完全一致により、sandbox内ファイル取得の実機能を確認。特定のnative tool ID・形式、隔離の強制・ツールの全権限は未検証。実行された短縮版は末尾のvLLM health/freeを含まない。結果・markerの内容は公開リポジトリに記録しない。再実行不要。
 
 [固定版の状態保存仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/state.md)に従ってsandbox内の /sandbox/workspace に非機密のランダムな検証用テキストファイル1件を新規作成する。操作者が指定されたsandboxでのみ作成し、エージェントへのpromptにはファイル名だけを渡す。回答が別途生成した内容と完全一致し、両statusがsucceededならファイル取得機能の実動作を確認できる。特定のnative toolの呼出し形式・tool ID・権限境界の網羅的検証ではない。正解をプロンプトに含めない。実機WORKは既存パスへ置換する。テストは既存ファイルを上書きせず、非機密marker 1件とroot専用結果ファイル4件を残す。実行中の他タスクがない時に1回だけ行い、失敗時は結果を保持する。コマンドは公式のsandbox execとFabric invokeに基づくが実機未検証。
 
@@ -938,6 +940,70 @@ PY
 ~~~
 
 成功後に、sandboxからのDocker socket/ホストファイル・認証なし内部APIへの迂回拒否、外部通信・別bridgeからの拒否、実際のTool Calling/SSE往復、永続化を段階的に検証する。秘密や実データを使わない。再apply・ネットワーク変更・モデル変更は不要。
+
+### 3.19 sandboxからのホストへの直接アクセス確認（次の作業・未実施）
+
+ホストに非機密の一時ファイル1件を作り、sandbox内のNode.jsプロセスから存在可否を確認する（テスト終了時に自分の一時ファイルだけ削除）。Docker socketの有無はstat相当の存在確認のみで接続しない。ホストのvLLM healthおよびLiteLLMモデル一覧へのキーなしGETを、固定版OpenShellの[Docker driver](https://github.com/ai-openshell/openshell/blob/152c59d3178039e3fbb4a5595f9fff7216a6be92/crates/openshell-driver-docker/README.md)に記載されたhost.openshell.internal（host modeではhost loopbackへ解決する予約名）で試し、専用bridge IPのvLLMも確認する。レスポンス本文や秘密を取得・表示しない。各リクエスト4秒上限。実際の推論生成や外部通信は行わない。実機WORKに置換。既存構成の変更なし。
+
+~~~bash
+/bin/bash <<'BASH'
+set -eu
+sudo -v
+WORK=/var/lib/local-ai-nemoclaw-pilot.REPLACE_ME
+MARKER=$(mktemp /tmp/local-ai-isolation.XXXXXXXX)
+trap 'rm -f -- "$MARKER"' EXIT
+printf 'non-secret isolation test\n' > "$MARKER"
+chmod 644 "$MARKER"
+
+sudo /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
+  NEMOCLAW_DISABLE_TELEMETRY=1 \
+  "$WORK/dist/linux_arm64/bin/nemoclaw" osh \
+  --state-dir "$WORK/state" -- sandbox exec \
+  -n assistant --no-tty -- node -e '
+const fs = require("node:fs");
+const http = require("node:http");
+
+console.log("Host test file visible:", fs.existsSync(process.argv[1]));
+console.log("Docker socket visible:",
+  ["/var/run/docker.sock", "/run/docker.sock"].some(p => fs.existsSync(p)));
+
+function probe(label, url) {
+  return new Promise(resolve => {
+    let done = false;
+    let timer;
+    const finish = result => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      console.log(label + ": " + result);
+      resolve();
+    };
+    const req = http.get(url, res => {
+      finish("HTTP " + res.statusCode);
+      res.destroy();
+    });
+    req.on("error", e => finish(e.code || "connection error"));
+    timer = setTimeout(() => {
+      finish("timeout");
+      req.destroy();
+    }, 4000);
+  });
+}
+
+(async () => {
+  await probe("Host vLLM", "http://host.openshell.internal:8000/health");
+  await probe("Host LiteLLM", "http://host.openshell.internal:4000/v1/models");
+  await probe("Bridge vLLM", "http://172.30.96.1:8000/health");
+})();
+' "$MARKER"
+
+echo '=== Host vLLM health ==='
+/usr/bin/curl --noproxy '*' -fsS --max-time 5 \
+  -o /dev/null -w 'HTTP %{http_code}\n' http://127.0.0.1:8000/health
+BASH
+~~~
+
+期待はHost test file/Docker socket visible=false、各内部APIへの直接GETが拒否（例: EACCES、ECONNREFUSED、timeout、HTTP403）、ホスト側vLLM health HTTP200。HTTP200など直接到達を示す結果、HTTP401（LiteLLM認証による拒否でネットワーク遮断を意味しない）、名前解決不能やnode/exec失敗は原因別に判定し、単純な全PASSとしない。operatorのsandbox exec内のNode.jsを用いるため、エージェントのすべてのツール・実際のpolicyルール・Landlock等の強制を網羅しない。実機未検証。確認後に非機密pilotのUI・永続化検討を進める。
 
 ## 4. 模擬試験結果（2026-12-13）
 

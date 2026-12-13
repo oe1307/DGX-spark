@@ -131,6 +131,10 @@ UFW status inactive。iptables/ip6tablesのINPUTはACCEPT・0ルール。専用n
 
 認証401/401/200、local-fastのみ。invoke exit 0、Fabric/agent status succeeded、日本語挨拶を確認。実行後のfree -h：total 121 GiB、used 108 GiB、free 1.0 GiB、buff/cache 13 GiB、MemAvailable 12 GiB、Swap 5.0/15 GiB。短い応答に成功、長時間負荷やsi/soは未測定。生成リクエスト単独のguard counter、推論後health、ツール実行・隔離負試験は未検証。次は[ファイル読み取り試験](agent-proxy.md)。
 
+### P2 OpenClawのファイル取得機能（2026-12-13、ユーザー実機出力）
+
+sandboxの新規非機密ランダムmarker作成、Fabric/agent succeeded、File content matched=True、File-reading test PASS。内容はpromptに含めず、ファイル取得機能を確認。実行された短縮版はvLLM health/freeを含まない。特定のnative tool ID・形式と権限境界の網羅検証は未実施。次は[ホストへの直接アクセス確認](agent-proxy.md)。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。
