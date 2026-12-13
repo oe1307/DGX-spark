@@ -416,3 +416,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.29 offline schema初回停止（2026-12-13）
 
 ユーザー実機：配布SHA-256、別net namespace/loのみ、固定bundle、OpenTofu実行版1.13.10、mirror-only init/lock PASS。両provider getProviderSchema応答失敗で停止。schema判定/validate/事後hash比較未到達、実機一時領域残留は未観測。固定版tf-provider共通実装の127.0.0.1 TCP gRPC待ち受けを確認。元スクリプトはloの存在のみ確認しUP/TCP可用性未検査。lo DOWNが有力候補だが初回link状態/個別pluginログ未取得で直接原因未確定。次は別namespace内のloだけ有効化し内部TCPを検証してから元スクリプトを一度再試験する。実機未実施、外部interface追加・隔離解除・plan/apply/既存state/ホスト設定変更なし。[詳細](mcp.md)。
+
+### 5.30 独立HCL schema/validate再試験成功（2026-12-13）
+
+ユーザー実機：配布SHA-256一致、新規namespace lo up前127.0.0.1 TCP Errno101 Network is unreachable、lo up後内部TCP PASS、別namespace/loのみ・root所有固定bundle・OpenTofu1.13.10・mirror-only init/一時lock PASS。openshell_api.mcp.rules、fabric_agent.mcp.servers.custom_headers等、workspace/sandbox identity/provider attachment schema PASS、dummy HCL validate valid=True/errors0/warnings0。元bundle hash不変・一時project削除PASS。前回RPC応答失敗のlo無効説を強く支持。実gateway/SDK state/credential/plan/apply/外部通信なし。実接続・所有権/削除・native client/TLSは未検証。固定版additional CAがglobal gateway startup設定であることをソース確認。合成HTTP例外/独立planは未承認。[詳細](mcp.md)。

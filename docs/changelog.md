@@ -106,6 +106,7 @@
 | P3 MCP 2025-11-25候補の実機回帰成功 | 配布/元3 hash・候補hash一致、専用Python3.12.3/固定依存で35+7+5=47件PASS（合成上流、task禁止）、一時ファイル/listener閉鎖・元不変、実検索なし。新revision未配置。次はbundle/mirror/bridge/候補portの読取確認と独立HCL/schema設計。[詳細](mcp.md) |
 | P3 独立HCL前提読取・offline schema準備 | bundle0.1.0/OpenTofu1.13.10（root0700）、openshell/fabric provider0.1.0 ARM64、候補bridge割当/14004非listen/独立guard名非競合、専用両unit停止、MemAvailable15 GiB。別net namespace・mirror限定・dummy HCL schema/validate用スクリプト構文/合成7件PASS。実provider検証未実施、plan/apply/既存変更なし。[詳細](mcp.md) |
 | P3 offline schemaのprovider応答失敗 | 配布hash/別namespace/固定bundle・OpenTofu実行版1.13.10・mirror-only init/lock PASS、両provider getProviderSchema応答失敗で停止。固定版は127.0.0.1 TCP gRPC、lo UP/TCP未確認が有力原因（未確定）。別namespace内のみlo有効化・TCP確認後に同じスクリプトで再試験予定。plan/apply/ホスト設定変更なし。[詳細](mcp.md) |
+| P3 独立HCL schema/validate実機成功 | 別namespace lo up前TCP Errno101・後PASS、固定1.13.10/両provider schema/MCP rules/custom_headers/独立ref・validate valid=True errors0 warnings0、元bundle不変/一時project削除PASS。追加CAはgateway起動時のglobal設定と確認。次は使い捨て鍵・合成のみのHTTP例外候補と独立plan承認（実検索TLS要件維持、apply/network変更未承認）。[詳細](mcp.md) |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
