@@ -372,3 +372,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.18 固定wheel再照合とhost-only導入準備（2026-12-13）
 
 ユーザー実機結果：取得済み10 wheelすべてmanifest SHA-256照合OK、全hash lock採取。導入用一時スクリプトに10 hashと既存broker/launcher/unit hashを固定。実機外で構文、合成bundle判定10件、venv所有権/リンク2件、transient衝突/異常停止2件、loopback実HTTP・audit照合1件の計15件PASS。初回HTTP client名衝突修正、SQLite接続明示close。実機の新規user/venv/credential/unit作成・systemd255制限強制・一時起動/停止は未実施。IP egress/独立sandbox/実検索/恒常化未確認。既存実機変更なし。承認済み範囲は新規host-only導入と一時検証・停止のみ。[詳細](mcp.md)。
+
+### 5.19 host-only導入途中停止・再開準備（2026-12-13）
+
+実機ユーザー報告：配布SHA-256、固定10 wheel/lock/manifest/broker、既存事前credential/guard/4サービスHTTP200・Proxy/Relay401/401/200/local-fast、MemAvailable15.90 GiB PASS。専用UID・offline build/root所有venv・独立暗号化credential往復PASS。コード実行順序上unit配置/verify/daemon-reload/inactive確認を通過、bind-check exit1で停止。本体start/MCP/audit/事後snapshot未到達。systemd v255公式仕様でanyは正ポートのみと確認、旧port0拒否前提は誤り。実機ログ未確認で直接原因は未確定。元ログ一致・immutable file照合・fixed positive port再試験・既承認の一時起動/停止に限定する再開用スクリプトを構文/ローカル16件検証PASS。実機未実施。初回baselineはメモリ内のみのため再開前後の新snapshotを比較。IP egress/port0全面制限・OpenClaw接続・実検索未検証。[詳細](mcp.md)。
