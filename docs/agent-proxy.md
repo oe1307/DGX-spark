@@ -803,7 +803,9 @@ sudo /usr/sbin/nft list table inet local_ai_pilot_guard
 
 直接経路が正常なら中継側を優先して調査する。drop増加なら実際の通信条件、両counter増分なしなら当該INPUT chainより前の経路等、accept増加ならTCP応答側や他chain等も確認する。結果が得られる前に制限を緩和しない。実機診断結果は本節冒頭を参照。
 
-### 3.15 NATと実際のパケットの確認（未実施）
+### 3.15 NATと実際のパケットの確認（実施済み）
+
+2026-12-13の実機結果：候補CIDR 172.30.96.0/24 に対し、専用bridge以外を出力先とするPOSTROUTING MASQUERADE ruleを確認。キーなし接続時のTCP SYNを3件捕捉。全てlo Inで、送信元は172.30.96.1ではなくホストLAN側IPv4、宛先172.30.96.1:14001。HTTP 000（connect timeout）。固定送信元条件への不一致を確認した。MASQUERADEによる変換が有力だが、NATの個別ruleの適用まではトレースしていない。実機固有LAN IPとbridge名、パケット生ログは記録しない。
 
 Docker bridgeの既定のMASQUERADEは送信元アドレスを変更し得る（[公式資料](https://docs.docker.com/engine/network/port-publishing/#masquerade-or-snat-for-outgoing-packets)）。当該subnetの既存POSTROUTING ruleと、キーなしの接続試験時のTCP SYNのインターフェース・送信元を確認する。tcpdumpが未導入なら追加インストールせずその旨を記録。設定・既存Dockerルールは変更しない。
 
@@ -830,6 +832,36 @@ BASH
 ~~~
 
 SYNのみの限定捕捉でAPIキー・推論内容は送信・表示しない。実際の送信元とinterfaceを確認し、lo限定・専用宛先ポート・元のdropを維持できる修正案を判断する。NATやDocker daemon全体の設定は変更しない。
+
+### 3.16 lo限定acceptの送信元条件修正（次の作業・未適用）
+
+ホスト自身に属するIPv4アドレスを `fib saddr type local` で判定する方式に変更する。参照：[Ubuntu Noble nftables manpage](https://manpages.ubuntu.com/manpages/noble/man8/nftables.8.html) のFIB expressions。iifname lo、宛先172.30.96.1、TCP 14001は維持し、LAN IPの固定記載を避ける。ホスト上の別プロセスも到達可能であり、専用Bearerキーは維持する。既存のcomment付きaccept 1件だけをhandleで特定し、nft dry-run後にreplaceする。元のdropは変更しない。ルールの追加、NAT・Docker全体の変更、再applyは不要。他の管理操作との同時実行を避ける。
+
+~~~bash
+/bin/bash <<'BASH'
+set -euo pipefail
+sudo -v
+NFT=/usr/sbin/nft
+HANDLE=$(sudo "$NFT" -a list chain inet local_ai_pilot_guard input |
+  awk '/comment "local-ai-pilot-loopback-allow" # handle [0-9]+$/ {print $NF}')
+[[ "$HANDLE" =~ ^[0-9]+$ ]] || { echo 'Expected one allow rule; stop.'; exit 1; }
+
+RULE="replace rule inet local_ai_pilot_guard input handle $HANDLE iifname \"lo\" ip daddr 172.30.96.1 tcp dport 14001 fib saddr type local counter accept comment \"local-ai-pilot-loopback-allow\""
+
+printf '%s\n' "$RULE" | sudo "$NFT" -c -f -
+printf '%s\n' "$RULE" | sudo "$NFT" -f -
+
+echo '=== Connection ==='
+/usr/bin/curl --noproxy '*' --connect-timeout 3 --max-time 5 \
+  -sS -o /dev/null -w 'HTTP %{http_code}\n' \
+  http://172.30.96.1:14001/v1/models || true
+
+echo '=== Firewall ==='
+sudo "$NFT" list table inet local_ai_pilot_guard
+BASH
+~~~
+
+合格条件：HTTP 401、accept counter増加、従来dropが残る。キーなしの試験だけであり正規キー通信・OpenClaw推論・外部拒否等は未検証。実機でのFIB条件の動作は未検証。異常時も元のdropは残るが自動切戻しはしない。切戻す場合は3.12節と同様、対象commentのhandleを確認しそのacceptのみを削除する（全拒否へ復帰）。成功後は3.13節の認証試験へ進む。
 
 ## 4. 模擬試験結果（2026-12-13）
 

@@ -119,6 +119,10 @@ UFW status inactive。iptables/ip6tablesのINPUTはACCEPT・0ルール。専用n
 
 ユーザーの手動操作でnft dry-run PASS、lo・送信元/宛先172.30.96.1・TCP 14001に限定したaccept 1件、従来drop 1件を確認。counterは双方0。ホスト経路の認証・OpenClaw推論・負試験は未実施。[次の認証確認](agent-proxy.md)参照。
 
+### P2 ホスト内接続の送信元診断（2026-12-13）
+
+直接経路HTTP 401、中継経路TCP timeout、accept counter 0、drop counter増加。Docker POSTROUTING MASQUERADE ruleあり。TCP SYN 3件はlo In、送信元は候補bridge IPではなくホストLAN側IPv4、宛先は172.30.96.1:14001。固定送信元条件不一致を確認。NAT個別ruleの適用は未トレース。lo限定・FIB local送信元への置換案は未適用。認証・実推論・負試験未検証。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。
