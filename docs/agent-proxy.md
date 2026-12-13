@@ -725,7 +725,9 @@ PY
 
 成功時は追加acceptと従来dropの2件を確認し、3.10節の初回invokeに進む。実HTTPモデル一覧の確認はホスト側の通信・認証試験であり、OpenClaw経由の推論成功を意味しない。外部ネットワークからの拒否、sandboxからの迂回拒否、実ポリシー、Tool Calling、SSE、メモリ負荷、永続化は別途検証する。非機密のpilotに限定。通常の切戻しはnft -a list table inet local_ai_pilot_guardでcomment local-ai-pilot-loopback-allowのhandleを確認し、その追加ruleだけを削除する（nft delete rule inet local_ai_pilot_guard input handle HANDLE）。既存dropは残す。再起動・ルール全体の復元/flush・UFW設定変更は行わない。
 
-### 3.13 設定済みloopback経路の認証確認（次の作業・未実施）
+### 3.13 設定済みloopback経路の認証確認（TCP接続タイムアウト・診断中）
+
+2026-12-13の実機結果：最初のキーなしリクエストがTCP connectでタイムアウトし、HTTP応答・認証処理まで到達しなかった。後続の認証試験は未実施。原因未確定。ルール再追加、再apply、invokeは行わず3.14節で切り分ける。
 
 既存ルールは変更せず、ホスト内から専用endpointへキーなし・不正キー・専用キーの3リクエストを送る。認証キーの値は表示しない。推論リクエストは送らない。
 
@@ -769,6 +771,35 @@ sudo /usr/sbin/nft list table inet local_ai_pilot_guard
 ~~~
 
 合格条件は401/401/200、local-fastのみ、accept counter増加。これらはホスト内経路の確認であり、OpenClaw自身の推論・外部からの拒否・ポリシーの隔離実証ではない。異常時は実行結果を確認し、ルールを重複追加しない。必要な切戻しは3.12節末尾を参照。成功後に3.10節の初回invokeへ進む。
+
+### 3.14 TCP接続タイムアウトの切り分け（未実施）
+
+以下は設定変更なしの診断。APIキーを送信せず、localhostと中継endpointで比較し、nft counterの増分、ルート、socket/serviceの状態を確認する。正常なら双方HTTP 401。relay serviceはsocket activation前にはinactiveの場合がある。
+
+~~~bash
+echo '=== Services ==='
+systemctl is-active local-ai-agent-proxy.service
+systemctl is-active local-ai-agent-relay.socket
+systemctl is-active local-ai-agent-relay.service
+echo '=== Listening ports ==='
+sudo ss -lntp '( sport = :14001 )'
+echo '=== Route ==='
+ip -4 route get 172.30.96.1
+echo '=== Firewall before ==='
+sudo /usr/sbin/nft list table inet local_ai_pilot_guard
+echo '=== Direct connection ==='
+sudo /usr/bin/curl --noproxy '*' --connect-timeout 3 --max-time 5 \
+  -sS -o /dev/null -w 'HTTP %{http_code}\n' \
+  http://127.0.0.1:14001/v1/models
+echo '=== Relay connection ==='
+sudo /usr/bin/curl --noproxy '*' --connect-timeout 3 --max-time 5 \
+  -sS -o /dev/null -w 'HTTP %{http_code}\n' \
+  http://172.30.96.1:14001/v1/models
+echo '=== Firewall after ==='
+sudo /usr/sbin/nft list table inet local_ai_pilot_guard
+~~~
+
+直接経路が正常なら中継側を優先して調査する。drop増加なら実際の通信条件、両counter増分なしなら当該INPUT chainより前の経路等、accept増加ならTCP応答側や他chain等も確認する。結果が得られる前に制限を緩和しない。実機診断は未実施。
 
 ## 4. 模擬試験結果（2026-12-13）
 

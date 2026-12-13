@@ -39,6 +39,7 @@
 | P2 接続専用スクリプト停止 | 固定コードSHA-256 OK、vLLM health200、新規コンテナhost networking検査で許可追加前に停止。上流固定版Docker driverのSupervisor既定host/workload noneを確認。実機の役割・namespace・権限・local routeの[読み取り診断](agent-proxy.md)を追加。既存設定・スクリプト変更なし。経路変更は診断とユーザー確認後 |
 | P2 OpenShell役割別診断 | 実機でsandbox=none/別netns/UID10001、Supervisor=host/UID65534、Gateway=bridge/loopback公開・管理socketあり、全3件非privileged/cap_drop ALL/no-new-privileges、sandbox/supervisor socket/bindなし、既存コンテナ維持、local route lo/prefsrc 172.30.96.1、guard全拒否、vLLM 200を確認。[lo限定accept案と実行時承認・認証試験](agent-proxy.md)を追記。実機変更・invoke・負試験未実施 |
 | P2 ホスト内限定通信許可 | ユーザーがnft dry-run後にlo・送信元/宛先・TCP 14001限定accept 1件を手動適用、従来drop維持（双方counter 0）。実際の認証通信は未検証。[設定済み経路の認証試験](agent-proxy.md)を追記。再apply・ルール再追加不要 |
+| P2 ホスト内接続タイムアウト | 設定済み経路のキーなしHTTP試験でTCP connect timeout。認証未到達、後続試験未実施。設定変更なしの[直接・中継経路の比較診断](agent-proxy.md)を追加。原因未確定 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
