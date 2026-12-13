@@ -135,6 +135,10 @@ UFW status inactive。iptables/ip6tablesのINPUTはACCEPT・0ルール。専用n
 
 sandboxの新規非機密ランダムmarker作成、Fabric/agent succeeded、File content matched=True、File-reading test PASS。内容はpromptに含めず、ファイル取得機能を確認。実行された短縮版はvLLM health/freeを含まない。特定のnative tool ID・形式と権限境界の網羅検証は未実施。次は[ホストへの直接アクセス確認](agent-proxy.md)。
 
+### P2 ホストへの直接アクセス確認（2026-12-13、ユーザー実機出力）
+
+sandbox内Node.jsからhost test file visible=false、Docker socket visible=false、Host vLLM/LiteLLM ENOTFOUND、Bridge vLLM EACCES。今回の直接接続はいずれもHTTP応答なし。ENOTFOUNDは名前解決失敗であり、全ネットワークpolicyの強制を証明しない。末尾host healthとsandbox exec終了コード・trap実行は未確認。次は[host health/UI導入前確認](agent-proxy.md)。設定変更なし。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

@@ -82,7 +82,7 @@ df -h /
 
 ### P2：汎用エージェント（基本推論成功・機能と隔離の検証中）
 
-2026-12-13、NemoClaw/OpenClawから既存local-fastへの初回日本語推論成功。専用endpoint認証401/401/200、Fabric/agentともsucceeded、MemAvailable 12 GiB、Swap 5.0 GiB。現時点は非機密pilot。再apply・接続ルール再変更は不要。続くファイル読み取り試験でもFabric/agent succeeded、内容完全一致を確認。次は[ホストへの直接アクセス確認（agent-proxy.md 3.19節）](agent-proxy.md)。
+2026-12-13、NemoClaw/OpenClawから既存local-fastへの初回日本語推論成功。専用endpoint認証401/401/200、Fabric/agentともsucceeded、MemAvailable 12 GiB、Swap 5.0 GiB。現時点は非機密pilot。再apply・接続ルール再変更は不要。続くファイル読み取り試験でもFabric/agent succeeded、内容完全一致を確認。ホストへの直接アクセス試験ではテストファイル・Docker socket不可視、host aliasの内部APIはENOTFOUND、bridge vLLMはEACCES。host側healthが未出力。次は[host healthとUI設定確認（3.20節）](agent-proxy.md)。
 
 P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX Spark側のNemoClaw/OpenClawとOpenShellを第一候補として現行の公式手順・ARM64対応・メモリ余裕・既存Docker/CDIとの互換性を確認する。Hermesは比較候補として維持する。
 
@@ -102,7 +102,8 @@ P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX 
 - [x] ホスト内経路の認証確認（3.13節）：最初のTCP connectがタイムアウト、HTTP認証未到達。3.14節診断で直接HTTP401、中継TCP timeout、accept 0→0、drop 7→10を確認。現在の許可条件に不一致。3.15節の実機捕捉でlo InのTCP SYN 3件の送信元がホストLAN側IPv4へ変わっていることを確認。Docker MASQUERADE ruleも存在（個別適用までは未確認）。3.16節の修正を実機適用済み。lo・専用宛先・ポート・fib saddr type localのaccept 1件、従来drop残存、HTTP401、accept 6 packets/409 bytesを確認。TCP timeout解消。その後キーなし401、不正401、正規200、local-fastのみを実機確認。再apply・ルール再変更不要。
 - [x] OpenClaw初回invoke（2026-12-13）：exit 0、Fabric/agent succeeded、日本語応答、MemAvailable 12 GiB、Swap 5.0 GiB。
 - [x] OpenClawファイル読み取り試験（3.18節、2026-12-13）：sandboxの非機密ランダムmarkerの内容完全一致、Fabric/agent succeeded。短縮版のためhealth/free未採取。native tool ID・隔離負試験は未確認。
-- [ ] [ホストへの直接アクセス確認（3.19節）](agent-proxy.md)：非機密のhost一時ファイル・Docker socketの存在確認、host alias/bridge IP経由の内部API GET。実機未実施。
+- [ ] ホストへの直接アクセス確認（3.19節）：実機Node.jsからhost test file/Docker socketともvisible=false、host vLLM/LiteLLM ENOTFOUND、bridge vLLM EACCES。host側health出力と終了コードは未確認。今回の経路の結果であり隔離全体は未検証。
+- [ ] [UI導入前確認（3.20節）](agent-proxy.md)：host healthと保存済みinterface一覧。公式v0.1.0ではdashboard設定の変更でsandbox置換・データ消失があり得るため、保全・plan・ユーザー承認を経て変更する。
 - [ ] 合成Tool Calling往復（2.1節）と実HTTP SSE、実bridgeの所有/interface確認、許可・隔離・通信保護の実機検証。
 - [ ] Docker管理操作の権限設計、sandboxからの隔離と実機互換性確認。
 - [x] 既存のlocal-fastを利用し、新規モデル・重複推論エンジンを導入せず初回推論成功。

@@ -941,7 +941,9 @@ PY
 
 成功後に、sandboxからのDocker socket/ホストファイル・認証なし内部APIへの迂回拒否、外部通信・別bridgeからの拒否、実際のTool Calling/SSE往復、永続化を段階的に検証する。秘密や実データを使わない。再apply・ネットワーク変更・モデル変更は不要。
 
-### 3.19 sandboxからのホストへの直接アクセス確認（次の作業・未実施）
+### 3.19 sandboxからのホストへの直接アクセス確認（一部実機確認済み）
+
+2026-12-13のユーザー提供出力：Host test file visible=false、Docker socket visible=false、Host vLLM=ENOTFOUND、Host LiteLLM=ENOTFOUND、Bridge vLLM=EACCES。今回のNode.jsプロセスからテスト用hostファイルとDocker socketは可視でなく、試した直接API経路でHTTP応答は得られなかった。ENOTFOUNDは名前解決失敗であり、ポートのpolicy拒否を単独で証明しない。EACCESは当該接続での拒否。末尾のhost health出力がなく、sandbox execの終了コード、host healthおよび一時ファイルのtrap実行は未確認。全権限・外部拒否・Landlock等の網羅検証は未実施。
 
 ホストに非機密の一時ファイル1件を作り、sandbox内のNode.jsプロセスから存在可否を確認する（テスト終了時に自分の一時ファイルだけ削除）。Docker socketの有無はstat相当の存在確認のみで接続しない。ホストのvLLM healthおよびLiteLLMモデル一覧へのキーなしGETを、固定版OpenShellの[Docker driver](https://github.com/ai-openshell/openshell/blob/152c59d3178039e3fbb4a5595f9fff7216a6be92/crates/openshell-driver-docker/README.md)に記載されたhost.openshell.internal（host modeではhost loopbackへ解決する予約名）で試し、専用bridge IPのvLLMも確認する。レスポンス本文や秘密を取得・表示しない。各リクエスト4秒上限。実際の推論生成や外部通信は行わない。実機WORKに置換。既存構成の変更なし。
 
@@ -1004,6 +1006,31 @@ BASH
 ~~~
 
 期待はHost test file/Docker socket visible=false、各内部APIへの直接GETが拒否（例: EACCES、ECONNREFUSED、timeout、HTTP403）、ホスト側vLLM health HTTP200。HTTP200など直接到達を示す結果、HTTP401（LiteLLM認証による拒否でネットワーク遮断を意味しない）、名前解決不能やnode/exec失敗は原因別に判定し、単純な全PASSとしない。operatorのsandbox exec内のNode.jsを用いるため、エージェントのすべてのツール・実際のpolicyルール・Landlock等の強制を網羅しない。実機未検証。確認後に非機密pilotのUI・永続化検討を進める。
+
+### 3.20 ブラウザUI導入前の確認（次の作業・未実施）
+
+[固定版NemoClawの公式interface仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/agents-inference/interfaces.md#enabling-an-interface)ではOpenClaw dashboardを harness.settings.interfaces.dashboard.port で明示する。既存設定にdashboardがない場合、設定変更はsandboxを置換し、ファイル・会話を失う可能性がある。現在のruntimeを保全するため、まず既存のapply結果のinterface名・ポートとhost healthだけを確認する。実機WORKを既存パスに置換。トークン・runtime ID・secretの出力はしない。
+
+~~~bash
+/usr/bin/curl --noproxy '*' -fsS --max-time 5 \
+  -o /dev/null -w 'vLLM HTTP %{http_code}\n' \
+  http://127.0.0.1:8000/health
+
+sudo /usr/bin/python3 - /var/lib/local-ai-nemoclaw-pilot.REPLACE_ME <<'PY'
+import json
+import sys
+from pathlib import Path
+result = json.loads((Path(sys.argv[1]) / "initial-apply.json").read_text())
+interfaces = result.get("interfaces") or []
+if not interfaces:
+    print("OpenClaw UI: not enabled in saved apply result")
+else:
+    for i in interfaces:
+        print(i.get("sandbox"), i.get("interface"), i.get("port"))
+PY
+~~~
+
+保存結果にUIがなければ、[stateの公式仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/state.md#agent-files)に基づくworkspace・artifacts・会話履歴の保全、変更planとメモリ影響の確認を先に行う。必要な置換は事前にユーザーへ確認する。UIの外部公開は行わず、OpenShell forward serviceのloopback待受とSSHトンネルを候補とする。現時点でUI有効化・再apply・新規ポート公開は未実施。
 
 ## 4. 模擬試験結果（2026-12-13）
 
