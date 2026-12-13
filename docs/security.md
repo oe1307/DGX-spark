@@ -52,7 +52,7 @@ Open WebUIの組み込みツールも必要なものに絞る。モデル・ツ�
 
 推論専用認証の[localhost試作](agent-proxy.md)は模擬上流と実機ASGI基本試験で認証・拒否・JSON・SSE形式を確認済み。常駐サービス・bridge接続は未適用。管理キーはプロキシの信頼境界内に限定する設計。エージェント用の別キー、API・モデル・入力制限を実装したが、bridge待受・TLS・接続元制御・OpenShellによる隔離は未検証。実機のネットワーク変更前に相談する。
 
-systemd/firewall/LSMの導入前確認（2026-12-13）ではUFW unit activeだがnft INPUT hook未検出。追加確認でUFW status inactive、IPv4/IPv6 INPUT ACCEPT・0ルール、専用nft dry-run PASS。Landlock/AppArmorはLSM一覧に存在するがsandboxでの強制適用は未確認。専用の宛先IP・ポートのみを遮断する独立nft tableのdry-runを先に行う案を[agent-proxy.md](agent-proxy.md)に記載。既存rule・既定policy・SSHを変更しない専用ネットワーク方針はユーザー承認済み。第1段階は実機成功：専用全拒否guard、独立キー、systemd一時unit、実HTTP認証401/200、再planのcredential deferred解消。第2段階は全拒否でapplyし、所有bridgeを検証後に専用経路のみ許可する。実機apply・bridge接続・負試験・通信保護・隔離は未確認。
+systemd/firewall/LSMの導入前確認（2026-12-13）ではUFW unit activeだがnft INPUT hook未検出。追加確認でUFW status inactive、IPv4/IPv6 INPUT ACCEPT・0ルール、専用nft dry-run PASS。Landlock/AppArmorはLSM一覧に存在するがsandboxでの強制適用は未確認。専用の宛先IP・ポートのみを遮断する独立nft tableのdry-runを先に行う案を[agent-proxy.md](agent-proxy.md)に記載。既存rule・既定policy・SSHを変更しない専用ネットワーク方針はユーザー承認済み。第1段階は実機成功：専用全拒否guard、独立キー、systemd一時unit、実HTTP認証401/200、再planのcredential deferred解消。第2段階は全拒否でapplyし、所有bridgeを検証後に専用経路のみ許可する。保存済み実機applyの成功とruntime・所有bridgeを確認（2026-12-13）。guardは全拒否維持。再applyせず保存結果とbaselineを用いた接続専用スクリプトで限定許可を検証する。実機限定許可・bridge接続・負試験・通信保護・隔離は未確認。
 
 ## 4. Web・MCP由来の非信頼データ
 

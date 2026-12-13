@@ -35,6 +35,7 @@
 | P2 UFW実効確認・ネットワーク方針承認 | UFW status inactive、IPv4/IPv6 INPUT ACCEPT・0ルール、nft dry-run PASS。ユーザーが専用guard方式を承認。第1段階の[準備スクリプト](configs/agent-pilot-prepare.sh)を追加（bash -n PASS、実機未実行）。既存stateのバックアップ、専用全拒否、非rootプロキシ・FreeBind中継、専用キー再planを準備。既存UFW/Docker/Gateway変更、bridge許可、apply未実施 |
 | P2 第1段階実機成功 | スクリプト/プロキシSHA-256 OK、専用guard作成、非root proxy・FreeBind relay active、実HTTP 401/200・local-fast、再plan create 9件のみ・credential deferred解消（gateway/Fabricの2件残存）、vLLM 200、MemAvailable 14 GiB、Swap 5.0 GiB。公式仕様上applyは推論を行わないため、全拒否でapply後に所有bridgeを照合して限定許可する[第2段階スクリプト](configs/agent-pilot-apply.sh)を準備（Bash/Python構文・合成9ケースPASS）。実機apply・限定許可・隔離試験は未実施 |
 | P2 初回apply重複防止停止 | ユーザー提供出力：固定スクリプトSHA-256 OK、既存initial-apply.json検出によりPrior apply detectedで停止。今回の新規apply・許可追加なし。先行applyの成否やリソースは未確認。既存stateを保持した[読み取り診断と復旧判断](agent-proxy.md)を追記 |
+| P2 初回apply成功確認 | 既存結果succeeded・9件・assistant runtimeあり、errorなし、stderr 0 bytes、所有bridgeあり、全拒否guard維持、proxy/relay/LiteLLM active、vLLM health200、MemAvailable 13 GiB、Swap 5.0 GiB。再apply不要。許可未追加の原因は未確定。[接続専用スクリプト](configs/agent-pilot-connect.sh)（Bash/Python構文・合成9ケースPASS）と初回invoke手順を追加。実機限定許可・推論・隔離は未検証 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

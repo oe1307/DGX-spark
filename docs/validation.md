@@ -103,6 +103,10 @@ QwenのDocker statsは4.744 GiB/121.7 GiB、CPU 3.09%、PIDS 240、Block I/O 80.
 
 UFW status inactive。iptables/ip6tablesのINPUTはACCEPT・0ルール。専用nft tableのcheck-only PASS。ユーザーが専用ネットワーク変更方針を承認。第1段階の準備スクリプトはbash -n PASS。その後の実機ログでnft全拒否guard、proxy/relay active、実HTTPモデル一覧401/200、local-fast、再plan create 9件/変更削除0件、credential deferred解消（2件残存）、vLLM 200を確認。MemAvailable 14 GiB、Swap 5.0 GiB、free 858 MiB。今回si/soは未測定。第2段階のスクリプトはBash/Python構文と合成network/plan検証9ケースPASS。実機apply・限定許可・実推論・bridge隔離・Tool Callingは未確認。
 
+### P2 初回applyの成功確認（2026-12-13、ユーザー提供）
+
+保存された結果はoutcome=succeeded、changes=9、assistant runtimeあり、errorなし、stderr 0 bytes。所有コンテナは稼働1・正常終了1、所有local bridge 1、関連プロセスなし。専用guardは全拒否のみ、proxy/relay socket/LiteLLM active、vLLM health HTTP 200。MemAvailable 13 GiB、used 108 GiB、free 1.6 GiB、buff/cache 12 GiB、Swap 5.0 GiB。先行時点のavailable 14 GiBとの差は約1 GiBだが単一時点の比較であり負荷測定ではない。再apply不要。接続専用スクリプトのBash/Python構文と合成9ケースPASS、実機限定許可・初回推論・隔離未検証。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

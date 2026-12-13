@@ -76,7 +76,7 @@
 
 実機ASGI基本試験では認証・拒否・日本語JSON・SSE形式PASS。合成Tool Calling往復と実HTTPは未確認。既存localhost実装を維持したsystemd socket中継を次の候補とする。中継で接続元情報が失われるため、ホストfirewallで専用bridgeの接続元制限を先に確立する。起動順序、通信保護、隔離、rollbackを検証し、ネットワーク変更前にユーザー確認を行う。
 
-2026-12-13、UFW status inactive、IPv4/IPv6 INPUT ACCEPT・0ルール、nft dry-run PASS。ユーザーが専用nft table・初期全拒否・専用bridgeのみ許可・既存サービス維持の方針を承認。まず全拒否guardと一時systemd unitを構築する[準備スクリプト](configs/agent-pilot-prepare.sh)を追加（実機実行成功）。プロキシは既存Gateway運用ユーザーで非root実行、relayはDynamicUser、一時秘密はLoadCredential。再planのcredential deferred解消。固定版公式仕様でapplyは推論呼出しを行わないため、全拒否でapplyを先行し、所有bridge・実IP・公開ポートを検証してから許可する[第2段階スクリプト](configs/agent-pilot-apply.sh)を準備。別UIDの完全な分離、TLS、実機bootstrap・隔離は未確認。
+2026-12-13、UFW status inactive、IPv4/IPv6 INPUT ACCEPT・0ルール、nft dry-run PASS。ユーザーが専用nft table・初期全拒否・専用bridgeのみ許可・既存サービス維持の方針を承認。まず全拒否guardと一時systemd unitを構築する[準備スクリプト](configs/agent-pilot-prepare.sh)を追加（実機実行成功）。プロキシは既存Gateway運用ユーザーで非root実行、relayはDynamicUser、一時秘密はLoadCredential。再planのcredential deferred解消。固定版公式仕様でapplyは推論呼出しを行わないため、全拒否でapplyを先行し、所有bridge・実IP・公開ポートを検証してから許可する[第2段階スクリプト](configs/agent-pilot-apply.sh)を準備。実機applyは成功済み、guardは全拒否維持と診断。再applyせず[接続専用スクリプト](configs/agent-pilot-connect.sh)で保存済みbaselineと所有bridgeの検証後に限定許可のみ追加する。別UIDの完全な分離、TLS、実接続・隔離は未確認。
 
 代替はLiteLLMのDB/仮想キー追加や認証機構の見直し。長期運用時の保守負担、機能互換性、認証分離を比較する。
 

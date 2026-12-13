@@ -94,7 +94,8 @@ P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX 
 - [x] systemd/firewall/LSMの基本読み取り確認（2026-12-13）：systemd 255、socket-proxydあり、14001/17681未使用、Landlock/AppArmor LSM一覧存在。UFW unit activeだがnft INPUT hook未検出、実効状態は未確定。
 - [x] UFW実効状態inactive、IPv4/IPv6 INPUT ACCEPT・0ルール、専用nft dry-run PASS（2026-12-13）。ユーザーが第4節の専用ネットワーク変更方針を承認済み。
 - [x] 第1段階（2026-12-13）：専用全拒否guard、非root proxy、FreeBind relay socket起動、実HTTPモデル一覧401/200、専用キー再planでcredential deferred解消。create 9件・変更削除0件・既知2deferred。vLLM health 200、MemAvailable 14 GiB、Swap 5.0 GiB。bridge未生成・全拒否維持。
-- [ ] [第2段階（agent-proxy.md 3.7–3.8節）](agent-proxy.md)：2026-12-13の実機呼出しはSHA-256一致後、既存initial-apply.json検出で安全停止。今回のapply・限定許可は未実行。先行applyの成否・実リソース・guard状態は未確認。読み取り診断を優先し、既存YAML/state/結果を保持。再実行・削除・通信許可追加は診断後に判断する。成功済みなら再applyせず所有bridge・既存環境保全を確認する。
+- [x] 第2段階初回apply成功確認（2026-12-13）。保存結果succeeded、changes 9、assistant runtimeあり、errorなし、所有コンテナ稼働1・正常終了1、local bridge 1、guard全拒否維持、proxy/relay/LiteLLM active、vLLM health 200、MemAvailable 13 GiB、Swap 5.0 GiB。重複apply不要。許可未追加の原因は未確定。
+- [ ] [接続専用スクリプト・初回invoke（agent-proxy.md 3.9–3.10節）](agent-proxy.md)：保存済みapply・baselineを再利用し、所有bridgeと既存環境を検証して限定acceptのみ追加。構文・合成9ケースPASS、実機未実施。短い日本語推論で確認する。再plan/applyなし。
 - [ ] 合成Tool Calling往復（2.1節）と実HTTP SSE、実bridgeの所有/interface確認、許可・隔離・通信保護の実機検証。
 - [ ] Docker管理操作の権限設計、sandboxからの隔離と実機互換性確認。
 - [ ] 既存のlocal-fastを利用し、不要なモデルや重複推論エンジンを導入しない構成を調査する。
