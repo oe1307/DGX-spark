@@ -167,6 +167,10 @@ SHA-256照合成功、before-plan exit 0、sandbox archive exit 0・backup PASS�
 
 local-ai-openclaw-forward.service active、openshell Listen 127.0.0.1:18789のみ、OpenClaw HTTP200、vLLM HTTP200。現boot限り。Macの背景SSH・新token認証・旧token拒否・再接続後の推論・ホスト再起動後復旧は未検証。
 
+### P2 token更新後のブラウザ再接続（2026-12-13、ユーザー実機報告）
+
+新規Mac SSH背景起動は既存ポート18080/18789の競合で失敗。既存経路で両UIの画面表示を確認し、更新後のtokenでOpenClawへログイン・正常な会話を確認したとの報告あり。旧tokenの拒否試験、Mac側SSHの端末独立性、再起動復旧は未確認。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

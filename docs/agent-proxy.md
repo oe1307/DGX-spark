@@ -1366,7 +1366,9 @@ BASH
 
 期待はunit active、待受127.0.0.1:18789のみ、dashboard HTTP応答、vLLM HTTP200。HTTP応答だけではtoken認証や推論を証明しない。実機起動・待受・HTTP確認は成功済み。切戻しは `sudo systemctl stop local-ai-openclaw-forward.service`（forwardのみ停止）。起動・HTTP確認に失敗したら既存unitを再作成せずstatusと必要なjournalを秘密を除いて確認する。次にMacのloopback SSH forwardを背景起動し、新tokenを非共有の私用経路で取得して認証・推論・旧token拒否を検証する。現在のtokenPathはrotation-apply.jsonから選択する。再起動時のguard/credential/unit順序とgateway/runtime復旧は別工程、未検証。
 
-### 3.28 Mac側SSHトンネルの背景起動（次の作業・未実施）
+### 3.28 Mac側SSHトンネルと新token再認証（接続確認済み・背景起動未確認）
+
+2026-12-13のユーザー実機結果：新規SSH背景起動は既存18080/18789待受との競合で失敗。既存経路でOpen WebUI画面とOpenClaw認証画面を確認し、新tokenでログイン後に正常に会話できたとの報告あり。旧tokenを明示的に送った拒否試験ではない。SSH接続は新規に作り直さず、現在の待受プロセスを確認する。
 
 既存のMac側18080/18789用forwardがあれば対象だけ終了する（別のSSH接続は停止しない）。Macのターミナルで次を実行し、Open WebUIとOpenClawを1本のSSH接続にまとめる。接続先は通常のSSH接続先を使用し、実機固有の情報を記録しない。
 
@@ -1377,7 +1379,21 @@ ssh -fN -o ExitOnForwardFailure=yes \
   USER@SPARK_HOST
 ~~~
 
-Macのブラウザから http://127.0.0.1:18080/ と http://127.0.0.1:18789/ へ接続。新tokenが必要な場合、現在のpre-dashboard-token-rotation/rotation-apply.jsonのinterfaceにあるtokenPathを使用し、3.24節の認証済みsandbox execでtokenのみを私用端末に取得する。forwardを重複起動しない。tokenの値を共有・コミットしない。旧tokenが拒否されることと新tokenでの非機密推論を別々に確認する。背景SSHはMacの再起動やネットワーク切断後の自動復旧を設定するものではない。ポート競合や接続エラー時には既存プロセスを無差別に終了しない。実機背景SSH接続・token再認証は未確認。
+Macのブラウザから http://127.0.0.1:18080/ と http://127.0.0.1:18789/ へ接続。新tokenが必要な場合、現在のpre-dashboard-token-rotation/rotation-apply.jsonのinterfaceにあるtokenPathを使用し、3.24節の認証済みsandbox execでtokenのみを私用端末に取得する。forwardを重複起動しない。tokenの値を共有・コミットしない。旧tokenが拒否されることと新tokenでの非機密推論を別々に確認する。背景SSHはMacの再起動やネットワーク切断後の自動復旧を設定するものではない。ポート競合や接続エラー時には既存プロセスを無差別に終了しない。新tokenでのUI再認証・会話は確認済み。背景SSHの実体・端末終了後の継続、旧token拒否は未確認。
+
+### 3.29 Mac側の既存SSH待受確認（次の作業・未実施）
+
+Mac上で次を実行し、既存の待受とプロセスの端末所属を確認する。停止・再接続・設定変更は行わない。認証情報やコマンド引数は出力しない。
+
+~~~bash
+lsof -nP -iTCP:18080 -iTCP:18789 -sTCP:LISTEN
+
+for pid in $(lsof -t -iTCP:18080 -iTCP:18789 -sTCP:LISTEN | sort -u); do
+  ps -p "$pid" -o pid,ppid,tty,stat,comm
+done
+~~~
+
+SSHの待受が既存の端末に所属していないか、loopback限定かを判定する。TTYなしは端末に直接所属しないことの手掛かりであり、ネットワーク断・Macの再起動後の復旧を保証しない。必要なら対象接続の設定と寿命を追加確認する。既存の接続を無差別に終了しない。
 
 ## 4. 模擬試験結果（2026-12-13）
 
