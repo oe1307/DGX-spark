@@ -33,6 +33,7 @@
 | P2 プロキシ実機基本試験 | ユーザー提供のログで固定コードSHA-256、キーなし/不正401、正規200、local-fast、管理API404、別モデル/上流変更400、JSON/SSE200、日本語応答、vLLM health200を確認。MemAvailable 14 GiB、Swap 5.0 GiB。ASGI短縮版でありTool Calling往復・実HTTP逐次転送は未検証。既存コードは変更せず、[合成ツール往復・systemd/firewall確認と中継案](agent-proxy.md)を追記。常駐化・ネットワーク変更・apply未実施 |
 | P2 中継導入前確認 | systemd 255、socket-proxydあり、候補TCP 14001/17681未使用、Landlock/AppArmor LSM一覧存在。UFW unit activeだがnft INPUT hook未検出のため実効状態は未確定。[UFW実効確認・限定遮断のdry-runと変更・切戻し案](agent-proxy.md)を追加。Tool Calling往復結果未共有。firewall・ネットワーク・常駐化・apply未実施 |
 | P2 UFW実効確認・ネットワーク方針承認 | UFW status inactive、IPv4/IPv6 INPUT ACCEPT・0ルール、nft dry-run PASS。ユーザーが専用guard方式を承認。第1段階の[準備スクリプト](configs/agent-pilot-prepare.sh)を追加（bash -n PASS、実機未実行）。既存stateのバックアップ、専用全拒否、非rootプロキシ・FreeBind中継、専用キー再planを準備。既存UFW/Docker/Gateway変更、bridge許可、apply未実施 |
+| P2 第1段階実機成功 | スクリプト/プロキシSHA-256 OK、専用guard作成、非root proxy・FreeBind relay active、実HTTP 401/200・local-fast、再plan create 9件のみ・credential deferred解消（gateway/Fabricの2件残存）、vLLM 200、MemAvailable 14 GiB、Swap 5.0 GiB。公式仕様上applyは推論を行わないため、全拒否でapply後に所有bridgeを照合して限定許可する[第2段階スクリプト](configs/agent-pilot-apply.sh)を準備（Bash/Python構文・合成9ケースPASS）。実機apply・限定許可・隔離試験は未実施 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

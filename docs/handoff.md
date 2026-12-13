@@ -93,7 +93,8 @@ P0の残項目を確認しながら、Mac向けOpenCodeを前提とせず、DGX 
 - [x] 推論専用プロキシの実機ASGI基本試験（2026-12-13）：認証・拒否・local-fast・日本語JSON・SSE形式PASS、vLLM health 200。模擬34件PASS。常駐サービス未適用。
 - [x] systemd/firewall/LSMの基本読み取り確認（2026-12-13）：systemd 255、socket-proxydあり、14001/17681未使用、Landlock/AppArmor LSM一覧存在。UFW unit activeだがnft INPUT hook未検出、実効状態は未確定。
 - [x] UFW実効状態inactive、IPv4/IPv6 INPUT ACCEPT・0ルール、専用nft dry-run PASS（2026-12-13）。ユーザーが第4節の専用ネットワーク変更方針を承認済み。
-- [ ] [第1段階の準備スクリプト（agent-proxy.md 3.5節）](agent-proxy.md)：既存WORK/stateバックアップ、専用全拒否guard、非rootプロキシ、FreeBind socket、専用キー、再plan。Bash構文検査済み、実機未実施。既存UFW/SSH/Docker/Gatewayを変更しない。専用bridge生成・許可追加・applyはまだ行わない。
+- [x] 第1段階（2026-12-13）：専用全拒否guard、非root proxy、FreeBind relay socket起動、実HTTPモデル一覧401/200、専用キー再planでcredential deferred解消。create 9件・変更削除0件・既知2deferred。vLLM health 200、MemAvailable 14 GiB、Swap 5.0 GiB。bridge未生成・全拒否維持。
+- [ ] [第2段階（agent-proxy.md 3.7節）](agent-proxy.md)：全拒否のまま初回apply、成功時のみ所有ラベル・専用CIDR・実bridge・既存稼働・非loopback公開ポートなしを確認し限定許可を追加。Bash/Python構文と合成9ケースPASS、実機未実施。
 - [ ] 合成Tool Calling往復（2.1節）と実HTTP SSE、実bridgeの所有/interface確認、許可・隔離・通信保護の実機検証。
 - [ ] Docker管理操作の権限設計、sandboxからの隔離と実機互換性確認。
 - [ ] 既存のlocal-fastを利用し、不要なモデルや重複推論エンジンを導入しない構成を調査する。

@@ -211,7 +211,7 @@ BASH
 
 確認コードは毎回生成する。外部サービスは実際には呼び出さない。合成結果の確認コードを返すことが主な合格条件（状態文字列は指示にも含まれる）。この試験だけではOpenClawによる実ツール実行は確認されない。
 
-## 3. 後続のネットワーク構築（方針承認済み・実機変更未実施）
+## 3. ネットワーク構築（第1段階成功・第2段階未実施）
 
 現状のplanは9件create、complete:false。対象のbridge 172.30.96.0/24はまだ未作成で172.30.96.1へのbindは通常失敗する。NemoClaw所有予定のネットワークを別途手動作成しない。候補は、専用IPへの限定待受とbootstrapのためのFreeBind等、ホストファイアウォールの接続元・インターフェース制限、独立した非管理キー、専用の非rootサービス、root管理下の状態と秘密の配布を組み合わせる方法。管理CLIとsandboxには必要な認証情報だけを渡し、gh・SSH等は渡さない。既存LiteLLMのmaster keyはプロキシのみが持つ。bridge上のHTTPを用いる場合は平文通信リスクの評価、他のネットワークからの拒否・鍵の独立性の実測が必要。HTTPSの場合はOpenShellの証明書信頼方法も確認する。
 
@@ -328,12 +328,14 @@ BASH
 
 参照：[Ubuntu firewall](https://ubuntu.com/server/docs/security-firewall/)、[nftables base chains](https://wiki.nftables.org/wiki-nftables/index.php/Configuring_chains)、[systemd 255 socket options](https://www.freedesktop.org/software/systemd/man/255/systemd.socket.html)。
 
-### 3.5 承認済み方針の第1段階：専用遮断・一時プロキシ・中継・再plan（未実施）
+### 3.5 承認済み方針の第1段階：専用遮断・一時プロキシ・中継・再plan（実施済み）
 
-[準備スクリプト](configs/agent-pilot-prepare.sh) を追加した。Bash構文検査はPASS、実機でのsystemd起動・FreeBind・再planは未検証。次の手順は既存Gatewayの通常ユーザーが、前回の管理者専用pilotディレクトリを引数にして一度だけ実行する。固定版のスクリプトを取得・SHA-256照合し、内容を確認してから実行する。rootとしてスクリプト全体を実行しない。
+2026-12-13、ユーザー実機ログ：スクリプトとプロキシのSHA-256一致、専用nft全拒否guard作成成功、非root proxy service・FreeBind relay socketともactive、localhostの実HTTP認証401/200・local-fast確認、127.0.0.1:14001および172.30.96.1:14001にListen。再planはplanned/complete:false/create 9件、変更・削除0件。キーのdeferredは解消し、gateway/compute driverとFabric image capabilityの2件のみ残る。既存vLLM health 200、MemAvailable 14 GiB、Swap 5.0 GiB。nft ruleset読取り時にiptables-nft管理tableの警告が出たが、専用table以外の変更は報告されていない。bridge側はまだ全拒否、NemoClaw apply未実施。
+
+[準備スクリプト](configs/agent-pilot-prepare.sh) を追加した。Bash構文検査および実機でのsystemd起動・FreeBind・再planはPASS。以下は実行済みの手順であり再実行しない。次の手順は既存Gatewayの通常ユーザーが、前回の管理者専用pilotディレクトリを引数にして一度だけ実行する。固定版のスクリプトを取得・SHA-256照合し、内容を確認してから実行する。rootとしてスクリプト全体を実行しない。
 
 ~~~bash
-REF=REPLACE_WITH_REVIEWED_COMMIT
+REF=2c4bedda03bc26ee369a49be5d926ad639ab5daa243590a2ca52b175130455eb
 SCRIPT=$(mktemp)
 /usr/bin/curl -fsSL "https://raw.githubusercontent.com/oe1307/localLLM/$REF/docs/configs/agent-pilot-prepare.sh" -o "$SCRIPT"
 printf '%s  %s\n' \
@@ -376,6 +378,30 @@ sudo rmdir /run/local-ai-agent-pilot/credentials /run/local-ai-agent-pilot
 ~~~
 
 未生成unitに対する停止エラーは個別に確認する。停止できない・14001が残る場合はguardを削除しない。pilotが停止したことを確認するまでは既存rulesetの再読込やUFW有効化をしない。/runの一時キーとunitは再起動で失われ、再起動を跨ぐ構築は別途設計する。
+
+### 3.7 第2段階：全遮断のまま初回apply、所有bridgeのみ許可（準備済み・実機未実施）
+
+固定版公式資料の [usage](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md)、[inference](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/agents-inference/inference.md)、[CLI](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/reference/cli.md) を確認。applyはruntimeとprovider attachmentを構築するがモデル応答を要求しない。残る2件のdeferredはapply時の互換性確認に対応する。従って、全拒否のまま初回applyを実施し、成功後にのみbridgeを検証して接続を許可する。ユーザー承認済みのネットワーク変更範囲に限定する。新規モデルサービスは宣言していないが、gateway/agent関連イメージの取得と新規コンテナ/ネットワーク/ストレージ生成は発生する。実行中の既存推論タスクがない時間を選び、同時に他の管理操作・firewall変更・再起動をしない。
+
+[agent-pilot-apply.sh](configs/agent-pilot-apply.sh) を作成。Bash構文、埋込みPython構文、合成network/planデータ9ケースを別環境で確認済み。実機CLI・nft JSON・Docker/bridge検査・apply・実ネットワーク通信は未検証。固定commitのスクリプトを取得し、内容を確認してSHA-256照合後、通常ユーザーで既存WORKを引数に一度だけ実行する。
+
+~~~bash
+REF=REPLACE_WITH_REVIEWED_COMMIT
+SCRIPT=$(mktemp)
+/usr/bin/curl -fsSL "https://raw.githubusercontent.com/oe1307/localLLM/$REF/docs/configs/agent-pilot-apply.sh" -o "$SCRIPT"
+printf '%s  %s\n' \
+  8ea88951938d37082dddaa372e112eadc729edd093a33d07a31ad8a66004ee35 \
+  "$SCRIPT" | sha256sum -c - &&
+  /bin/bash "$SCRIPT" /var/lib/local-ai-nemoclaw-pilot.REPLACE_ME
+~~~
+
+REFはこのスクリプトを含む確認済みcommit、WORKは既存の初回planディレクトリに置換する。root専用のWORK/pre-initial-applyへバックアップし、先行unit、全拒否guard、既存コンテナ、vLLM/LiteLLMを確認する。保存済み再planと同じ9件create・既知2deferredであることを新しいplanで再確認し、異なる場合は適用しない。agent keyのみをCLI環境へ渡す。master keyを渡さない。applyの全出力はroot専用initial-apply.jsonとinitial-apply.stderrに保存する。実値や生ログを共有しない。apply中に別のデプロイを作成・stateを上書きしない。
+
+apply成功・assistant runtime確認後に、公式の所有ラベル nemoclaw.nvidia.com/uid、deployment UID、初回前に存在しなかったlocal bridge、指定CIDRとgateway、実Linux bridgeのアドレスが一致することを確認する。既存コンテナが稼働し、LiteLLM/vLLMが正常で、検出した新規稼働コンテナのhost networking・非loopback公開ポートがないことを確認する。条件を満たした場合のみ、専用guardの全拒否ルールの前にiifname、送信元CIDR 172.30.96.0/24、宛先172.30.96.1、TCP 14001をすべて満たすaccept ruleを追加する（nft -cで検査後）。他の着信は従来どおり拒否する。既存UFW/Docker table、INPUT既定policy、SSH設定、既存推論設定は変更しない。Dockerのbridge名/所有の変更や再構築時は許可ルールを再検証する。
+
+合格条件：apply exit 0、outcome succeeded、assistant runtimeあり、限定許可ルールと末尾dropの表示、既存vLLM 200とコンテナ維持。MemAvailableとvmstatを確認する。これはエージェントの実推論、実際のOpenShell経由の到達性、隔離、LAN・別bridgeからの拒否、SSE、Tool Callingを保証しない。実機の負試験・非機密の短いinvoke・Landlockと権限制限の確認が残る。HTTPは非機密pilot限定。正式利用の通信保護・永続化は別工程。
+
+失敗時：前半の検査やapply失敗、bridge/portの不一致時は許可を追加しない。applyは途中まで生成物を残すことがある。stateと既存のroot専用ログを保持し、同じスクリプトを再実行しない。許可追加後に異常が見つかった場合は、まず新規relay.socket/relay.serviceを停止し、専用tableのrule handleを確認して今回追加したaccept ruleのみを削除するか、専用chainを初期全拒否状態に戻す。guard自体は残す。必要に応じproxyも停止。destroyは公式の復旧手順に従い同じstateのplan --destroyをレビューしてから判断する（gateway bridge/storage/image等が残ることがある）。既存Dockerリソースやruleset全体を削除・restoreしない。古いstateへ自動復元しない。第1段階の切戻しは3.6節参照。中断・再起動後の一時unit/キー/guardの整合性は再確認が必要。
 
 ## 4. 模擬試験結果（2026-12-13）
 

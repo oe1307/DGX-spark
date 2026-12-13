@@ -101,7 +101,7 @@ QwenのDocker statsは4.744 GiB/121.7 GiB、CPU 3.09%、PIDS 240、Block I/O 80.
 
 ### P2 UFW実効状態と専用guardのdry-run（2026-12-13）
 
-UFW status inactive。iptables/ip6tablesのINPUTはACCEPT・0ルール。専用nft tableのcheck-only PASS。ユーザーが専用ネットワーク変更方針を承認。第1段階の準備スクリプトはbash -n PASS、実機実行・nft適用・systemd起動・再plan・bridge接続・Tool Callingは未確認。
+UFW status inactive。iptables/ip6tablesのINPUTはACCEPT・0ルール。専用nft tableのcheck-only PASS。ユーザーが専用ネットワーク変更方針を承認。第1段階の準備スクリプトはbash -n PASS。その後の実機ログでnft全拒否guard、proxy/relay active、実HTTPモデル一覧401/200、local-fast、再plan create 9件/変更削除0件、credential deferred解消（2件残存）、vLLM 200を確認。MemAvailable 14 GiB、Swap 5.0 GiB、free 858 MiB。今回si/soは未測定。第2段階のスクリプトはBash/Python構文と合成network/plan検証9ケースPASS。実機apply・限定許可・実推論・bridge隔離・Tool Callingは未確認。
 
 ## 2. Tool Calling検証方法
 
