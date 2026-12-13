@@ -13,6 +13,7 @@
 | [.env.example](.env.example) | 下記の個別.env作成時の参照 | 実際のキーを含まない説明用 |
 | [opencode.v2.json](opencode.v2.json) | 新規の専用検証workspace/opencode.json | 当面保留・再開用。V2、P0・非管理キー・隔離確認後のみ使用。既存設定を上書きしない。[導入手順](../opencode.md) |
 | [agent_proxy.py](agent_proxy.py) | 一時検証ディレクトリ（[試験手順](../agent-proxy.md)） | localhost専用試作・実機ASGI基本試験PASS、常駐化未適用。既存Gatewayの設定を変更しない |
+| [agent-pilot-prepare.sh](agent-pilot-prepare.sh) | 管理者が通常ユーザーから既存pilot WORKを引数に実行 | 承認済み専用guard・一時unit・再plan。Bash構文確認済み、実機未適用。[手順・切戻し](../agent-proxy.md) |
 
 ## 1. 適用時の注意
 

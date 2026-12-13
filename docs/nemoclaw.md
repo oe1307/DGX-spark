@@ -224,7 +224,7 @@ planはgateway未作成・推論キー未設定などでcomplete:falseやdeferre
 
 ## 6. 推論専用プロキシの実機基本試験（PASS）
 
-[agent-proxy.md](agent-proxy.md) と [試作コード](configs/agent_proxy.py) を追加。模擬上流34件PASSに続き、2026-12-13のユーザー実機ログでSHA-256、ASGI経由の認証、拒否、local-fast、日本語JSON、SSE形式、vLLM health 200を確認。MemAvailable 14 GiB、Swap 5.0 GiB。実行した短縮版はTool Calling往復を含まない。同文書の3.2節のsystemd/firewall/ポート/LSM確認は実施済み。systemd 255・socket-proxydあり、候補ポート空き、Landlock/AppArmorのLSM一覧存在を確認。UFW unit activeだがnft INPUT hook未検出のため実効状態は未確定。次は2.1節（合成ツール往復、結果未共有）と3.3節（UFW実効状態・専用遮断ルールdry-run）、3.4節の変更・切戻し案のユーザー確認。localhost専用プロキシを変更せずsystemd socket中継を追加する案を検討し、接続元制御・起動順序・rollbackを確認する。ネットワーク・firewall変更はユーザーの事前確認後に実施。常駐サービス・bridge接続・NemoClaw applyは未実施。
+[agent-proxy.md](agent-proxy.md) と [試作コード](configs/agent_proxy.py) を追加。模擬上流34件PASSに続き、2026-12-13のユーザー実機ログでSHA-256、ASGI経由の認証、拒否、local-fast、日本語JSON、SSE形式、vLLM health 200を確認。MemAvailable 14 GiB、Swap 5.0 GiB。実行した短縮版はTool Calling往復を含まない。同文書の3.2節のsystemd/firewall/ポート/LSM確認は実施済み。systemd 255・socket-proxydあり、候補ポート空き、Landlock/AppArmorのLSM一覧存在を確認。UFWの実効状態はinactive、IPv4/IPv6 INPUTはACCEPT・0ルール、専用遮断dry-run PASS。ユーザーが専用ネットワーク変更方針を承認済み。次は[第1段階の準備スクリプト](configs/agent-pilot-prepare.sh)（同文書3.5節）：既存stateをバックアップし、専用全拒否guard、非root一時プロキシ、FreeBind中継、専用キーを使った再plan。2.1節の合成ツール往復は結果未共有。localhost専用プロキシを変更せずsystemd socket中継を追加する案を検討し、接続元制御・起動順序・rollbackを確認する。承認済み範囲の第1段階は実機未実施。実bridge接続・許可追加・NemoClaw applyは未実施。
 
 ## 7. 後続作業（未実施）
 

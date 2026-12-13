@@ -211,7 +211,7 @@ BASH
 
 確認コードは毎回生成する。外部サービスは実際には呼び出さない。合成結果の確認コードを返すことが主な合格条件（状態文字列は指示にも含まれる）。この試験だけではOpenClawによる実ツール実行は確認されない。
 
-## 3. 後続のネットワーク構築（未実施・事前確認が必要）
+## 3. 後続のネットワーク構築（方針承認済み・実機変更未実施）
 
 現状のplanは9件create、complete:false。対象のbridge 172.30.96.0/24はまだ未作成で172.30.96.1へのbindは通常失敗する。NemoClaw所有予定のネットワークを別途手動作成しない。候補は、専用IPへの限定待受とbootstrapのためのFreeBind等、ホストファイアウォールの接続元・インターフェース制限、独立した非管理キー、専用の非rootサービス、root管理下の状態と秘密の配布を組み合わせる方法。管理CLIとsandboxには必要な認証情報だけを渡し、gh・SSH等は渡さない。既存LiteLLMのmaster keyはプロキシのみが持つ。bridge上のHTTPを用いる場合は平文通信リスクの評価、他のネットワークからの拒否・鍵の独立性の実測が必要。HTTPSの場合はOpenShellの証明書信頼方法も確認する。
 
@@ -271,7 +271,9 @@ BASH
 
 読み取りのみ。nftの個別ruleや実機のLANアドレス、秘密は共有しない。nftがなければ不足を記録し、勝手にインストール・有効化しない。iptables legacy・既存管理ツール等の状態に応じて接続制限方式を再検討する。
 
-### 3.3 UFW実効状態と専用遮断ルールのdry-run（次の作業・未実施）
+### 3.3 UFW実効状態と専用遮断ルールのdry-run（実施済み）
+
+2026-12-13のユーザー実機出力：ufw status verboseはStatus: inactive、iptables/ip6tables (nf_tables) のINPUT既定policyはいずれもACCEPT、ルール0件。nft -cの専用table作成・全拒否ルールはPASS（適用なし）。legacyの追加確認結果は未共有。UFWの有効化・リロードは行わない。
 
 UFW unit activeとINPUT hook未検出を区別するため、UFWの実効状態とINPUTの既定policy・ルール件数を採取する。iptables legacyのfilter tableが既に存在する場合のみ追加で確認する。新規nftables tableによる限定遮断の候補は、既存チェーンと独立したINPUT base chain（policy accept）を作り、専用宛先172.30.96.1のTCP 14001だけをまず全拒否する構成。新規テーブルのみを構文・カーネル検査し、実際には適用しない。別のbase chainのacceptは他チェーンでのdropを上書きしない。
 
@@ -315,16 +317,65 @@ BASH
 
 失敗時は出力を保持し、既存ルールの変更・削除で解決しない。dry-run PASSは実際の通信制御や既存UFWとの共存の証明ではない。table名の衝突がある場合もそのまま停止する。
 
-### 3.4 実機変更案と承認条件（未承認・未実施）
+### 3.4 実機変更案（ユーザー承認済み・実機未実施）
+
+2026-12-13、ユーザーが前回提示した専用nft table・初期全拒否・専用bridgeのみ許可・既存サービス維持・自動起動は検証後というネットワーク変更方針を明示承認した。
 
 - 既存UFW/Dockerのpolicy・設定・ruleを維持し、専用nft tableの初期ルールは宛先IPv4 172.30.96.1/TCP 14001のみ全拒否。新規socketを開く前に遮断を成立させる。UFW等の別チェーンが必要経路も遮断する場合は、その専用経路の許可だけを別途設計・確認する。SSH、既存Dockerネットワーク、既存ポートには触れない。
 - 初回は非機密データのみ、専用キー・非root認証プロキシを用いる。専用bridgeの実interface・送信元CIDR・所有関係を検証後、その経路だけを許可し、可能ならsocketもBindToDeviceで限定する。FreeBindとBindToDeviceの依存関係、bridge作成とprovider readinessの順序は未解決。初期全拒否がapplyを妨げる場合はbootstrap手順を先に設計し、拒否を緩和した見切り発車はしない。
 - 既存設定のバックアップ・実行中タスクの確認・新規リソースの識別・負試験・復旧手順を準備する。切戻しは新規socket/serviceとプロキシを停止した後、所有確認した専用nft tableだけを削除する（候補：nft delete table inet local_ai_pilot_guard）。必要ならNemoClawのdestroy planで新規リソースのみをレビューする。既存rulesetのflush/リロード、UFW有効化・無効化、Docker daemon再設定は行わない。
-- 上記の実機変更はユーザーの明示確認が得られた後のみ。合成Tool Calling往復、実HTTP SSE、OpenClawとの互換性、通信保護、隔離は未確認。
+- 承認範囲内で専用リソースの準備を進める。既存UFWや既定policyの変更は承認範囲に含めない。合成Tool Calling往復、実HTTP SSE、OpenClawとの互換性、通信保護、隔離は未確認。
 
 参照：[Ubuntu firewall](https://ubuntu.com/server/docs/security-firewall/)、[nftables base chains](https://wiki.nftables.org/wiki-nftables/index.php/Configuring_chains)、[systemd 255 socket options](https://www.freedesktop.org/software/systemd/man/255/systemd.socket.html)。
 
-本試作はbridge接続・サービス永続化・TLSを実装しない。実機の試験、ネットワーク変更の影響と復旧案を確認し、ユーザーに確認後に進む。既存デプロイUID、YAML、stateを保持し、新しいplanで差分を確認する。まだapplyしない。
+### 3.5 承認済み方針の第1段階：専用遮断・一時プロキシ・中継・再plan（未実施）
+
+[準備スクリプト](configs/agent-pilot-prepare.sh) を追加した。Bash構文検査はPASS、実機でのsystemd起動・FreeBind・再planは未検証。次の手順は既存Gatewayの通常ユーザーが、前回の管理者専用pilotディレクトリを引数にして一度だけ実行する。固定版のスクリプトを取得・SHA-256照合し、内容を確認してから実行する。rootとしてスクリプト全体を実行しない。
+
+~~~bash
+REF=REPLACE_WITH_REVIEWED_COMMIT
+SCRIPT=$(mktemp)
+/usr/bin/curl -fsSL "https://raw.githubusercontent.com/oe1307/localLLM/$REF/docs/configs/agent-pilot-prepare.sh" -o "$SCRIPT"
+printf '%s  %s\n' \
+  b063081ed60fa644ee5b393aeca84fd11edd31743b9c5407ecbfabadd47d5b48 \
+  "$SCRIPT" | sha256sum -c - &&
+  /bin/bash "$SCRIPT" /var/lib/local-ai-nemoclaw-pilot.REPLACE_ME
+~~~
+
+実際のWORKは初回planで生成された既存パスに置換する。新規deploymentを作らない。実行中の対話や推論タスクがない時間に行う。スクリプトは次を順番に実施する。
+
+1. 既存WORKのroot所有・0700、候補ポート、unit名、runtimeディレクトリ、guard tableの競合確認。既存Gatewayのvenvで依存ライブラリをimportする。インストール・更新はしない。
+2. WORK/pre-bridgeに既存YAML・state・nft ruleset・稼働コンテナ一覧をroot専用でバックアップ。全体rulesetのリストア・flushは行わない。
+3. 承認済みの専用tableを1トランザクションで新規作成。172.30.96.1/TCP 14001のみ全拒否。他のIP・ポート・既存ruleは変更しない。
+4. /run/local-ai-agent-pilotに固定SHA-256の既存プロキシをコピー・再照合。独立したランダムagent keyと既存master keyの一時コピーをroot専用0700/0600で保存。master keyは既存の信頼済み.envを通常ユーザーとして読み取り、標準入力で渡す。実値を表示・引数・GitHubに含めない。
+5. systemd-runでlocal-ai-agent-proxy.serviceを既存Gateway運用ユーザー（非root）として起動。LoadCredentialでキーを渡し、127.0.0.1:14001のみでListen。既存venvを共有するが変更はしない。MemoryMax=512M、TasksMax=64、NoNewPrivileges、ProtectSystem=strict、ProtectHome=read-only等を初期制限にする。同一ユーザーからの秘密保護を保証する別UID隔離ではない。
+6. 実HTTPの/v1/modelsでキーなし401・専用キー200・local-fastのみを確認してから、local-ai-agent-relay.socket（172.30.96.1:14001、FreeBind=yes）と対応する非root DynamicUserの中継serviceを一時unitで準備する。専用nft tableは全拒否のまま。中継が実通信を受けられることはまだ検証しない。
+7. agent keyのみを管理CLIの環境変数に設定し、同じWORK/state/deployment.yamlでplanを再実行。root専用のplan-with-key.jsonとstderrに保存し、主要項目だけ表示する。master keyを管理CLIやOpenClawに渡さない。vLLM healthとfreeも確認する。
+
+全ての新規unit、秘密コピー、nft tableは初回pilot用であり、自動起動は設定しない。既存サービス停止・モデル取得・NemoClaw apply・専用bridge生成・通信許可追加は行わない。planのcredential deferredの解消を期待するが、gateway/Fabricのdeferredや到達性advisoryは残り得る。予期しないupdate/delete/エラーがあれば停止して確認する。plan完了を稼働成功と混同しない。
+
+失敗時は全拒否guardを維持する。スクリプトの再実行・強制上書きはしない。バックアップとstateを保持し、失敗箇所を確認する。前回の合成Tool Calling往復（2.1節）も未確認。FreeBind/socket起動と再planの結果が得られたら、実bridgeの所有・interface・CIDR確認と専用許可を安全な順序で行う手順を決定する。bridge作成前に許可しない。HTTPの非機密pilot以外の通信保護、実際のSSE、Tool Calling、sandbox隔離は未検証。
+
+### 3.6 第1段階の切戻し
+
+今回作成されたunit/tableであることを確認した上で、次の順で停止・削除する。初回planのWORK・state・バックアップは削除しない。既存ルール、Dockerネットワーク、UFWを変更しない。
+
+~~~bash
+sudo systemctl stop local-ai-agent-relay.socket
+sudo systemctl stop local-ai-agent-relay.service
+sudo systemctl stop local-ai-agent-proxy.service
+ss -lnt '( sport = :14001 )'
+# 14001にListenが存在しないことを目視確認した場合だけ以下へ。
+sudo /usr/sbin/nft list table inet local_ai_pilot_guard
+# 今回の専用tableであることを確認した場合だけ削除。
+sudo /usr/sbin/nft delete table inet local_ai_pilot_guard
+sudo rm -f /run/local-ai-agent-pilot/credentials/agent.key \
+  /run/local-ai-agent-pilot/credentials/master.key \
+  /run/local-ai-agent-pilot/agent_proxy.py
+sudo rmdir /run/local-ai-agent-pilot/credentials /run/local-ai-agent-pilot
+~~~
+
+未生成unitに対する停止エラーは個別に確認する。停止できない・14001が残る場合はguardを削除しない。pilotが停止したことを確認するまでは既存rulesetの再読込やUFW有効化をしない。/runの一時キーとunitは再起動で失われ、再起動を跨ぐ構築は別途設計する。
 
 ## 4. 模擬試験結果（2026-12-13）
 
