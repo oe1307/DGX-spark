@@ -48,6 +48,7 @@
 | P2 直接アクセス試験 | host test file/Docker socket不可視、host vLLM/LiteLLM ENOTFOUND、bridge vLLM EACCES。host health末尾出力未取得。全隔離未証明。[UI導入前確認](agent-proxy.md)を追加。dashboard有効化によるsandbox置換に備え、既存データ保全・plan・承認を先行。設定変更なし |
 | P2 UI導入前確認 | host vLLM HTTP200、保存済みinterfaceなし。[dashboard変更plan](agent-proxy.md)を準備。既存YAML/stateを保全し候補YAMLにport 18789を追加する案。実機plan・agentデータ保全・applyは未実施 |
 | P2 dashboard変更plan成功 | complete=true、agent/sandbox delete-createと管理情報updateの3件、deferred/unverified 0。元YAML/state退避済み、applyなし。[sandboxデータ退避](agent-proxy.md)を準備。退避・復元・置換は未実施 |
+| P2 sandboxデータ退避成功 | exit 0、96 entries、4,587,520 bytes、読み取り検証PASS、SHA-256保存。会話復元未検証、applyなし。[明示承認付きdashboard apply](agent-proxy.md)を準備。実機置換・UI接続は未実施 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

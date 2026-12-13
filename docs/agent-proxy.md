@@ -1095,9 +1095,11 @@ PY
 
 既存の候補/バックアップがある場合は停止して再利用可否を判断する。planの変更範囲、deferred・unverifiedを確認してから、[stateの公式仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/state.md#agent-files)に従い必要なagentデータを保全する。書き込み中データの整合性は保証しないため、バックアップ時はwriter停止要否も確認する。sandbox置換はユーザー承認後のみ実施する。UIポートをホストに直接公開せず、OpenShell forward serviceとSSHトンネルでloopbackに限定する案。候補planは実機成功。agentデータ退避は次節。
 
-### 3.22 sandboxデータの退避（次の作業・未実施）
+### 3.22 sandboxデータの退避（実機成功）
 
-[固定版state仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/state.md#agent-files)によるworkspaceとartifacts（OpenClaw native homeを含む）を、認証済みsandbox execからtarでroot専用WORKへ退避する。既存の実機WORKへ置換し、エージェントへの依頼・並行操作がないときだけ実行する。既存のバックアップは上書きしない。archiveを展開せずに両ルート・検証marker・native homeの存在と通常ファイルの読み取りを検査し、SHA-256を保存する。出力は件数・サイズ・成否だけ。生データ・stderr・archiveは秘密を含み得るので共有しない。実機では未検証。
+2026-12-13のユーザー提供結果：backup exit 0、archive 96 entries・4,587,520 bytes、通常ファイル読み取り・必須パス確認PASS、SHA-256保存済み。apply未実施。稼働中の退避であり履歴の整合性・復元は未検証。backup.stderrの内容は未取得のため次節でサイズを確認する。
+
+[固定版state仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/state.md#agent-files)によるworkspaceとartifacts（OpenClaw native homeを含む）を、認証済みsandbox execからtarでroot専用WORKへ退避する。既存の実機WORKへ置換し、エージェントへの依頼・並行操作がないときだけ実行する。既存のバックアップは上書きしない。archiveを展開せずに両ルート・検証marker・native homeの存在と通常ファイルの読み取りを検査し、SHA-256を保存する。出力は件数・サイズ・成否だけ。生データ・stderr・archiveは秘密を含み得るので共有しない。実機アーカイブ作成・読み取り検証は成功済み。
 
 ~~~bash
 sudo /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
@@ -1150,6 +1152,111 @@ PY
 ~~~
 
 これは稼働中の非機密pilotのファイル退避であって、writer停止を伴う整合性保証済みsnapshotや履歴復元の試験ではない。tar警告/失敗時はapplyしない。重要な履歴の厳密な保存が必要ならwriter停止・native DB整合性と復元の確認を別途行う。停止・sandbox置換・再applyはこのコマンドでは実施しない。成功後、置換の影響と退避限界を説明してユーザーの承認を得る。旧stateを上書きして復旧しない。永続volumeへの移行はgateway設定変更も伴うため別工程とする。
+
+### 3.23 dashboard有効化（承認付きapply案・未実施）
+
+ユーザーの退避結果を受け、元YAML/stateを保持しつつ、3.21節で確認済みの候補YAMLを同じstateでapplyする案。保存tarのchecksum、backup.stderr空、元YAMLと候補の一致、保存plan、既存サービスのhealth、直前planの3件のresource/action・complete・deferred/unverifiedを再確認する。実機WORKを置換。並行タスク・lifecycle操作がなく、非機密pilotのsandbox再作成・新規会話開始・退避データの復元未保証を受け入れる場合だけ端末で RECREATE-PILOT と入力する（明示承認）。それまではapplyしない。旧sandboxのファイル・会話は新sandboxに自動復元されない。重要なデータがある場合は中止し、writer停止・整合性・復元を別途検証する。planはローカルstateを扱い、applyは再計画するため他の操作と同時実行しない。既存Gateway・推論エンジン・nftルール・ホスト公開ポートは変更しない計画。永続volume設計はgateway設定変更を伴うため別工程。実機applyは未検証。
+
+~~~bash
+sudo /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
+  NEMOCLAW_DISABLE_TELEMETRY=1 /usr/bin/python3 - \
+  /var/lib/local-ai-nemoclaw-pilot.REPLACE_ME <<'PY'
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+os.umask(0o077)
+work = Path(sys.argv[1])
+backup = work / "pre-dashboard-agent-data"
+candidate = work / "deployment-dashboard.yaml"
+nc = str(work / "dist/linux_arm64/bin/nemoclaw")
+expected = {
+    "fabric_agent.assistant": ["delete", "create"],
+    "openshell_sandbox.assistant": ["delete", "create"],
+    "terraform_data.agent_assistant": ["update"],
+}
+
+def check(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+def verify_plan(p):
+    changes = p.get("changes", [])
+    check(p.get("outcome") == "planned" and p.get("complete") is True
+          and len(changes) == len(expected)
+          and {c["resource"]: c["actions"] for c in changes} == expected
+          and not p.get("deferred") and not p.get("unverified"),
+          "Unexpected plan; do not apply.")
+
+def health():
+    subprocess.run(["/usr/bin/curl", "--noproxy", "*", "-fsS",
+        "--max-time", "5", "-o", "/dev/null",
+        "-w", "vLLM HTTP %{http_code}\n",
+        "http://127.0.0.1:8000/health"], check=True)
+
+names = ["dashboard-final-plan.json", "dashboard-final-plan.stderr",
+         "dashboard-apply.json", "dashboard-apply.stderr"]
+check(not any((work / name).exists() for name in names),
+      "Prior attempt exists; retain files and stop.")
+
+with (backup / "sandbox-data.tar").open("rb") as f:
+    digest = hashlib.file_digest(f, "sha256").hexdigest()
+check(digest == (backup / "SHA256SUMS").read_text().split()[0],
+      "Backup checksum mismatch.")
+check((backup / "backup.stderr").stat().st_size == 0,
+      "Backup stderr is not empty; inspect privately before apply.")
+print("Backup checksum: PASS", flush=True)
+
+old = (work / "deployment.yaml").read_text()
+anchor = "      harness:\n        kind: nvidia.fabric.openclaw\n      agent:"
+check(old.count(anchor) == 1 and old == (work / "pre-dashboard-plan/deployment.yaml").read_text(),
+      "Original configuration changed.")
+check(candidate.read_text() == old.replace(anchor,
+    "      harness:\n        kind: nvidia.fabric.openclaw\n"
+    "        settings:\n          interfaces:\n"
+    "            dashboard:\n              port: 18789\n      agent:", 1),
+    "Candidate differs from reviewed edit.")
+verify_plan(json.loads((work / "dashboard-plan.json").read_text()))
+health()
+for unit in ("local-ai-agent-proxy.service", "local-ai-agent-relay.socket", "litellm.service"):
+    subprocess.run(["systemctl", "is-active", "--quiet", unit], check=True)
+
+key = Path("/run/local-ai-agent-pilot/credentials/agent.key").read_text().strip()
+check(len(key) == 64, "Agent credential unavailable.")
+env = dict(os.environ, LOCAL_AI_AGENT_KEY=key)
+args = ["--non-interactive", "-o", "json", "--progress", "off",
+        "--state-dir", str(work / "state"), str(candidate)]
+
+with (work / names[0]).open("x") as out, (work / names[1]).open("x") as err:
+    subprocess.run([nc, "plan"] + args, env=env, cwd=work,
+                   stdout=out, stderr=err, check=True)
+verify_plan(json.loads((work / names[0]).read_text()))
+print("Fresh plan: PASS (3 expected changes)", flush=True)
+print("If no agent tasks are running and you accept sandbox replacement,"
+      " type RECREATE-PILOT:", flush=True)
+with open("/dev/tty") as tty:
+    check(tty.readline().strip() == "RECREATE-PILOT", "Cancelled; no apply.")
+
+with (work / names[2]).open("x") as out, (work / names[3]).open("x") as err:
+    r = subprocess.run([nc, "apply"] + args, env=env, cwd=work,
+                       stdout=out, stderr=err)
+print("Apply exit code:", r.returncode, flush=True)
+check(r.returncode == 0, "Apply failed; retain logs. Do not repeat.")
+p = json.loads((work / names[2]).read_text())
+print("Outcome:", p.get("outcome"))
+check(p.get("outcome") == "succeeded", "Apply not confirmed; stop.")
+print("Assistant runtime:", bool(p.get("agents", {}).get("assistant", {}).get("runtimeId")))
+for i in p.get("interfaces") or []:
+    print("Interface:", i.get("sandbox"), i.get("interface"), i.get("port"))
+health()
+subprocess.run(["free", "-h"], check=True)
+PY
+~~~
+
+成功時にdashboard port 18789が結果に記載されることを確認。続いて新runtimeの推論・隔離回帰、OpenShell forward serviceでloopback限定待受、MacからSSHトンネル、token認証・ブラウザ応答確認を行う。tokenは共有しない。今回のコマンドではforwardを開始しない。失敗・結果ファイル存在時は再実行せず、root専用ログと現在stateを保持する。旧stateの上書き、無断destroy、再applyは行わない。backup.stderrが空でなければ原因確認まで停止する。
 
 ## 4. 模擬試験結果（2026-12-13）
 
