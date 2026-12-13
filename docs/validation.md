@@ -420,3 +420,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.30 独立HCL schema/validate再試験成功（2026-12-13）
 
 ユーザー実機：配布SHA-256一致、新規namespace lo up前127.0.0.1 TCP Errno101 Network is unreachable、lo up後内部TCP PASS、別namespace/loのみ・root所有固定bundle・OpenTofu1.13.10・mirror-only init/一時lock PASS。openshell_api.mcp.rules、fabric_agent.mcp.servers.custom_headers等、workspace/sandbox identity/provider attachment schema PASS、dummy HCL validate valid=True/errors0/warnings0。元bundle hash不変・一時project削除PASS。前回RPC応答失敗のlo無効説を強く支持。実gateway/SDK state/credential/plan/apply/外部通信なし。実接続・所有権/削除・native client/TLSは未検証。固定版additional CAがglobal gateway startup設定であることをソース確認。合成HTTP例外/独立planは未承認。[詳細](mcp.md)。
+
+### 5.31 独立live plan限定承認・準備（2026-12-13）
+
+ユーザー承認：合成HTTP例外設計、現用gatewayの管理方式による読取、独立HCL project/planのみ。固定managed Docker gatewayのloopback/認証不要local管理をソース確認、実機照合は未実施。既存キーを読まず、別14004 MCP/14005合成推論、独立5 createのみの候補。実機外Python構文と合成12件PASS（graph、create-only/不許可差分/遅延/owner/版/credential/gateway ref/旧network除外/コマンド拒否）。今回のHCL JSONの実validate・live plan・実機既存状態比較未実施。host networkで固定providerのローカルgateway/engine情報のみ読む設計、OS egress隔離なし。保存plan review専用、apply/サービス/guard変更・実検索は対象外。[詳細](mcp.md)。

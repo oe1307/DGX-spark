@@ -107,6 +107,7 @@
 | P3 独立HCL前提読取・offline schema準備 | bundle0.1.0/OpenTofu1.13.10（root0700）、openshell/fabric provider0.1.0 ARM64、候補bridge割当/14004非listen/独立guard名非競合、専用両unit停止、MemAvailable15 GiB。別net namespace・mirror限定・dummy HCL schema/validate用スクリプト構文/合成7件PASS。実provider検証未実施、plan/apply/既存変更なし。[詳細](mcp.md) |
 | P3 offline schemaのprovider応答失敗 | 配布hash/別namespace/固定bundle・OpenTofu実行版1.13.10・mirror-only init/lock PASS、両provider getProviderSchema応答失敗で停止。固定版は127.0.0.1 TCP gRPC、lo UP/TCP未確認が有力原因（未確定）。別namespace内のみlo有効化・TCP確認後に同じスクリプトで再試験予定。plan/apply/ホスト設定変更なし。[詳細](mcp.md) |
 | P3 独立HCL schema/validate実機成功 | 別namespace lo up前TCP Errno101・後PASS、固定1.13.10/両provider schema/MCP rules/custom_headers/独立ref・validate valid=True errors0 warnings0、元bundle不変/一時project削除PASS。追加CAはgateway起動時のglobal設定と確認。次は使い捨て鍵・合成のみのHTTP例外候補と独立plan承認（実検索TLS要件維持、apply/network変更未承認）。[詳細](mcp.md) |
+| P3 独立live plan限定承認・準備 | 合成HTTP例外設計・既存gateway読取・独立planの承認。固定managed gatewayのlocal管理方式を実config照合する案、既存key不使用の14004合成MCP/14005模擬推論、固定owner/generationの5 create限定、元状態前後比較。構文/合成12件PASS、実機未実施。apply/guard/service/実検索は対象外。[詳細](mcp.md) |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
