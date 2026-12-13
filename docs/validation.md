@@ -191,6 +191,10 @@ proxy SHA-256 OK、Firewall snapshot PASS、agent.key/master.key encrypted round
 
 固定installer SHA-256 OK、独立network namespaceの初回作成/再実行/drift拒否PASS、local-ai-pilot-guard.service active/enabled、現行2ルール維持（accept 859 packets/512180 bytes、drop 13 packets/780 bytes）、vLLM HTTP200、Guard boot service PASS。boot時の順序、永続relay依存、再起動試験は未実施。
 
+### P2 永続proxy/relay unit準備（2026-12-13、ユーザー実機出力）
+
+固定installer照合、bash -n、proxy SHA-256 OK、material active、OpenClaw/vLLM HTTP200、Persistent inference units staged PASS。新proxy/relayはinactive、socket未enable。暗号化credential読込と既存ファイル一致を確認。切替、/run消失時の復元、再起動、実推論・隔離回帰は未検証。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

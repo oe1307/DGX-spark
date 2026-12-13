@@ -60,6 +60,7 @@
 | P2 DGX永続化preflight | Docker/LiteLLM enabled、基準3コンテナ unless-stopped。pilot 4 unit transient、/run tmpfs、credential 0600、guard 2ルール。次は[boot素材退避](agent-proxy.md)とsystemd-creds host暗号化往復。実機永続化・再起動未実施 |
 | P2 boot素材退避成功 | proxy SHA-256、guard、agent/master暗号化往復、vLLM HTTP200すべてPASS。host key非暗号化媒体警告あり。[専用guard起動unit](agent-proxy.md)を準備。現行ルール・サービス変更なし、永続unit・再起動未実施 |
 | P2 専用guard起動unit成功 | 独立namespace試験PASS、active/enabled、従来guard維持、vLLM HTTP200。次は[永続proxy/relay unit準備](agent-proxy.md)。切替・再起動未実施 |
+| P2 永続推論unit準備成功 | material active、暗号化credential読込・一致、OpenClaw/vLLM HTTP200。新proxy/relayはinactive、未enable。[承認付き切替スクリプト](configs/agent-pilot-cutover-inference.sh)を準備。切替・切戻し・再起動未実施 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

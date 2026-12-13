@@ -1527,7 +1527,9 @@ BASH
 
 既存nftables.serviceの起動や既存Docker/SSH/推論サービスの停止・変更は行わない。DefaultDependencies=no、RequiresMountsFor、After=local-fs.target/nftables.service、Before=relay socket/serviceとshutdown.targetを用い、通常のsocketの起動順序と衝突しないよう設計。nftables.serviceは依存として起動しない。ExecStopでguardを消さない。今後の永続relayにはRequires/Afterでguard成功を必須とする。**現段階では既存の一時relayにはこの依存は追加されず、guard unitだけが自動起動対象となる。** 実機のboot順序、再起動後復旧、継続的なrule drift検知は未検証。自動起動を取り消す場合は `sudo systemctl disable local-ai-pilot-guard.service`（guardの削除は不要）。失敗時は途中ファイルを保持し、再実行・再起動はしない。
 
-### 3.34 永続proxy/relay unitの準備（次の作業・未実施）
+### 3.34 永続proxy/relay unitの準備（実機成功）
+
+2026-12-13のユーザー実機出力：固定installer SHA-256 OK、bash -n成功、退避proxy照合OK、material active、OpenClaw/vLLM HTTP200、Persistent inference units staged PASS。暗号化credentialのsystemd読込と既存ファイル一致を確認。新proxy/relayはinactive、未enable。旧一時unit・既存推論・UIを維持。/runが空の場合の復元は未検証。
 
 [installer](configs/agent-pilot-stage-inference.sh)を固定commitから取得し、SHA-256とbash構文を確認後、rootで既存WORKを引数に実行する。既存guard・一時unitの稼働、固定proxy、暗号化credentialの保護、現行2ルールを確認。既存proxyの非root User/Groupとvenvを保持する。既存のtransient unitと異なる名前で以下を新規作成する。
 
@@ -1535,7 +1537,13 @@ BASH
 - local-ai-pilot-proxy.service: 既存の非root・制限・localhost待受を維持。material、guard、LiteLLMに依存。
 - local-ai-pilot-relay.socket/service: 専用IP/port・FreeBind・DynamicUserを維持。guardにBindsTo/After、proxyにRequires/After。socket起動直前にもguardを照合。socketのDefaultDependencies=noでproxyとの起動順序循環を避ける設計。
 
-systemd-analyze verify後に新規unitを配置し、daemon-reload、materialのみ起動する。実systemdの暗号化credential読み込みと既存ファイル一致を確認するが、/runが空の状態の復元とboot順序はまだ未試験。新proxy/relayはinactive、socketはdisabledのまま。現在の一時サービス・エージェント・推論コンテナを止めず、切り替えも行わない。現段階ではguardのみ自動起動対象。新unitが既に存在する場合は中止する。実機未検証。次はタスク終了確認・ユーザー承認後の短時間の推論経路切り替え、401/401/200とlocal-fast、OpenClaw推論の回帰試験、enableを行う。異常時は新サービスを停止し、保存済み一時unit構成での復旧を検討する。rootの並行操作によるguard変更や再起動後runtimeの復旧は別工程。
+systemd-analyze verify後に新規unitを配置し、daemon-reload、materialのみ起動する。実systemdの暗号化credential読み込みと既存ファイル一致を確認するが、/runが空の状態の復元とboot順序はまだ未試験。新proxy/relayはinactive、socketはdisabledのまま。現在の一時サービス・エージェント・推論コンテナを止めず、切り替えも行わない。現段階ではguardのみ自動起動対象。新unitが既に存在する場合は中止する。上記準備は実機成功済み。次はタスク終了確認・ユーザー承認後の短時間の推論経路切り替え、401/401/200とlocal-fast、OpenClaw推論の回帰試験、enableを行う。異常時は新サービスを停止し、保存済み一時unit構成での復旧を検討する。rootの並行操作によるguard変更や再起動後runtimeの復旧は別工程。
+
+### 3.35 永続proxy/relayへの切り替え（次の作業・未実施）
+
+[切り替えスクリプト](configs/agent-pilot-cutover-inference.sh)を固定commitから取得し、SHA-256・bash構文を確認してrootでWORKを引数に実行する。現行guard、unit原本との一致、credential復号一致、旧一時unitの稼働、新unit未起動・socket disabled、vLLM/OpenClaw HTTP、proxyとrelayのそれぞれ401/401/200・local-fastを先に確認する。認証情報の値・応答本文は出力しない。旧unit定義をroot専用inference-cutoverに退避し、実行中のagent taskがなく一時的な推論中断を許容する場合のみCUTOVER-INFERENCEと入力する。
+
+旧relay socket/service、旧proxyのみを停止し、14001の空きとguardを確認して新relay.socketを起動する。新proxy/relayのHTTP認証・model catalog、guard、vLLM/OpenClaw HTTP、unit状態が成功した場合のみ新relay.socketをenable。guard/credential material/proxyは依存で起動する。OpenClaw runtime・sandbox・gateway・model・既存UIは停止・再applyしない。失敗・INT/TERM時には新socketをdisable、新unitを停止、guardとportを確認して旧一時unitの再起動・同じ設定での再生成を試みる。guard不一致・port競合・旧unit不整合等では中止する。切り戻し自体も実機未検証で、成功を保証しない。失敗時は再起動せず、途中成果を保持する。新経路でのOpenClaw実推論はブラウザで別途確認する。boot順序、/runからの復元、runtime/forward自動復旧、隔離回帰はまだ未検証。
 
 ## 4. 模擬試験結果（2026-12-13）
 
