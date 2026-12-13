@@ -83,6 +83,7 @@
 | P3 一時MCP実機試験を承認 | ユーザーがmcppilot一時追加・実MCP試験・限定削除とdashboard安全停止/apply再planの残存リスクを了承。既存assistant置換・モデル変更・network緩和は対象外。追加専用一時スクリプト構文・ローカル20項目PASS（結果判定12・模擬workflow8）、前12/後8 GiBの暫定閾値、異常時停止・自動retry/削除なし。実機applyは未実施 |
 | P3 mcppilot一時追加成功 | fresh backup/plan/credential・guard/health PASS、apply exit 0/succeeded・3 createのみ、既存assistant runtime/コンテナID維持、candidate-after変更0、認証/catalog PASS。MemAvailable 15.98→14.50 GiB、Swap 581 MiB、vmstat後続4区間si/so 0。次は[実MCP試験](mcp.md)（未実施、試験スクリプト合成20ケースPASS）。限定削除未実施、試験中は再起動/dashboard再起動を避ける |
 | P3 実MCP回答照合成功・事後確認停止 | invoke exit 0、Fabric/Agent succeeded、marker一致、unavailable報告なし。native trace前後0ファイル、事後credential/guard/3サービス200、Proxy catalog FAIL（正規キーHTTPコード未取得）、Relay/メモリ/コンテナID事後確認未到達。次は[読み取り診断](mcp.md)（一時state探索・HTTPコード、ローカル22ケースPASS、実機未実施）。再invoke/applyなし、限定削除未実施 |
+| P3 既存推論経路再確認成功・限定削除準備 | 保存済みmarker一致、credential/guard/3サービス200、Proxy/Relay 401/401/200・local-fast、state/config/container ID不変。前回catalog失敗再現せず原因不明、native trace 0ファイル・未確認。MemAvailable 14 GiB/Swap 581 MiB。再invoke/plan/applyなし。次は[限定削除](mcp.md)（一時スクリプト構文・判定25件PASS、実機未実施） |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
