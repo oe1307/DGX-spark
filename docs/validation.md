@@ -356,3 +356,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.14 検索仲介の実機オフライン試験・wire試験準備（2026-12-13）
 
 ユーザー実機結果：仲介/試験ファイルのSHA-256一致、既存Gateway venvでASGITransport/MockTransportの35件すべてPASS、1.888秒。asyncio debug slow task 0.143秒の診断は試験失敗ではない。追加install・外部検索・listenerなし。実機外の追加wire試験では一時loopback Uvicornと合成HTTP上流を使用し7判定群PASS（Starlette 0.50.0/httpx 0.28.1/Uvicorn 0.48.0/h11 0.16.0）。4並列中上流GET1回、audit対応、listener/app再作成・DB再open、redirect拒否と失敗後再使用拒否を含む。実機wire、実SearXNGへの仲介経由接続、OpenClaw、独立UID/資格情報/network grant/恒常化・クラッシュ耐久性は未検証。[詳細](mcp.md)。
+
+### 5.15 検索仲介の実機loopback wire試験成功（2026-12-13）
+
+ユーザー実機結果：check_search_mcp_wire.pyのSHA-256一致、既存Gateway venv、Starlette 1.10.0/httpx 0.29.0/Uvicorn 0.56.0/h11 0.16.0。7判定群PASS（認証/Host/Origin、MCP lifecycle・単一tool・GET拒否、未承認・不一致拒否、4並列中合成GET1回、上流前commitとaudit ID対応、listener/app再生成・DB再openで使用済み拒否、redirect拒否と失敗後再使用拒否）。一時listener閉鎖。実機オフライン35件と合わせ仲介試作単体の試験完了。実SearXNGへの仲介経由検索、OpenClaw実接続、独立UID/credential/network/恒常service、OS再起動や電源断の耐久性は未検証。次は独立service用読取事前確認。[詳細](mcp.md)。

@@ -44,6 +44,7 @@ HF revisionはモデル取得時に明示固定していないため、今後の
 | 項目 | 確認値・状態 |
 |---|---|
 | LiteLLM | 1.113.4（Gateway venvのpip show、2026-12-13）。requirements.lock.txtの内容は未採取。Gateway venv Python 3.15.3（2026-12-13実機version出力） |
+| 検索MCP仲介試験の既存Gateway venv依存 | Starlette 1.10.0、httpx 0.29.0、Uvicorn 0.56.0、h11 0.16.0（2026-12-13実機wire試験時の出力）。専用service/venv未導入、追加installなし |
 | LiteLLM API | local-fast、Chat Completionsで動作確認 |
 | Open WebUI | ghcr.io/open-webui/open-webui:mainから取得、動作済みローカルタグlocal/open-webui:spark-verified |
 | Open WebUI version / digest / image ID | 0.14.0（/api/version）、image ID `sha256:e395a16445712837b23b3ac3a23b9c02040a06b0db9fb6a5b95e68893ee5ee6c`、上流RepoDigest `ghcr.io/open-webui/open-webui@sha256:e395a16445712837b23b3ac3a23b9c02040a06b0db9fb6a5b95e68893ee5ee6c`（2026-12-13）。ローカルタグはグローバルに解決できない |

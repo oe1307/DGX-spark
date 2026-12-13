@@ -98,4 +98,8 @@
 
 ## D15：検索専用MCPは固定上流の仲介で検証する
 
-**状態：候補（2026-12-13、SearXNG JSON再確認PASS、MCP限定ASGI/SQLite試作のオフライン35件PASS、実機未導入・構成変更未承認）。** 現用SearXNGと推論系を変更せず、独立の検索専用仲介（単一search_web、固定上流、引数/サイズ/回数/時間制限、独立資格情報・実行証跡）を第一候補とする。先に模擬上流で拒否と応答を確認。直接SearXNGへの広いRESTアクセスや汎用egressは採らない。外部検索には非機密・限定用途の明示許可が必要。固定版のstreamable-http/network method/tool制限と認証の実機互換性は未確認、stdio案も比較する。恒常sandboxは既存assistantを置換しない案を検討し、正本YAML・gate・復旧・credential ownershipを整合させる。ネットワーク・サービス・sandboxの変更は別途承認。[設計候補](mcp.md)。
+**状態：候補（2026-12-13、SearXNG JSON再確認PASS、MCP限定ASGI/SQLite試作の実機オフライン35件・loopback wire 7判定群PASS、service未導入・構成変更未承認）。** 現用SearXNGと推論系を変更せず、独立の検索専用仲介（単一search_web、固定上流、引数/サイズ/回数/時間制限、独立資格情報・実行証跡）を第一候補とする。先に模擬上流で拒否と応答を確認。直接SearXNGへの広いRESTアクセスや汎用egressは採らない。外部検索には非機密・限定用途の明示許可が必要。固定版のstreamable-http/network method/tool制限と認証の実機互換性は未確認、stdio案も比較する。恒常sandboxは既存assistantを置換しない案を検討し、正本YAML・gate・復旧・credential ownershipを整合させる。ネットワーク・サービス・sandboxの変更は別途承認。[設計候補](mcp.md)。
+
+## D16：検索仲介の恒常化は独立UID・管理者所有実行環境から検討する
+
+**状態：候補（2026-12-13、未承認・未適用）。** 実機単体試験は既存Gateway venvで成功したが、新サービスはホーム配下venv/既存推論キーを流用せず、専用非ログインUID・root所有venv/コード・private DB・独立credentialを候補とする。最初はloopback限定、承認を作らないhost-only検証。MCP用別ネットワーク経路はHost検査・認証付きMCP強制・TLS/guardを設計後、別承認。代替は既存ユーザーvenvでの恒常化（信頼境界混同）、専用コンテナ（image/build/network等の追加管理）、別deployment（ownership/資源/復旧の検証が必要）。OS Pythonと依存の互換性、systemd強制、専用port/名前の空き、approval/audit/sessionの恒常管理は未確認。先に読取preflightを実施し、依存導入やservice作成の承認を得る。[詳細](mcp.md)。
