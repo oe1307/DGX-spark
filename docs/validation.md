@@ -303,4 +303,4 @@ curl -fsS http://127.0.0.1:4000/v1/chat/completions \
 
 ### 5.1 MCP追加候補planの初回実機試行（2026-12-13）
 
-設定/state退避PASS。元YAMLのplan前後ともexit 0、planned、complete=true、changes 0、deferred/unverified/warnings 0、既存assistant runtime ID一致。追加候補planのみexit 1、エラー詳細未取得。applyなし。事後vLLM/Open WebUI/OpenClaw HTTP200、MemAvailable 16 GiB・Swap 581 MiB（実行前後の表示値同じ）、vmstat 1 5の初回累積値を除く4区間でsi/so 0。追加sandboxは起動しておらず、負荷・MCP実行・候補互換性は未確認。次は[mcp.md](mcp.md)の保存済みエラー診断。
+設定/state退避PASS。元YAMLのplan前後ともexit 0、planned、complete=true、changes 0、deferred/unverified/warnings 0、既存assistant runtime ID一致。追加候補planのみexit 1、エラー詳細未取得。applyなし。事後vLLM/Open WebUI/OpenClaw HTTP200、MemAvailable 16 GiB・Swap 581 MiB（実行前後の表示値同じ）、vmstat 1 5の初回累積値を除く4区間でsi/so 0。追加sandboxは起動しておらず、負荷・MCP実行・候補互換性は未確認。後続の保存済みJSON読み取りで原因特定：adapterがnative/per-server MCP tool-filter supportを宣言していないためlocalprobe.allowed_toolsを拒否。stdio MCP実行は未確認。次は[mcp.md](mcp.md)に従い該当ブロックだけを除く再plan（未実施）。
