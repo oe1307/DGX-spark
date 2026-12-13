@@ -42,8 +42,23 @@
 | 構築前 | 121 | 6.6 | 97 | 18 | 115 | 0 |
 | Qwen起動・Tool Calling後 | 121 | 106 | 12 | 4.1 | 15 | 4.6 |
 | LiteLLM・Open WebUI追加後 | 121 | 105 | 6.8 | 10 | 15 | 5.0 |
+| SearXNG追加後・P0再確認（2026-12-13） | 121 | 107 | 3.5 | 12 | 14 | 5.0 |
 
-QwenのDocker statsは4.744 GiB/121.7 GiB、CPU 3.09%、PIDS 240、Block I/O 80.8 GB/110 GB（単一時点）。GPU統合メモリ全体の消費を表していない可能性。SearXNG追加後の最新総合メモリ値とvmstatのsi/soは未採取。
+QwenのDocker statsは4.744 GiB/121.7 GiB、CPU 3.09%、PIDS 240、Block I/O 80.8 GB/110 GB（単一時点）。GPU統合メモリ全体の消費を表していない可能性。P0再確認時のvmstat 1 5は初回の起動後累積平均を除く4区間でsi/soとも0。Swap使用量が残っていても、この短い観測では継続的なスワップ活動は見られない。ルートFSは3.7 TiB相当、使用198 GiB、空き3.3 TiB、表示使用率6%。長時間負荷中の余裕を保証するものではない。
+
+### P0再確認（2026-12-13、ユーザー提供の読み取り出力）
+
+| 項目 | 結果 |
+|---|---|
+| LiteLLM systemd | active / enabled |
+| Qwen・Open WebUI | コンテナhealthy、Qwen /health HTTP 200 |
+| SearXNG | コンテナ稼働中（JSON API再確認は未実施） |
+| Listen | 4000/8000/8080/8888の全ポートが127.0.0.1 |
+| KV cache使用率 | 観測ログで最大8.9%、処理終了後0.0%。確保容量・最大concurrencyは未取得 |
+| 生成区間 | 38.0～41.8 tokens/s程度の区間を複数観測。混合負荷やその他の区間も含む既存ログであり、新規統一ベンチマークではない |
+| LiteLLM認証 | 未完了。zshのpath特殊変数によるPATH破損でcurl未実行。新規SSHセッションから再試行 |
+
+今回の確認は既存サービスの停止・再構成を伴わない。Web検索・推論・Tool Callingの新規回帰試験、再起動試験、復元試験は未実施。
 
 ## 2. Tool Calling検証方法
 

@@ -14,7 +14,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip freeze > requirements.lock.txt
 ```
 
-既存仮想環境があれば再インストール不要。厳密な版は実機requirements.lock.txtを参照（内容未採取）。`config.yaml`：
+既存仮想環境があれば再インストール不要。実機venvのLiteLLM 1.113.4を [versions.md](versions.md) に記録。requirements.lock.txtの内容は未採取。`config.yaml`：
 
 ```yaml
 model_list:
@@ -158,7 +158,7 @@ sudo /usr/bin/docker compose ps
 sudo /usr/bin/docker compose logs --tail 30
 ```
 
-実機では1.12 GBバックアップ、移行成功。旧コンテナは停止したまま保管。初期ログでWEBUI_SECRET_KEYの新規生成が表示されたためセッション秘密鍵の永続化は別途確認する。実イメージのversion/digestは未採取。将来の再現用にRepoDigestやimage IDを記録。
+実機では1.12 GBバックアップ、移行成功。旧コンテナは停止したまま保管。初期ログでWEBUI_SECRET_KEYの新規生成が表示されたためセッション秘密鍵の永続化は別途確認する。実機APIのversion 0.14.0、上流RepoDigestとimage IDは [versions.md](versions.md) に採取済み。既存Composeへの変更は未実施。
 
 ロールバック（必要時のみ、新旧同時起動不可）：
 

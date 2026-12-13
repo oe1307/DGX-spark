@@ -58,7 +58,7 @@ nvidia-smiだけでなくPyTorch演算も後述の手順で確認した。
 | Tool / Reasoning parser | qwen3_xml / qwen3 |
 | Tensor / Pipeline parallel | 1 / 1 |
 
-Hugging Faceのモデルrevisionは記録・固定されていない。再現性を高めるには実際のキャッシュsnapshotを確認しrevisionを固定する。digestはコンテナの固定であってモデル重みの固定ではない。
+Hugging Faceのキャッシュ上の唯一のsnapshotとrefs/mainが一致するrevision候補は [versions.md](versions.md) に記録済み。稼働中revisionの照合と固定は未実施。再現性を高めるには実際の読み込みrevisionを確認し、別の変更作業として固定する。digestはコンテナの固定であってモデル重みの固定ではない。
 
 ```bash
 sudo /usr/bin/docker pull eugr/spark-vllm-b12x:nightly-20261015

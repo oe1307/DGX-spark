@@ -39,6 +39,7 @@ OS起動時のDocker/LiteLLM、Compose restart policyは設定済み。OS再起�
 
 | 症状 | 原因・対処 |
 |---|---|
+| zshでループ後curl等がcommand not found | pathはPATH連動の特殊変数。ループ変数にendpoint等を使う。誤って上書きした場合は新規SSHセッションを開く。 |
 | docker infoでnewuidmapがない | ZeroBrewのPodmanがPATHで優先。type -a docker、/usr/bin/dockerを利用。 |
 | daemon.jsonがない | 実機では正常。Docker/CDIのGPU確認が成功するなら作成不要。 |
 | groups: cannot find name for group ID | コンテナ内group名欠落。実機では支障なし。 |
@@ -91,7 +92,7 @@ sudo /usr/bin/docker image inspect docker.io/searxng/searxng:latest --format '{{
 ls ~/.cache/huggingface/hub/models--nvidia--Qwen3.8-Flash-Next-FP4-Local/snapshots
 ```
 
-Open WebUI/SearXNGの厳密なイメージ参照、LiteLLM版、モデルrevisionは今後記録。更新前にバックアップ、回帰テスト。稼働中にむやみにlatestへ更新しない。
+Open WebUI/SearXNGの稼働RepoDigest・image ID、LiteLLM版は [versions.md](versions.md) に採取済み。モデルrevisionはキャッシュ候補のみ取得、稼働revisionの確定・固定は未実施。更新前にバックアップ、回帰テスト。稼働中にむやみにlatestへ更新しない。
 
 ## 5. セキュリティ
 

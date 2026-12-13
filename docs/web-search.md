@@ -73,7 +73,7 @@ sudo /usr/bin/docker compose ps
 sudo /usr/bin/docker compose logs --tail 30
 ```
 
-起動ログはSearXNG 2026.12.12-24d2ed53d。latestタグのdigestは未採取。再現・更新時は現在のイメージを確認。
+起動ログはSearXNG 2026.12.12-24d2ed53d。稼働中イメージのRepoDigest・image IDは [versions.md](versions.md) に採取済み。Composeでのdigest固定は未実施。再現・更新時は現在のイメージを確認。
 
 ## 2. 検索API検証
 

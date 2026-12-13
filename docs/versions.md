@@ -17,18 +17,19 @@
 | Docker Compose / Buildx | 5.2.0 / 0.35.0 |
 | containerd.io | 2.2.5 |
 | NVIDIA Container Toolkit | 1.20.2 |
-| Host Python | 未採取（コンテナ内Pythonとは別） |
+| Host Python（シェルのpython3） | 3.15.3（2026-12-13採取。OS標準Python・Gateway venvの版とは区別） |
 
 ## 2. 推論モデル・コンテナ
 
 | 項目 | 確認値 |
 |---|---|
 | Qwen HF repo ID | nvidia/Qwen3.8-Flash-Next-FP4-Local |
-| Qwen HF revision | **未採取・未固定** |
+| Qwen HF revision | キャッシュ上の唯一のsnapshotとrefs/mainが `b9ce18a6887e18c089fdea8509a33e63429a3300` で一致。稼働中のrevisionとの照合・固定は未実施 |
 | Qwen weight / KV | QAD NVFP4、MXFP8等の混合精度 / FP8 KV |
 | Qwen API設定 | Context 65536、2 sequences、MTP 4 |
 | Qwen image tag（取得時） | eugr/spark-vllm-b12x:nightly-20261015 |
 | Qwen image digest（Compose固定） | sha256:03a956544e9f9b4b7ba91690469fbe7848bdbef29a7d2e0f5788368467bb3595 |
+| Qwen稼働イメージID・RepoDigest | 2026-12-13採取：image ID `sha256:03a956544e9f9b4b7ba91690469fbe7848bdbef29a7d2e0f5788368467bb3595`、RepoDigest `eugr/spark-vllm-b12x@sha256:03a956544e9f9b4b7ba91690469fbe7848bdbef29a7d2e0f5788368467bb3595`（固定値と一致） |
 | vLLM version | 0.1.dev21830+g8244d1c44.d20261015 |
 | API fingerprint | vllm-0.1.dev21830+g8244d1c44.d20261015-87bc3a94 |
 | コンテナ内Python / PyTorch | 3.12.3 / 2.13.0+cu130 |
@@ -42,14 +43,14 @@ HF revisionはモデル取得時に明示固定していないため、今後の
 
 | 項目 | 確認値・状態 |
 |---|---|
-| LiteLLM | ホストのvenv、requirements.lock.txt生成済み（内容・正確なversion未採取） |
+| LiteLLM | 1.113.4（Gateway venvのpip show、2026-12-13）。requirements.lock.txtの内容・venv Python版は未採取 |
 | LiteLLM API | local-fast、Chat Completionsで動作確認 |
 | Open WebUI | ghcr.io/open-webui/open-webui:mainから取得、動作済みローカルタグlocal/open-webui:spark-verified |
-| Open WebUI version / digest / image ID | 未採取。ローカルタグはグローバルに解決できない |
+| Open WebUI version / digest / image ID | 0.14.0（/api/version）、image ID `sha256:e395a16445712837b23b3ac3a23b9c02040a06b0db9fb6a5b95e68893ee5ee6c`、上流RepoDigest `ghcr.io/open-webui/open-webui@sha256:e395a16445712837b23b3ac3a23b9c02040a06b0db9fb6a5b95e68893ee5ee6c`（2026-12-13）。ローカルタグはグローバルに解決できない |
 | SearXNG version | 2026.12.12-24d2ed53d（起動ログ） |
 | SearXNG image | docker.io/searxng/searxng:latest |
-| SearXNG digest / image ID | 未採取・Composeでは未固定 |
-| OpenCode / NemoClaw / Hermes / DeepSeek | 未導入。バージョンは実際の導入時に記録 |
+| SearXNG digest / image ID | image ID `sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0`、RepoDigest `searxng/searxng@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0`（2026-12-13採取）。Composeへのdigest固定は未実施 |
+| OpenCode / NemoClaw / Hermes / DeepSeek | 未導入。候補クライアントMacはDarwin arm64、OpenCodeはPATH上で未検出。実際の導入時に版を記録 |
 
 OpenCode v2.5.1は2026-12-13に公式リリースを確認した導入候補であり、実機インストール済みではない。配布ファイルとSHA-256は [opencode.md](opencode.md) を参照。
 
@@ -120,7 +121,7 @@ sudo /usr/bin/docker logs qwen38 2>&1 \
   | grep -Ei 'KV cache (size|memory)|available KV cache|maximum concurrency|GPU KV cache|model loading.*memory' | tail -30
 ```
 
-- SearXNG追加後のメモリ・Swap活動、SSDの現空き容量、KV cache容量を [validation.md](validation.md) に追記する。
+- SearXNG追加後のメモリ・Swap活動・SSD容量は [validation.md](validation.md) に追記済み。KV cacheの使用率は採取済みだが確保容量は未取得。容量・最大concurrencyの初期化ログを追加確認する。
 - Open WebUI管理画面で検索結果数、取得文字数、ローダーtimeout・並列数、Function Calling、組み込みツール、システムプロンプト、Cookie転送の最終保存値を確認し [web-search.md](web-search.md) と [gateway-webui.md](gateway-webui.md) に反映する。キーの画面や設定DBの生データは公開しない。
 - OS再起動後の起動確認と復元試験はメンテナンス時に別途実施し、結果を [handoff.md](handoff.md) に反映する。
 

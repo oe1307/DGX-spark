@@ -4,9 +4,10 @@
 
 ## 1. P0：現状と認証の確認（Sparkで実行）
 
-まず [handoff.md](handoff.md)、[versions.md](versions.md)、[operations.md](operations.md) の採取手順を実施する。以下は追加の読み取り中心の確認。管理ユーザーの信頼できるシェルで実行し、エージェントには実行させない。現行 .env が信頼できるシェル形式であることを前提とし、出力にキーや設定全体を含めない。通信先はlocalhostのみ。
+まず [handoff.md](handoff.md)、[versions.md](versions.md)、[operations.md](operations.md) の採取手順を実施する。以下は追加の読み取り中心の確認。2026-12-13のP0ログでサービス稼働、メモリ、イメージID/digest等は採取済み。zshでは path がPATH連動の特殊変数なのでループ変数に使用しない。誤って上書きした場合は新規SSHセッションを開始する。管理ユーザーの信頼できるシェルで実行し、エージェントには実行させない。現行 .env が信頼できるシェル形式であることを前提とし、出力にキーや設定全体を含めない。通信先はlocalhostのみ。
 
 ~~~bash
+/bin/bash <<'BASH'
 (
   set +x
   cd "$HOME/local-ai/gateway" || exit 1
@@ -43,11 +44,12 @@ for label, token in [("no key", None), ("invalid key", "invalid-probe"), ("confi
         print(label, "request failed")
 PY
 )
+BASH
 ~~~
 
 正規キー200・local-fastあり、キーなし/不正キー401または403を期待する。/v1/models の認証だけで推論APIの全経路の安全性を保証しない。異常なら先に原因を調べる。DBの表示は設定の手掛かりであり、DB稼働・仮想キー利用可能性を保証しない。マスターキーのみの現行テンプレートからは仮想キーの利用を断定できない。
 
-Sparkのメモリ・Swap、実際のdigest、HF revision、UI設定の採取は [versions.md](versions.md) に従う。さらにクライアント候補で uname -sm、command -v opencode、既存OpenCodeがあればバージョンを確認する。既存OpenCode設定・保存済みアカウント・プラグインの有無は値を出さず確認する。OS再起動は別作業とする。
+Sparkのメモリ・Swap、実際のdigest、HF revision、UI設定の採取は [versions.md](versions.md) に従う。クライアント候補Macは uname -sm が Darwin arm64、command -v opencode は出力なし（2026-12-13）。PATH外の既存バイナリは未確認。既存OpenCode設定・保存済みアカウント・プラグインの有無は値を出さず確認する。OS再起動は別作業とする。
 
 ## 2. 配置・セキュリティ
 
@@ -66,7 +68,7 @@ ssh -N -o ExitOnForwardFailure=yes \
 
 ## 3. バージョン固定・導入候補
 
-GitHubの [v2.5.1 release](https://github.com/anomalyco/opencode/releases/tag/v2.5.1)（2026-12-09 UTC公開、2026-12-13確認）を初回候補とする。既存のインストールを上書きせず、専用ディレクトリへ展開する。実機導入済みバージョンではない。
+GitHubの [v2.5.1 release](https://github.com/anomalyco/opencode/releases/tag/v2.5.1)（2026-12-09 UTC公開、2026-12-13確認）を初回候補とする。既存のインストールを上書きせず、専用ディレクトリへ展開する。クライアントMacでの取得・版確認だけはP0の認証分離と並行して実行可能。Gateway接続やエージェントによる操作は非管理キー・隔離確認後に行う。実機導入済みバージョンではない。
 
 | 配布ファイル | GitHub release assetのSHA-256 |
 |---|---|

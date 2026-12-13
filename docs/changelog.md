@@ -24,6 +24,7 @@
 | GitHub引き継ぎ記録 | READMEとdocs 8ファイルを整備（commit a605b4a）。実機の設定・調査・ログ由来の結果・ロードマップを記録 |
 | GitHub追加整備 | AGENTS.md、.gitignore、handoff、versions、decisions、security、changelog、設定テンプレートを追加。ドキュメント整備のみで実機変更はない |
 | P0/P1引き継ぎ・OpenCode準備 | 公式V2設定・v2.5.1 release assetのdigestを確認。認証・隔離の前提、読み取り専用設定例、段階検証を[opencode.md](opencode.md)に追加。JSON構文と追加リンクの静的確認のみ。実機アクセスなし、既存サービス変更なし、インストール・認証分離・動作検証は未実施 |
+| P0実機再確認 | ユーザーの読み取りログから4サービス稼働・localhost待受・vLLM health 200、MemAvailable 14 GiB、Swap 5 GiB（4区間si/so 0）、SSD空き3.3 TiB、稼働イメージID/RepoDigest、LiteLLM 1.113.4、Open WebUI 0.14.0、シェルPython 3.15.3を記録。HFキャッシュrevision候補採取、稼働revision・KV確保容量は未確定。Mac Darwin arm64・OpenCode PATH未検出。zshのpath変数による認証確認失敗を特定、再確認手順を明示。サービス設定・実機インストール変更なし |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
