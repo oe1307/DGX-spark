@@ -93,6 +93,7 @@
 | P3 検索仲介の実機wire試験成功・独立service設計 | SHA-256一致、Starlette 1.10.0/httpx 0.29.0/Uvicorn 0.56.0/h11 0.16.0、7判定群PASS、一時listener閉鎖。既存サービス変更・外部検索なし。独立UID/管理者所有venv・loopback限定・独立credential/DBを候補化、Host/relayと認証付きMCP grantの整合未検証。次は[読取事前確認](mcp.md)、service未導入 |
 | P3 独立service preflight成功・専用依存staging準備 | OS Python3.12.3/venv/ensurepip、主要9依存のRequires-Python整合、systemd255、14002/候補unit/user/path競合なし、MemAvailable約15 GiB/Swap581 MiB。通常ユーザーの新規一時venv・PyPI wheel限定取得・9版固定と全解決版hash lock・offline install/35+7回帰を準備（構文・合成wheel判定9件PASS）。実機stage/恒常service未実施、ユーザー実行による限定了承・恒常化は別承認。[詳細](mcp.md) |
 | P3 Python3.12依存staging成功・host-only service準備 | 10 wheel取得/hash lock/offline導入・pip check・10版一致、35/35（1.305秒）・7/7 PASS、typing-extensions4.16.0追加。既存設定・実検索変更なし。候補launcherの合成4判定、unit構文verify PASS。実上流を無効化した一時serviceは未承認/未適用。次はwheel hash確認・新規専用serviceの明示承認。[詳細](mcp.md) |
+| P3 独立host-only serviceの限定導入承認 | 専用user/venv/credential/新規unit作成、loopback限定一時起動・検証・停止をユーザー明示承認。既存サービス変更/firewall変更/外部検索/NemoClaw applyは範囲外。wheel hash/lock具体値の共有待ち、実機導入なし。[詳細](mcp.md) |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
