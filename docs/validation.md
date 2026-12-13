@@ -392,3 +392,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.23 socket activation切替の限定承認・準備（2026-12-13）
 
 ユーザー明示承認：専用unit退避/差替え、socket activation/PrivateNetwork変更、一時起動/検証/停止。既存推論系/kernel/firewall/外部検索/NemoClaw applyは対象外。実機外で切替スクリプト構文・合成判定22件PASS（旧ログ、埋込みhash/制限、Features、衝突、停止、退避差替え、合成workflow）、継承FD/seccomp実通信9件再試験PASS（fork DeprecationWarningあり）。実機systemd255への適用・PrivateNetwork/seccomp/UID強制・事後比較未実施、BPF_FRAMEWORK符号は実機切替時に採取予定。既存UID/venv/credential・旧ログ保全、root-only baseline保存、両unit停止を条件にする。実検索/恒常運用/OpenShell接続未検証。[詳細](mcp.md)。
+
+### 5.24 socket activation実機成功・専用UNIX socket egress試作（2026-12-13）
+
+ユーザー実機結果：-BPF_FRAMEWORK、切替SHA-256一致、旧失敗証跡/immutable files/専用credential/旧unit退避、実機verify。単一loopback listener・専用UID/GID/capabilityなし/NoNewPrivs、別net namespace(loのみ)・seccomp・新規INET拒否・activation FD、MCP auth401/401・Host/Origin/単一tool/未承認拒否、private DB approval0/denied2/request ID、journalキー/合成query非混入、両unit停止未enable/port閉鎖、専用immutable filesと既存fresh baseline前後比較PASS、4サービス200/Proxy・Relay401/401/200/local-fast維持。MemAvailable15.95→15.89 GiB。host-only実機試験完了、実上流なし。実機外固定egress仲介9件PASS（ASGI/MockTransport、実UDSと子seccompの組合せで両Store消費/再利用拒否、合成上流のみ、同一OS UID）。実機別UID/permission/launcher/unit、egressプロセスOS宛先制限、実検索、OpenShell接続、恒常化未検証。次は限定承認とegress導入手順。[詳細](mcp.md)。

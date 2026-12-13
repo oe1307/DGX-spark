@@ -100,6 +100,7 @@
 | P3 固定port制限の強制失敗確認 | 保存ログで14003 bind成功による拒否assertionと確定、後続14002/IPv6未到達。本体loaded/inactive/static/PID0、14002非listen、cgroup2fs。旧port0原因の説明訂正、固定版BPF実装を確認。原因は未確定、PID1 Features/kernel config/関連ログを読取確認へ。設定緩和・再起動・再試行なし。[詳細](mcp.md) |
 | P3 BPF設定確認・socket activation代替試作 | PID1 version/制限property・kernel BPF関連5項目y、Features省略でBPF_FRAMEWORK未確定。継承loopback FD+PrivateNetwork/AF_UNIX限定案、実seccomp併用ローカル9件PASS、候補2unit構文verify PASS。実機隔離/起動未検証、専用unit差替え/socket追加は別承認。[詳細](mcp.md) |
 | P3 socket activation限定変更承認・切替準備 | 専用unit退避/差替え・socket追加・PrivateNetwork・一時起動/検証/停止の明示承認。既存venv/UID/credential再利用、旧ログ/hash照合・退避、新baseline保存、namespace/seccomp/認証/audit・両unit停止検査スクリプト。構文・切替22件＋継承FD/seccomp9件再試験PASS、実機未適用。[詳細](mcp.md) |
+| P3 socket activation実機成功・限定egress試作 | -BPF_FRAMEWORKでsocket bind制限ビルド時非対応確認。専用unit差替え、loopback/UID/net namespace/seccomp/MCP拒否/audit/両unit停止・既存baseline比較PASS、MemAvailable15.95→15.89 GiB。実上流無効のhost-only完了。別UID/専用UNIX socket/独立approvalの固定egress試作9件PASS（実UDS/子seccomp・合成上流）。実機egress/実検索/恒常化未承認・未実施。[詳細](mcp.md) |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
