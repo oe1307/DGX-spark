@@ -56,6 +56,7 @@
 | P2 dashboard forward背景起動成功 | 一時systemd unit active、127.0.0.1:18789のみ、OpenClaw/vLLM HTTP200。次は[Mac SSH背景起動](agent-proxy.md)と新token再接続。再起動復旧未検証 |
 | P2 token更新後のUI会話成功 | 既存SSH経路で両UI表示、新tokenでOpenClawログイン・会話成功。新規背景SSHはポート競合で失敗。[既存SSH待受確認](agent-proxy.md)を次工程に設定。旧token拒否・端末終了後の接続・再起動復旧未検証 |
 | P2 Mac既存SSHの背景待受確認 | 同一mux、PPID=1、TTYなし、18080/18789ともloopback限定。新規forward不要。次は[接続維持設定と端末終了後の確認](agent-proxy.md)。再起動復旧未検証 |
+| P2 Mac SSH維持設定確認 | auto/1800/15/6、両UI HTTP200。現在の設定のみ確認、自動再接続は未設定。次は[DGX再起動復旧の現状確認](agent-proxy.md)。実機変更なし |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

@@ -175,6 +175,10 @@ local-ai-openclaw-forward.service active、openshell Listen 127.0.0.1:18789の�
 
 同一SSH muxが127.0.0.1:18789、127.0.0.1:18080、[::1]:18080にListen。PPID=1、TTY=??、STAT=Ss。端末に直接所属せず両ポートの転送を管理していることを確認。実際の端末終了後の再接続、ControlPersist/keepalive、ネットワーク断・再起動後の復旧は未確認。実機固有情報は記録しない。
 
+### P2 Mac側SSH維持設定（2026-12-13、ユーザー実機出力）
+
+ControlMaster auto、ControlPersist 1800、ServerAliveInterval 15、ServerAliveCountMax 6。18080/18789ともHTTP200。ssh -Gによる現在設定の確認であり、既存masterの起動時設定・実際の端末終了後・再起動後の継続は未検証。次はDGX側の永続化前の読み取り確認。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

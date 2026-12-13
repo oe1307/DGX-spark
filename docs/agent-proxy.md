@@ -1397,7 +1397,9 @@ done
 
 SSHの待受が既存の端末に所属していないか、loopback限定かを判定する。TTYなしは端末に直接所属しないことの手掛かりであり、ネットワーク断・Macの再起動後の復旧を保証しない。必要なら対象接続の設定と寿命を追加確認する。既存の接続を無差別に終了しない。
 
-### 3.30 Mac側SSH接続維持設定の確認（次の作業・未実施）
+### 3.30 Mac側SSH接続維持設定の確認（実機確認済み）
+
+2026-12-13のユーザー実機出力：ControlMaster auto、ControlPersist 1800、ServerAliveInterval 15、ServerAliveCountMax 6、18080/18789ともHTTP 200。現在のSSH設定ではSSHクライアントセッションがなくなった後の保持時間は30分で、通信断後の自動再接続は設定されていない。keepaliveは応答のない状態をおおむね90秒で検出する。既存masterの起動時設定と実際に端末を閉じた後の継続は未確認。新規転送やSSH設定変更は不要。
 
 Macの端末で以下を実行し、通常使用しているSSH接続先に対する有効設定から、接続共有・アイドル保持時間・keepaliveのみ抽出する。新規SSH接続を開始しない。既存の設定や稼働中masterは変更しない。さらに端末を閉じても両UIへ接続できることを確認する。ssh -Gは現在の設定を表示するため、起動済みmasterが同じ設定で開始したことまでは保証しない。
 
@@ -1413,6 +1415,40 @@ done
 ~~~
 
 実際の端末終了後の再接続・Mac側自動再接続は未検証。DGX側は一時unitと/run内の資格情報に依存しており、再起動前にguardをfail-closedで先行起動する永続化設計、必要な資格情報の安全な保全、gateway/runtime復旧手順の確認が必要。再起動・既存サービス停止はまだ実行しない。
+
+### 3.31 DGX再起動復旧に向けた現状確認（次の作業・未実施）
+
+DGXの実機状態を変更せず、既存サービスの起動設定、Docker restart policy、pilotの一時ファイル/資格情報のパーミッションと格納先、専用guardを確認する。実機WORKへ置換。資格情報の内容・環境変数・フルinspectは表示しない。
+
+~~~bash
+echo '=== Service startup settings ==='
+systemctl show docker.service litellm.service nftables.service \
+  local-ai-agent-proxy.service local-ai-agent-relay.socket \
+  local-ai-agent-relay.service local-ai-openclaw-forward.service \
+  -p Id -p ActiveState -p UnitFileState -p Transient
+
+echo '=== Container restart policies ==='
+sudo /usr/bin/docker inspect \
+  --format '{{.Name}} restart={{.HostConfig.RestartPolicy.Name}} status={{.State.Status}}{{if .State.Health}} health={{.State.Health.Status}}{{end}}' \
+  qwen38 open-webui searxng
+for id in $(sudo /usr/bin/docker ps -q --filter 'label=nemoclaw.nvidia.com/uid'); do
+  sudo /usr/bin/docker inspect \
+    --format 'NemoClaw-managed: restart={{.HostConfig.RestartPolicy.Name}} status={{.State.Status}}' "$id"
+done
+
+echo '=== Storage and credential metadata ==='
+sudo findmnt -n -o TARGET,FSTYPE -T /var/lib/local-ai-nemoclaw-pilot.REPLACE_ME
+findmnt -n -o TARGET,FSTYPE -T /run
+sudo stat -c '%A %U:%G %n' \
+  /run/local-ai-agent-pilot/agent_proxy.py \
+  /run/local-ai-agent-pilot/credentials \
+  /run/local-ai-agent-pilot/credentials/{agent,master}.key
+
+echo '=== Pilot firewall ==='
+sudo /usr/sbin/nft list table inet local_ai_pilot_guard
+~~~
+
+結果を基に、(1) 専用guardをfail-closedでrelayより先に確立し、既存ネットワークルールを変更しない、(2) proxyコードと必要なcredentialを適切に保護された永続領域から提供する（非rootのproxy、LoadCredentialを維持）、(3) 既存Docker/LiteLLM/vLLMの稼働確認を経た上でagent runtimeを同じsandboxで復旧し、破壊的planは拒否する、(4) dashboard forwardをloopback限定で復旧する、という順序を設計する。実際のunit構成、永続credential管理、復旧計画の安全性は未検証。現時点では再起動・サービス停止・firewall変更・永続化の適用は行わない。Mac側の自動再接続は別工程。新sandbox隔離回帰、旧token拒否、バックアップ復元も残作業。
 
 ## 4. 模擬試験結果（2026-12-13）
 
