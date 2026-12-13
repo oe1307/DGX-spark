@@ -1709,7 +1709,7 @@ fi
 
 SSH exit 0は現在のターミナル環境での無人認証成功を示す。LaunchAgent自身の環境・ログイン後の鍵利用・実再接続は別途検証する。失敗時はhost key確認・既存IdentityFile/agent利用等を調査し、host key検証を無効化したり秘密鍵のパスフレーズを勝手に外したりしない。既存forward使用中は停止せず、独立接続を競合しないportで試してから移行を計画する。予定labelやplistが存在する場合も上書きしない。事前確認は実機実施済み。既存の両portのListenを確認、予定label/plist競合なし。既存設定の有無に関わらず非対話SSHはexit 255で失敗。専用鍵による接続へ進んだ。
 
-### 3.42 Mac SSH自動再接続の正式設定（実機成功、Mac再起動未検証）
+### 3.42 Mac SSH自動再接続の正式設定（実機成功）
 
 2026-12-13実機記録。通常のSSH/GitHubは従来のBitwarden SSH Agentを維持する。自動接続用には専用のpassphrase付きEd25519鍵とmacOSキーチェーンを利用。ssh-addはagent refused operationとなったため、IdentityAgent=none、AddKeysToAgent=no、UseKeychain=yesで専用鍵を直接使用する方針に変更した。DGX側のauthorized_keysは既存ファイルを退避して専用公開鍵のみ追記。鍵オプションはrestrict,port-forwarding,permitopen="127.0.0.1:8080",permitopen="127.0.0.1:18789",command="/usr/bin/true"。既存SSHサーバー全体の設定は変更していない。permitopenはlocal forwardingの宛先制限であり、remote forwardingを禁止した証明ではない。負試験・全転送方式の制限は未検証。
 
@@ -1726,9 +1726,11 @@ SSH exit 0は現在のターミナル環境での無人認証成功を示す。L
 - -L 127.0.0.1:18080:127.0.0.1:8080 -L 127.0.0.1:18789:127.0.0.1:18789 USER@SPARK_HOST
 - RunAtLoad=true、KeepAlive=true、ThrottleInterval=15、StandardErrorPathは専用ディレクトリ内
 
-実機では正式job running、同一SSHプロセスのIPv4 loopback 18080/18789のみListen、両HTTP200。正式版のログイン時自動起動・鍵/キーチェーン利用、Mac再起動、正式版のプロセス再起動は未検証。DGX側のOpenClaw runtimeは従来どおり承認付き手動復旧。SSH keyやhost key実値、fingerprint、実機ログは記録しない。
+実機では正式job running、同一SSHプロセスのIPv4 loopback 18080/18789のみListen、両HTTP200。正式版のログイン時自動起動・鍵/キーチェーン利用は3.43節で実機確認。正式版のプロセス強制終了後の再接続と実ネットワーク断の回復は未検証。DGX側のOpenClaw runtimeは従来どおり承認付き手動復旧。SSH keyやhost key実値、fingerprint、実機ログは記録しない。
 
-### 3.43 Mac再起動後の自動接続確認（次の作業）
+### 3.43 Mac再起動後の自動接続確認（実機成功）
+
+2026-12-13実機報告：Mac再起動後の正式jobはrunning・新PID・last exit code (never exited)、同一SSHがIPv4 loopback 18080/18789のみListen、両HTTP200。ログイン時自動起動、専用鍵/キーチェーン認証と両UIのHTTP接続を確認。別portのSIGTERM後再接続試験は既に成功している。正式版の強制終了後再接続・実ネットワーク断、DGX runtimeの無人復旧は未検証・未設定。
 
 作業を保存し、Macのみを通常再起動してログインする。DGXは停止・再起動しない。ログイン後、手動SSHを張る前に次を確認する。手動kickstartも不要。
 
@@ -1745,7 +1747,11 @@ for port in 18080 18789; do
 done
 ~~~
 
-running・両port loopback・HTTP200を確認できれば今回のログイン後自動接続は合格。失敗時は専用SSH stderrログを確認し、host key検証や鍵のpassphraseを無効化しない。旧秘密鍵は新配置とバイト一致・バックアップ・正式jobを確認したうえで、ユーザー承認後に旧コピーだけ整理する。秘密鍵が第三者に取得された可能性がある場合は専用公開鍵の失効・新規鍵発行を検討する。再起動後確認・旧コピー整理は未実施。
+running・両port loopback・HTTP200を確認できれば今回のログイン後自動接続は合格。失敗時は専用SSH stderrログを確認し、host key検証や鍵のpassphraseを無効化しない。旧秘密鍵は新配置とバイト一致・バックアップ・正式jobを確認したうえで、ユーザー承認後に旧コピーだけ整理する。秘密鍵が第三者に取得された可能性がある場合は専用公開鍵の失効・新規鍵発行を検討する。再起動後確認は実機成功。旧コピー整理は未実施。
+
+### 3.44 旧秘密鍵の整理（次の作業）
+
+Git管理下に残る旧秘密鍵だけを対象とする。正式版の鍵・known_hosts・Bitwardenバックアップ・DGXのauthorized_keysは変更しない。旧鍵と新鍵が通常ファイルでsymlinkでないこと、新鍵mode 0600、cmp一致、正式plistのIdentityFile引数が新鍵を指すことを確認したうえで、ユーザーが削除を選択する場合のみrm -iで旧秘密鍵を削除する。公開鍵は秘密でないためそのままでもよい。旧鍵のmode 0644時に第三者へ露出した可能性がある場合はコピー削除だけでなく失効・交換が必要。削除後、正式job・両HTTP200を確認する。削除・鍵失効は未実施。
 
 ## 4. 模擬試験結果（2026-12-13）
 
