@@ -412,3 +412,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.28 独立HCL前提の読取とoffline schema準備（2026-12-13）
 
 ユーザー実機：bundle manifest Version0.1.0/OpenTofu1.13.10（OpenShell項目なし）、libexec/tofu root0700、openshell/fabric provider各0.1.0/linux_arm64存在。候補bridge IPv4/24とlocal route、14004非listen、MCP両unit inactive/static、独立nft table名非競合、MemAvailable15 GiB、swap581MiB。接続/許可は未検証。offline schema/validate用スクリプトのPython構文・合成7件PASS（schema正/欠損・nested field、mock workflow/cleanup、init失敗停止）。実機外にOpenTofu/providerなし、実HCL schema/validateは未実施。別net namespace/一時project/固定mirror/dummy inputsのみ、既存state/credential参照・plan/apply/外部検索・ネットワーク設定変更なし。[詳細](mcp.md)。
+
+### 5.29 offline schema初回停止（2026-12-13）
+
+ユーザー実機：配布SHA-256、別net namespace/loのみ、固定bundle、OpenTofu実行版1.13.10、mirror-only init/lock PASS。両provider getProviderSchema応答失敗で停止。schema判定/validate/事後hash比較未到達、実機一時領域残留は未観測。固定版tf-provider共通実装の127.0.0.1 TCP gRPC待ち受けを確認。元スクリプトはloの存在のみ確認しUP/TCP可用性未検査。lo DOWNが有力候補だが初回link状態/個別pluginログ未取得で直接原因未確定。次は別namespace内のloだけ有効化し内部TCPを検証してから元スクリプトを一度再試験する。実機未実施、外部interface追加・隔離解除・plan/apply/既存state/ホスト設定変更なし。[詳細](mcp.md)。

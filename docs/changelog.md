@@ -105,6 +105,7 @@
 | P3 実検索MCP経由1回成功・host-only復元・次期revision候補 | mock1件/real5件、両phase独立承認消費/各上流試行1回・監査/UDS別UID拒否・MCP隔離PASS。元unit/audit復元、全listener閉鎖、既存baseline比較PASS、MemAvailable15.95→15.83 GiB。実検索承認消費済み。固定OpenShell既定2025-11-25とbroker2025-06-18差を確認、別HCL workspace/認証MCP rule候補、revision一時コピー47件PASS。実機新revision/接続未検証、別承認。[詳細](mcp.md) |
 | P3 MCP 2025-11-25候補の実機回帰成功 | 配布/元3 hash・候補hash一致、専用Python3.12.3/固定依存で35+7+5=47件PASS（合成上流、task禁止）、一時ファイル/listener閉鎖・元不変、実検索なし。新revision未配置。次はbundle/mirror/bridge/候補portの読取確認と独立HCL/schema設計。[詳細](mcp.md) |
 | P3 独立HCL前提読取・offline schema準備 | bundle0.1.0/OpenTofu1.13.10（root0700）、openshell/fabric provider0.1.0 ARM64、候補bridge割当/14004非listen/独立guard名非競合、専用両unit停止、MemAvailable15 GiB。別net namespace・mirror限定・dummy HCL schema/validate用スクリプト構文/合成7件PASS。実provider検証未実施、plan/apply/既存変更なし。[詳細](mcp.md) |
+| P3 offline schemaのprovider応答失敗 | 配布hash/別namespace/固定bundle・OpenTofu実行版1.13.10・mirror-only init/lock PASS、両provider getProviderSchema応答失敗で停止。固定版は127.0.0.1 TCP gRPC、lo UP/TCP未確認が有力原因（未確定）。別namespace内のみlo有効化・TCP確認後に同じスクリプトで再試験予定。plan/apply/ホスト設定変更なし。[詳細](mcp.md) |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
