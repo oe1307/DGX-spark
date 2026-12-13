@@ -72,7 +72,7 @@
 
 配布スクリプトSHA-256、保存済みcreate/invoke/diagnostic照合、全managed bindingの追加前との差がmcppilot 3件のみ、assistant/mcppilotの管理ラベルとsandbox/supervisor対、credential digest・services/guard・認証/catalog・3サービスHTTP200 PASS。candidate-before変更0、最新assistant archive 111 entries・5,949,440 bytes、読取/SHA-256 PASS。元YAML remove-planはfabric_agent.mcppilot、openshell_sandbox.mcppilot、terraform_data.agent_mcppilotのdelete 3件のみ、deferred/unverified/warnings 0、既存assistant runtime ID不変。承認付きapply exit 0・outcome=succeeded、同じdelete 3件のみ、deferred/unverified/warnings 0。mcppilotのコンテナ対だけ消失、既存managed binding・runtime ID・コンテナID維持。baseline-after exit 0・planned・変更0、deferred/unverified/warnings 0、credential digest・services/guard・HTTP200/200/200・Proxy/Relay 401/401/200・local-fastのみPASS。MemAvailable 14.89→15.90 GiB、Swap 581 MiB、vmstat初回累積値を除く4区間si/so 0。起動直前15.98 GiBに近い水準へ戻った（観測差であり厳密な個別メモリ測定ではない）。再推論・サービス再起動・実際の復元/OS再起動なし。既存Macブラウザの過去会話・新規応答は後続のユーザー実機報告でPASS（8.1節）。初回合成MCP試験は終了し、恒常的なMCPは未導入。native trace・全inventory・隔離の網羅的検証、live archiveのアプリ整合性・restore、前回Proxy catalog失敗原因は未確認として残す。
 
-## 8. 次工程：検索専用MCP（設計候補・未実装）
+## 8. 次工程：検索専用MCP（試作済み・未導入）
 
 既存のSearXNG（loopback 8888、JSON検索、Open WebUIで利用済み）をそのまま再利用する。第一候補はホスト上の独立した検索専用MCP仲介と、隔離sandboxからその固定endpointだけへのアクセス。既存推論ProxyやSearXNGの公開範囲を広げない。stdio方式の別案も比較する。固定版の[streamable-http MCP例](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/examples/features/mcp.yaml)はmethod/tool指定のnetwork grantを示すが、実機adapter・認証・enforcementの組合せは未確認。API integrationによる広いREST許可を併設してMCP制限を無効化しない。既存推論providerやfirewall変更は行わず、新規限定経路も設計・負試験・ユーザー承認後にのみ実機導入する。
 
@@ -95,6 +95,22 @@
 
 実機外Python標準ライブラリ、ネットワークを使わない合成上流のインメモリ試作で14件のunittestを実際に実行し全PASS（未承認、異なるquery、未知tool、余分な引数、bool limit、範囲外limit、制御文字、過長query、正常callと結果上限、二重使用、上流失敗後再使用拒否、URL形式除外、auditへのquery/URL非混入、4並列時1回のみ上流呼出し）。auditはrequest ID、tool、outcome、countのみ。テスト・一時試作コードはコミットしない。これは許可・結果整形のコアのみで、実MCP/HTTP transport、実上流clientの固定接続・redirect拒否・byte上限・timeout、独立credential、耐久性ある承認消費と改変防止audit、全セキュリティ境界、実機統合は未実装/未検証。次は非機密固定検索語のJSON API実機確認（明示許可後）と仲介の実装・追加模擬試験。
 
-### 8.3 JSON API実機検証の準備（2026-12-13、未実施）
+### 8.3 JSON API実機検証（2026-12-13、PASS）
 
-上記の明示許可を受け、利用者がDGX Spark上で実行する固定queryの読み取り検証コマンドを提示。既存loopbackのhttp://127.0.0.1:8888/searchにGETを1回、q=SearXNG documentation、format=jsonを指定。curlのユーザー設定・proxy経由・redirect追従を使わず、接続5秒・全体60秒・2 MiB上限、再試行なし。HTTP status/content-type・JSON results件数・query一致・unresponsive engine数のみを表示し、生検索結果は表示しない。sudo・設定変更・インストール・再起動なし。HTTP200・query一致・非空resultsを確認する。実行は利用者側、結果未取得。検索APIの応答は新規外部取得や検索結果品質の完全な証明ではない。MCP仲介の実通信/永続監査は未実装。
+上記の明示許可を受け、利用者がDGX Spark上で実行する固定queryの読み取り検証コマンドを提示。既存loopbackのhttp://127.0.0.1:8888/searchにGETを1回、q=SearXNG documentation、format=jsonを指定。curlのユーザー設定・proxy経由・redirect追従を使わず、接続5秒・全体60秒・2 MiB上限、再試行なし。HTTP status/content-type・JSON results件数・query一致・unresponsive engine数のみを表示し、生検索結果は表示しない。sudo・設定変更・インストール・再起動なし。HTTP200・query一致・非空resultsを確認する。ユーザー実機結果：curl exit 0、HTTP200、Content-Type application/json、query一致True、results 29件、unresponsive engines 0、SearXNG JSON search API PASS。固定公開検索語の承認済み1回の試験は終了。検索APIの応答は新規外部取得や検索結果品質の完全な証明ではない。追加の外部検索は行わない。
+
+### 8.4 Streamable HTTP検索仲介の試作・オフライン試験（2026-12-13）
+
+[MCP 2025-06-18 transport](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-06-18/basic/transports.mdx)、[lifecycle](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-06-18/basic/lifecycle.mdx)、[tools](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-06-18/server/tools.mdx)を参照。実機未導入の候補モジュール search_mcp.py を作成。既存環境のStarlette/httpxを使う案とし、追加installなし。ASGI app factoryのみで、listener・service・承認自動作成・実機設定変更はない。初回候補はloopback Hostのみに限定し、単一/mcp、独立64桁hex Bearer、Origin付き要求拒否、Host照合、JSON POST/initialize/initialized/ping/tools/list/tools/call、session DELETE、GET 405（SSEなし）、最大8セッション。2025-06-18への限定実装で、全MCP仕様やOpenClaw native互換性を保証しない。
+
+操作者専用0700ディレクトリ内の0600 SQLite DBに1回分の承認（正確なqueryのSHA-256、暫定TTL既定300秒/最大600秒）を別途作る。承認作成のHTTP endpointは持たない。query一致時にBEGIN IMMEDIATEで承認消費とaudit startを同時commitしてから上流へ送る。失敗・キャンセルでも承認を戻さない。auditはrequest ID、固定tool/invalid、outcome、count、開始/終了時刻のみ。最大256行で拒否、完了時のDB失敗は結果を返さず、異常終了時のstartedは実行完了を証明しない。query digestは推測可能な検索語の秘匿を保証しない。ホスト所有者・rootによる改変耐性、複数ユーザー分離、電源断・クラッシュ耐久性は未検証。運用時はsandboxにDBと本物の資格情報を渡さない設計を別途検証する。
+
+上流clientは固定 http://127.0.0.1:8888/search にquery/format=jsonのみのGETを1回、trust_env=false、redirectなし、接続5秒・全体60秒、2 MiB上限、identity encoding・JSON・query照合。結果は最大5件、title 160・snippet 400・URL 2048文字、HTTP(S)形式・userinfo等の除外と重複除去。URLは取得しない。結果は非信頼データ。MCP要求16 KiB/受信5秒上限。すべて試験用の暫定値。実上流SearXNGのログには検索語が残り得るため、仲介auditに本文を記録しないことと外部/上流の秘匿を区別する。HTTPサーバーのaccess log無効化・負荷制限・独立UID・認証経路・ネットワーク制限/TLS・恒常化/復旧は未実装。
+
+実機外Python 3.13.5、Starlette 0.50.0、httpx 0.28.1で構文確認とcheck_search_mcp.pyのunittest 35件を実行、全PASS。httpx.ASGITransport + MockTransportのみ使用、socket listener/実上流/外部検索なし。認証・Host/Origin・path・header/body・JSON・session lifecycle/capacity・単一tool・引数制限・承認なし/不一致/期限/再使用/DB再openとapp再作成・4並列とDB4スレッドの一回消費・private DB/容量・事前/事後audit障害・上流redirect/timeout/応答サイズ/形式/query不一致/URL除外・audit本文非混入を確認。初回はテスト側の不正Unicode JSONエンコードで1件error、ASCIIエスケープに修正して全35件PASS。上流の実HTTP・MCPクライアント接続・実機環境は未試験。次は既存Gateway venvを読み取り利用し同じオフライン試験をDGX上で実行（依存不足ならinstallせず停止）。候補モジュールと一時テストコードは現段階ではGitに含めない。
+
+配布時SHA-256：
+- search_mcp.py: 49b31009ae3e5d5d6956af5dbb750a00c0ac9c1b7752875ba54a5e11c5619550
+- check_search_mcp.py: 04200e9de65b95a603ed5ec563e3681d8cb15faf569143fede48d447633a5070
+
+次工程は実機オフライン試験結果を確認し、単独service化と独立認証・限定grantの設計を評価する。既存assistantの変更、network grant、次回の外部検索は今回の承認範囲外。

@@ -348,3 +348,7 @@ curl -fsS http://127.0.0.1:4000/v1/chat/completions \
 ### 5.12 SearXNG非検索事前確認と検索許可コア（2026-12-13）
 
 sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ、image ID/RepoDigestはversions.md記録値一致。先のHTTP200と合わせ非検索事前確認完了。権限・設定・image変更、外部検索なし。実機外Python標準ライブラリの合成上流で検索許可・結果整形コア14件のunittestを実行、全PASS。事前許可なし/異なるquery/未知tool/余分な引数/bool・範囲外limit/制御・過長query拒否、正常結果上限、二重使用/上流失敗後再使用拒否、URL形式除外、audit本文なし、4並列時上流1回。完全MCP・HTTP transport・固定実上流client・永続audit/許可・credential・実機連携は未実装/未検証。試験コードはコミットせず、公開検索語の外部送信は明示許可待ち。[詳細](mcp.md)。
+
+### 5.13 SearXNG JSON API実機再確認と検索仲介試作（2026-12-13）
+
+承認済み固定公開検索語 SearXNG documentation、loopback GET 1回。curl exit 0、HTTP200、Content-Type application/json、query一致 True、results 29、unresponsive engines 0、PASS。検索品質・新規外部取得の完全な検証ではない。承認済み試験終了。MCP 2025-06-18限定Streamable HTTP候補、SQLite永続承認消費・audit・固定上流を実機外で実装し、Python3.13.5/Starlette0.50.0/httpx0.28.1、ASGITransport/MockTransportのみでunittest 35件PASS。初回の1件はテスト側不正Unicodeエンコードerror、修正後全35件PASS。DB再open/app再作成、4並列/4スレッドの一回消費、認証/HTTP/RPC/上流拒否・audit障害等を確認。実listener・実上流・外部検索なし、実機venv・native MCP・独立認証経路・恒常運用・クラッシュ耐久性未検証。候補/試験コードはGit管理外。[詳細](mcp.md)。
