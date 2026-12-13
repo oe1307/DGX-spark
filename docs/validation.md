@@ -388,3 +388,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.22 BPF設定確認とsocket activation代替試作（2026-12-13）
 
 ユーザー実機読取：PID1 Version255.4-1ubuntu8.19、現unitのIP/SocketBind/AF制限property反映・NeedDaemonReload=no、kernel CONFIG_BPF/BPF_SYSCALL/BPF_JIT/CGROUP_BPF/DEBUG_INFO_BTF=y、Featuresは省略でBPF_FRAMEWORK符号未取得、関連journalは旧probeの起動記録。直接原因未確定。実機外Python3.13.5/Uvicorn0.48.0でsocket activation launcherの9判定PASS：単一listener/metadata/FD検証、不制限時停止、子processに実seccompを適用してAF_INET/AF_INET6の新規socket作成を拒否しながら継承loopback listenerでMCP auth/lifecycle/tool/未承認拒否/audit2件照合。fork DeprecationWarningあり。ExecStart置換の候補2unitをsystemd257 verify exit0。実機systemd255、PrivateNetwork/UID制限、実接続・恒常化は未検証。専用unit差替え/socket追加は別承認。既存実機設定変更なし。[詳細](mcp.md)。
+
+### 5.23 socket activation切替の限定承認・準備（2026-12-13）
+
+ユーザー明示承認：専用unit退避/差替え、socket activation/PrivateNetwork変更、一時起動/検証/停止。既存推論系/kernel/firewall/外部検索/NemoClaw applyは対象外。実機外で切替スクリプト構文・合成判定22件PASS（旧ログ、埋込みhash/制限、Features、衝突、停止、退避差替え、合成workflow）、継承FD/seccomp実通信9件再試験PASS（fork DeprecationWarningあり）。実機systemd255への適用・PrivateNetwork/seccomp/UID強制・事後比較未実施、BPF_FRAMEWORK符号は実機切替時に採取予定。既存UID/venv/credential・旧ログ保全、root-only baseline保存、両unit停止を条件にする。実検索/恒常運用/OpenShell接続未検証。[詳細](mcp.md)。
