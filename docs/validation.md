@@ -203,6 +203,10 @@ proxy SHA-256 OK、Firewall snapshot PASS、agent.key/master.key encrypted round
 
 Mac OpenClaw UIで日本語会話成功、tool操作表示あり、外部通信はEACCESとagent報告。ファイル保存はagent報告で独立検証なし。初回runtime復旧preflightはUID labelの全コンテナ数2でplan前に停止。稼働中gatewayは127.0.0.1:17681公開、別のgateway-initializeはExited (0)。二重稼働ではない。修正版preflightのrestart policy・plan・runtime ID一致は未確認。
 
+### P2 修正版runtime復旧preflight（2026-12-13、ユーザー実機出力）
+
+稼働gateway 1、127.0.0.1:17681、restart unless-stopped、guard/material/proxy/relay.socket active、plan exit 0・planned・complete true・deferred/unverified 0・changes空・runtime ID一致、Recovery preflight PASS。applyなし。実boot、runtime/forward復旧は未検証。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

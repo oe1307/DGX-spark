@@ -23,6 +23,8 @@
 
 | [agent-pilot-cutover-inference.sh](agent-pilot-cutover-inference.sh) | 既存root専用WORKを引数にrootで実行 | 永続unit準備成功後のみ。明示承認後に旧proxy/relayを切替、認証・guard・health確認、enable、失敗時に条件付き切戻し。実機切替PASS、切戻し・再起動未検証。[3.35節](../agent-proxy.md) |
 
+| [agent-pilot-install-dashboard.sh](agent-pilot-install-dashboard.sh) | 既存root専用WORKを引数にrootで実行 | 永続dashboard forwardを変更なしplanで制御。承認後にデータ退避とforwardのみ切替。実機未検証。[3.37節](../agent-proxy.md) |
+
 ## 1. 適用時の注意
 
 現在の実機では既に全サービスが動作している。設定の見直しや新しいホストでの再現時だけ使用する。まず [handoff.md](../handoff.md)、[operations.md](../operations.md)、[versions.md](../versions.md) を参照し、現在のファイルとの差分を確認する。

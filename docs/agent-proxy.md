@@ -1547,7 +1547,9 @@ systemd-analyze verify後に新規unitを配置し、daemon-reload、materialの
 
 旧relay socket/service、旧proxyのみを停止し、14001の空きとguardを確認して新relay.socketを起動する。新proxy/relayのHTTP認証・model catalog、guard、vLLM/OpenClaw HTTP、unit状態が成功した場合のみ新relay.socketをenable。guard/credential material/proxyは依存で起動する。OpenClaw runtime・sandbox・gateway・model・既存UIは停止・再applyしない。失敗・INT/TERM時には新socketをdisable、新unitを停止、guardとportを確認して旧一時unitの再起動・同じ設定での再生成を試みる。guard不一致・port競合・旧unit不整合等では中止する。切り戻し自体も実機未検証で、成功を保証しない。失敗時は再起動せず、途中成果を保持する。新経路でのOpenClaw実推論はブラウザで別途確認する。boot順序、/runからの復元、runtime/forward自動復旧、隔離回帰はまだ未検証。
 
-### 3.36 runtime復旧に向けたpreflight（UI実機成功・plan未実施）
+### 3.36 runtime復旧に向けたpreflight（実機成功）
+
+修正版実機結果：running gateway count 1、127.0.0.1:17681、restart unless-stopped、guard/material/proxy/relay.socket active、plan exit 0、planned、complete=true、deferred/unverified 0、changes空、rotation後とruntime ID一致、Recovery preflight PASS。applyなし。
 
 2026-12-13、永続推論経路切替後のMac OpenClaw UIで日本語会話を確認。UIにmemory search/get、コマンド・ページ取得等のtool操作表示があり、外部通信はEACCESと報告された。ファイル保存はagentの報告であり独立検証ではない。isolated tierの外部通信制限と整合し、天気取得のためにguardを緩和しない。初回preflightはUID labelを持つ全コンテナを数えたため2件で停止。実機一覧で稼働中gateway（loopback 17681公開）と正常終了済みgateway-initialize（exit 0）を確認。二重起動ではない。plan・mkdir・applyより前の停止であり、コンテナを削除・停止する必要はない。修正版は稼働中・同label・gateway名末尾で絞り、loopback portとrestart policyを確認する。
 
@@ -1611,7 +1613,13 @@ print("Recovery preflight: PASS")
 PY
 ~~~
 
-固定版の[host reboot復旧手順](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md#recovering-after-a-host-reboot)はDocker gatewayの再起動後にplan/applyでruntimeを復旧する。ただしsandbox自体が終了している場合は置換によりファイル・履歴が消失する。[CLI仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/reference/cli.md)ではapplyが独自のchecked planを再計算し、事前planを固定して適用するCLI引数がない。無人applyがsandboxを置換しないことは保証できないため、現時点では自動applyをenableしない。まず事前状態の確認、必要データの保全、boot時のread-only planと復旧可否判定、明示承認付きruntime復旧、loopback forward復旧を設計する。初回再起動は別途承認・保守作業として実施する。管理gateway restart policy、/run消失時のmaterial復元、実boot順序、runtime/forward自動復旧、隔離回帰は未検証。
+固定版の[host reboot復旧手順](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md#recovering-after-a-host-reboot)はDocker gatewayの再起動後にplan/applyでruntimeを復旧する。ただしsandbox自体が終了している場合は置換によりファイル・履歴が消失する。[CLI仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/reference/cli.md)ではapplyが独自のchecked planを再計算し、事前planを固定して適用するCLI引数がない。無人applyがsandboxを置換しないことは保証できないため、現時点では自動applyをenableしない。まず事前状態の確認、必要データの保全、boot時のread-only planと復旧可否判定、明示承認付きruntime復旧、loopback forward復旧を設計する。初回再起動は別途承認・保守作業として実施する。管理gateway restart policyはunless-stoppedと実機確認済み。/run消失時のmaterial復元、実boot順序、runtime/forward自動復旧、隔離回帰は未検証。
+
+### 3.37 永続dashboard forwardと再起動前退避（次の作業・未実施）
+
+[installer](configs/agent-pilot-install-dashboard.sh)を固定commitとSHA-256で取得・構文確認後、既存WORKを引数にrootで実行する。現行のguard・永続推論unit・旧forwardを確認。root専用boot-assets/dashboard-unitに読み取りgateと永続local-ai-pilot-dashboard.serviceを準備する。gateは最大480秒の基準health待ち、gateway loopback/restart policy、relay 401/401/200・local-fast、guard一致、変更なし・completeなplan、runtime ID存在を要求する。planのstdout/stderrは毎回root専用ディレクトリに保存。planの変更・未解決・失敗時はforwardを開始せず、apply/destroy/stop runtimeは一切実行しない。HTTP 200でUI到達を検証するが、認証や推論の成功は別途確認する。
+
+現行forwardを維持したままgateを試行し、unit検証後、実行中taskがなく一時的なUI切断を許容する場合のみENABLE-DASHBOARDと入力する。現在のYAML/state/rotation apply結果とworkspace/artifactsをroot専用pre-rebootへ退避し、archive読取とSHA-256を確認してから旧forwardだけを停止し、新forwardをstart/enableする。稼働中tarはアプリ整合性・別媒体保全・復元成功を保証しない。失敗時は新unitのdisable/stopと旧一時forwardの復旧を試みる（未検証）。Qwen/LiteLLM/OpenClaw runtime・sandbox/gateway/guardは変更しない。再起動時にruntimeが停止してplanに変更が出た場合、forwardは開始しないため、公式手順に沿った手動確認・承認付き復旧が必要。復旧後に新unitをstartする。再起動と無人runtime applyは実施しない。実機未検証。
 
 ## 4. 模擬試験結果（2026-12-13）
 
