@@ -1452,7 +1452,9 @@ sudo /usr/sbin/nft list table inet local_ai_pilot_guard
 
 結果を基に、(1) 専用guardをfail-closedでrelayより先に確立し、既存ネットワークルールを変更しない、(2) proxyコードと必要なcredentialを適切に保護された永続領域から提供する（非rootのproxy、LoadCredentialを維持）、(3) 既存Docker/LiteLLM/vLLMの稼働確認を経た上でagent runtimeを同じsandboxで復旧し、破壊的planは拒否する、(4) dashboard forwardをloopback限定で復旧する、という順序を設計する。実際のunit構成、永続credential管理、復旧計画の安全性は未検証。現時点では再起動・サービス停止・firewall変更・永続化の適用は行わない。Mac側の自動再接続は別工程。新sandbox隔離回帰、旧token拒否、バックアップ復元も残作業。
 
-### 3.32 永続領域へのboot素材退避（次の作業・未実施）
+### 3.32 永続領域へのboot素材退避（実機成功）
+
+2026-12-13のユーザー実機結果：proxy SHA-256 OK、Firewall snapshot PASS、agent.key/master.key encrypted round-trip PASS、vLLM HTTP200、Boot assets PASS。systemd-credsはcredential.secretが暗号化媒体上にない旨の警告を出したが、暗号化・復号一致は成功。host key方式の限界として、ディスク全体の取得への保護は保証しない。現在のサービス・ルールは変更していない。boot-assetsはroot専用WORKに保存済み。
 
 既存root専用WORKのboot-assetsを新規作成し、固定版proxyコード・実機の専用guardスナップショット（counter値除去）・一時unit定義を保存する。guardが確認済み2ルールと一致しなければ停止。現行のagent/master credentialを[systemd-creds](https://www.freedesktop.org/software/systemd/man/255/systemd-creds.html)のhost key方式で暗号化し、標準出力を比較処理に直結して復号結果が原本と完全一致することを確認する。平文credentialを新たに永続領域へ保存しない。初回利用時にsystemdがroot専用host keyを生成する場合がある。TPM非依存と同一ホスト再起動時の再現性を優先した選択であり、ディスク全体の取得やroot侵害に対する保護を保証しない。host keyと暗号化ファイルの保全・master key更新時の同期が必要。保存内容はGitに含めず、表示・共有しない。実機WORKを置換する。
 
@@ -1515,7 +1517,13 @@ echo 'Boot assets: PASS'
 BASH
 ~~~
 
-成功しても自動起動は未設定。guard.nftは現行ルールの退避であり、そのまま稼働中のtableへ再ロードしない。次は専用guard・credential復元・proxy・relay・runtime復旧・dashboard forwardを順序制御するunitを設計し、既存ポートとの競合、他のnft tableの保全、破壊的planの拒否を確認する。今回の操作は素材退避と暗号化往復だけで、既存runtime・service・nftルールを変更しない。失敗時は部分成果を保持し再実行せず原因を確認する。実機未検証。
+成功しても自動起動は未設定。guard.nftは現行ルールの退避であり、そのまま稼働中のtableへ再ロードしない。次は専用guard・credential復元・proxy・relay・runtime復旧・dashboard forwardを順序制御するunitを設計し、既存ポートとの競合、他のnft tableの保全、破壊的planの拒否を確認する。今回の操作は素材退避と暗号化往復だけで、既存runtime・service・nftルールを変更しない。失敗時は部分成果を保持し再実行せず原因を確認する。上記素材退避は実機成功済み。
+
+### 3.33 専用guard起動unitの導入（次の作業・未実施）
+
+[専用installer](configs/agent-pilot-install-guard.sh)を固定commitから取得し、SHA-256照合・bash -nの後、root権限で実機WORKを引数として実行する。現行のboot-assets/guard.nftと実機の2ルールの一致を確認し、root専用boot-assetsにensure-guard.shとunit原本を新規作成する。helperはtableがない場合だけ排他的なcreate tableとchain/ruleを1トランザクションで作り、存在時はcounterを除いた一致確認のみ。異なる既存tableを上書き・flushしない。独立した一時network namespaceで初回作成・再実行・想定外ルールの拒否の3ケースを確認する（ホストのルールに試験用ruleを追加しない）。namespaceが利用できない場合は中止。systemd-analyze verify後、/etc/systemd/system/local-ai-pilot-guard.serviceを新規導入し、startによる既存guard照合、enable、health確認を実施する。
+
+既存nftables.serviceの起動や既存Docker/SSH/推論サービスの停止・変更は行わない。DefaultDependencies=no、RequiresMountsFor、After=local-fs.target/nftables.service、Before=relay socket/serviceとshutdown.targetを用い、通常のsocketの起動順序と衝突しないよう設計。nftables.serviceは依存として起動しない。ExecStopでguardを消さない。今後の永続relayにはRequires/Afterでguard成功を必須とする。**現段階では既存の一時relayにはこの依存は追加されず、guard unitだけが自動起動対象となる。** 実機のboot順序、再起動後復旧、継続的なrule drift検知は未検証。自動起動を取り消す場合は `sudo systemctl disable local-ai-pilot-guard.service`（guardの削除は不要）。失敗時は途中ファイルを保持し、再実行・再起動はしない。
 
 ## 4. 模擬試験結果（2026-12-13）
 

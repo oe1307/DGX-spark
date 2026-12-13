@@ -183,6 +183,10 @@ ControlMaster auto、ControlPersist 1800、ServerAliveInterval 15、ServerAliveC
 
 Docker/LiteLLM active enabled、nftables inactive disabled、proxy/relay.socket/relay.service/dashboard forward active transient。qwen38/open-webui/searxng running unless-stopped。WORK ext4、/run tmpfs、credential dir root:root 0700、各key root:root 0600、proxy 0644。guardは確認済みaccept 846 packets/510540 bytesとdrop 13 packets/780 bytes。管理gateway restart policy未取得。再起動・素材退避は未実施。
 
+### P2 boot素材退避（2026-12-13、ユーザー実機出力）
+
+proxy SHA-256 OK、Firewall snapshot PASS、agent.key/master.key encrypted round-trip PASS、vLLM HTTP200、Boot assets PASS。systemd-creds host keyが暗号化媒体上にない旨の警告あり。新たな平文credential保存なし。boot-assetsをroot専用WORKへ保全。永続unit・再起動試験は未実施。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

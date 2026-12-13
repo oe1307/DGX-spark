@@ -58,6 +58,7 @@
 | P2 Mac既存SSHの背景待受確認 | 同一mux、PPID=1、TTYなし、18080/18789ともloopback限定。新規forward不要。次は[接続維持設定と端末終了後の確認](agent-proxy.md)。再起動復旧未検証 |
 | P2 Mac SSH維持設定確認 | auto/1800/15/6、両UI HTTP200。現在の設定のみ確認、自動再接続は未設定。次は[DGX再起動復旧の現状確認](agent-proxy.md)。実機変更なし |
 | P2 DGX永続化preflight | Docker/LiteLLM enabled、基準3コンテナ unless-stopped。pilot 4 unit transient、/run tmpfs、credential 0600、guard 2ルール。次は[boot素材退避](agent-proxy.md)とsystemd-creds host暗号化往復。実機永続化・再起動未実施 |
+| P2 boot素材退避成功 | proxy SHA-256、guard、agent/master暗号化往復、vLLM HTTP200すべてPASS。host key非暗号化媒体警告あり。[専用guard起動unit](agent-proxy.md)を準備。現行ルール・サービス変更なし、永続unit・再起動未実施 |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
