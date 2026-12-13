@@ -91,6 +91,7 @@
 | P3 SearXNG JSON API再確認成功・検索仲介試作 | 承認済み固定query1回、curl exit 0・HTTP200・application/json・query一致・29件・unresponsive 0。MCP 2025-06-18限定ASGI/SQLite承認・audit/固定上流clientを試作、実機外オフラインunittest 35件PASS。実HTTP/native連携・実機依存/認証・network grant・service化は未検証。次は既存venvのオフライン試験。候補・試験コードはGit管理外。[詳細](mcp.md) |
 | P3 検索仲介の実機オフライン試験成功・wire試験準備 | 両SHA-256一致、既存Gateway venvで35/35 PASS（1.888秒）。実機外loopback実TCP/HTTPの7判定群PASS、合成上流・一時listener/DBのみ。実機wire・OpenClaw接続・実検索・恒常化未実施。次は[wire試験](mcp.md)。一時試験コードはGit管理外 |
 | P3 検索仲介の実機wire試験成功・独立service設計 | SHA-256一致、Starlette 1.10.0/httpx 0.29.0/Uvicorn 0.56.0/h11 0.16.0、7判定群PASS、一時listener閉鎖。既存サービス変更・外部検索なし。独立UID/管理者所有venv・loopback限定・独立credential/DBを候補化、Host/relayと認証付きMCP grantの整合未検証。次は[読取事前確認](mcp.md)、service未導入 |
+| P3 独立service preflight成功・専用依存staging準備 | OS Python3.12.3/venv/ensurepip、主要9依存のRequires-Python整合、systemd255、14002/候補unit/user/path競合なし、MemAvailable約15 GiB/Swap581 MiB。通常ユーザーの新規一時venv・PyPI wheel限定取得・9版固定と全解決版hash lock・offline install/35+7回帰を準備（構文・合成wheel判定9件PASS）。実機stage/恒常service未実施、ユーザー実行による限定了承・恒常化は別承認。[詳細](mcp.md) |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

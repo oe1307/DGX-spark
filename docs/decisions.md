@@ -102,4 +102,4 @@
 
 ## D16：検索仲介の恒常化は独立UID・管理者所有実行環境から検討する
 
-**状態：候補（2026-12-13、未承認・未適用）。** 実機単体試験は既存Gateway venvで成功したが、新サービスはホーム配下venv/既存推論キーを流用せず、専用非ログインUID・root所有venv/コード・private DB・独立credentialを候補とする。最初はloopback限定、承認を作らないhost-only検証。MCP用別ネットワーク経路はHost検査・認証付きMCP強制・TLS/guardを設計後、別承認。代替は既存ユーザーvenvでの恒常化（信頼境界混同）、専用コンテナ（image/build/network等の追加管理）、別deployment（ownership/資源/復旧の検証が必要）。OS Pythonと依存の互換性、systemd強制、専用port/名前の空き、approval/audit/sessionの恒常管理は未確認。先に読取preflightを実施し、依存導入やservice作成の承認を得る。[詳細](mcp.md)。
+**状態：候補（2026-12-13、未承認・未適用）。** 実機単体試験は既存Gateway venvで成功したが、新サービスはホーム配下venv/既存推論キーを流用せず、専用非ログインUID・root所有venv/コード・private DB・独立credentialを候補とする。最初はloopback限定、承認を作らないhost-only検証。MCP用別ネットワーク経路はHost検査・認証付きMCP強制・TLS/guardを設計後、別承認。代替は既存ユーザーvenvでの恒常化（信頼境界混同）、専用コンテナ（image/build/network等の追加管理）、別deployment（ownership/資源/復旧の検証が必要）。読取preflight実機PASS：OS Python3.12.3・主要9依存Requires-Python整合、systemd255、port/名前競合なし。OS Python3.12を使う候補とし、まず通常ユーザーが了承して一時venvに固定版wheelを導入・hash lockと互換性試験を行う。既存venv流用やrootでの直接downloadは避ける。実PyPI取得・3.12互換性・systemd強制・恒常管理は未確認、恒常service作成は別承認。[詳細](mcp.md)。

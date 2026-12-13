@@ -360,3 +360,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.15 検索仲介の実機loopback wire試験成功（2026-12-13）
 
 ユーザー実機結果：check_search_mcp_wire.pyのSHA-256一致、既存Gateway venv、Starlette 1.10.0/httpx 0.29.0/Uvicorn 0.56.0/h11 0.16.0。7判定群PASS（認証/Host/Origin、MCP lifecycle・単一tool・GET拒否、未承認・不一致拒否、4並列中合成GET1回、上流前commitとaudit ID対応、listener/app再生成・DB再openで使用済み拒否、redirect拒否と失敗後再使用拒否）。一時listener閉鎖。実機オフライン35件と合わせ仲介試作単体の試験完了。実SearXNGへの仲介経由検索、OpenClaw実接続、独立UID/credential/network/恒常service、OS再起動や電源断の耐久性は未検証。次は独立service用読取事前確認。[詳細](mcp.md)。
+
+### 5.16 検索仲介の独立service preflight（2026-12-13）
+
+ユーザー実機結果：OS Python3.12.3、venv/ensurepip moduleあり、主要4ライブラリ未導入。既存venv Python3.15.3、主要9依存のversionとRequires-Pythonを採取し3.12と整合。systemd255 (255.4-1ubuntu8.19)、14002 TCP listenなし、候補unit not-found/inactive、files user/groupなし、候補3ディレクトリ不存在。MemAvailable約15 GiB、Swap581 MiB。OS Python3.12実動作・全依存・wheel可用性は未確認。実機外で専用依存stagingスクリプト構文・合成wheel判定9件PASS。PyPI download/一時venv導入/35+7回帰は実機未実施。既存サービス・OS package・設定変更なし。[詳細](mcp.md)。
