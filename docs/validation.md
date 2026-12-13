@@ -336,3 +336,7 @@ curl -fsS http://127.0.0.1:4000/v1/chat/completions \
 ### 5.9 MCP事後読み取り診断・既存推論経路再確認（2026-12-13）
 
 スクリプトSHA-256照合、保存済みFabric/Agent succeeded・marker一致・unavailable報告なし、credential/guard/3サービスHTTP200、Proxy/Relay未認証401・不正キー401・正常キー初回200/local-fastのみPASS。過去catalogアクセスjournal集計空で前回失敗コード・原因不明。native trace lookup exit 0、retained root 1・temporary root 0・process path 0、files/invalid rows/prompt/matching calls/paired calls/unexpected calls 0、trace未確認。state/config/container identities unchanged PASS。MemAvailable 14 GiB・Swap 581 MiB。再推論/plan/apply/削除/再起動なし。実MCP独立証跡、全inventory/隔離は未確認。限定削除用一時スクリプトの構文検査とローカル25ケース（delete判定10/state7/container7/baseline1）PASS、実機delete plan/apply/切戻しは未実施。[詳細](mcp.md)。
+
+### 5.10 mcppilot限定削除・元構成復帰（2026-12-13）
+
+配布スクリプトSHA-256、保存済み試験記録・managed binding・sandbox/supervisor対・credential/guard/認証/catalog・HTTP health、candidate-before変更0 PASS。最新assistant archive 111 entries/5,949,440 bytes、読取/SHA-256 PASS。remove-planとapply（exit 0、succeeded）はfabric_agent.mcppilot/openshell_sandbox.mcppilot/terraform_data.agent_mcppilotのdelete 3件のみ、deferred/unverified/warnings 0。既存managed binding・assistant runtime ID・既存コンテナID維持、mcppilot対のみ削除。baseline-after exit 0、planned、変更0、deferred/unverified/warnings 0。credential/guard、HTTP200/200/200、Proxy/Relay 401/401/200・local-fastのみPASS。MemAvailable 14.89→15.90 GiB（追加直前15.98 GiBに近い）、Swap 581 MiB、vmstat初回累積値を除く4区間si/so 0。追加前後差は観測値でありsandbox固有の厳密測定ではない。再推論・サービス再起動・OS再起動/restoreなし。ブラウザの過去会話・短文応答、MCP独立trace、全inventory/隔離、archiveアプリ整合性・restoreは未確認。[詳細](mcp.md)。

@@ -92,6 +92,10 @@
 
 ## D14：MCP初回試験は短時間の独立sandboxで行う
 
-**状態：候補（2026-12-13、実機create-only planおよび承認付き一時追加apply PASS、実MCP回答照合PASS・native trace未確認・事後Proxy/Relay再確認PASS・限定削除未実施）。** 現行assistantの履歴・ファイル・推論と隔離を維持するため、同一deploymentの名前が異なる使い捨てmcppilotを優先。既存image、local-fast、provider、isolated policyを再利用し、単一合成stdio toolのみ公開。固定版adapterはper-server tool filter非対応なのでサーバー自身がtool/引数を制限する。任意の外部MCPへの適用は不可。[mcp.md](mcp.md)参照。
+**状態：初回一時試験で採用・終了（2026-12-13、承認付き一時追加/限定削除apply PASS、実MCP回答照合PASS・native trace未確認・事後Proxy/Relay再確認PASS、元YAML変更0・既存runtime/コンテナID維持）。** 現行assistantの履歴・ファイル・推論と隔離を維持するため、同一deploymentの名前が異なる使い捨てmcppilotを優先。既存image、local-fast、provider、isolated policyを再利用し、単一合成stdio toolのみ公開。固定版adapterはper-server tool filter非対応なのでサーバー自身がtool/引数を制限する。任意の外部MCPへの適用は不可。[mcp.md](mcp.md)参照。
 
 代替：既存assistantにMCP設定追加（置換・履歴喪失リスク）、別managed gateway/deployment（追加資源・network/relay/認証境界の再設計）、既存gatewayをexternalとして別deployment利用（認証・workspace/provider ownership未検証）。短時間の同一deployment pilotは最小差分だが、試験中は旧正本YAMLとstateが一致せず、予期せぬ再起動時にdashboard gateが安全停止し得る。明示承認、最新archive、credential digest照合、直前plan、元YAMLでmcppilotのみdeleteの切戻しを条件とする。gateの緩和・無人applyは禁止。長期運用は正本YAMLと復旧手順の整合化又は別deploymentの安全な分離を比較し、別途判断する。
+
+## D15：検索専用MCPは固定上流の仲介で検証する
+
+**状態：候補（2026-12-13、未実装・未承認）。** 現用SearXNGと推論系を変更せず、独立の検索専用仲介（単一search_web、固定上流、引数/サイズ/回数/時間制限、独立資格情報・実行証跡）を第一候補とする。先に模擬上流で拒否と応答を確認。直接SearXNGへの広いRESTアクセスや汎用egressは採らない。外部検索には非機密・限定用途の明示許可が必要。固定版のstreamable-http/network method/tool制限と認証の実機互換性は未確認、stdio案も比較する。恒常sandboxは既存assistantを置換しない案を検討し、正本YAML・gate・復旧・credential ownershipを整合させる。ネットワーク・サービス・sandboxの変更は別途承認。[設計候補](mcp.md)。

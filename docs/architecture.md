@@ -97,12 +97,14 @@ Open WebUIとQwenはhost networking、SearXNGはbridge networking＋127.0.0.1:88
 | Native Web検索・ページ取得・URL付き回答 | 画面で確認済み |
 | 64Kコンテキストの長文検索対策 | 初回上限超過後、同じ質問で回答生成に成功。最終保存設定の全項目は未採取 |
 | Gateway経由の画像入力、長文・並列・長時間運用 | 未検証 |
-| NemoClaw / OpenShell CLI | v0.1.0 / 0.1.10導入済み、配布元検証成功。gateway・sandbox未構築 |
-| OpenCode、OpenClaw、Hermes、MCP、RAG、DeepSeek | 未導入 |
+| NemoClaw / OpenShell CLI | v0.1.0 / 0.1.10導入済み、配布元検証成功。gateway・assistant sandbox稼働、承認付き再起動後runtime復旧確認済み |
+| OpenClaw | 専用推論relay・dashboard・Mac SSHトンネル・日本語推論・ファイル読取回帰確認済み。[詳細](agent-proxy.md) |
+| MCP | 合成stdio用mcppilot一時追加・回答照合・限定削除成功、native trace未確認。恒常MCP未導入、元構成復帰済み。[詳細](mcp.md) |
+| OpenCode、Hermes、RAG、DeepSeek | OpenCode保留、その他未導入 |
 
 ## 次の担当者へ
 
-まず [operations.md](operations.md) の現状確認を実行し、動作構成・バージョンを採取する。検索結果の品質や64Kの長時間安定性は [validation.md](validation.md) で評価する。Mac向けOpenCodeは直近の需要がないため当面保留。P0の残項目を確認し、次は [roadmap.md](roadmap.md) の汎用エージェント（NemoClaw/OpenClaw、Hermes比較）の導入検討へ進む。DeepSeek用の64 KiBカーネルやGPUモジュールへの変更は未実施であり、安易に変更しない。
+まず [operations.md](operations.md) の現状確認を実行し、動作構成・バージョンを採取する。検索結果の品質や64Kの長時間安定性は [validation.md](validation.md) で評価する。Mac向けOpenCodeは直近の需要がないため当面保留。P0の残項目を確認し、次は [roadmap.md](roadmap.md) の検索専用MCP・Playwright連携の設計と段階的検証へ進む。既存assistantを維持し、恒常構成は起動gate・復旧と整合させる。DeepSeek用の64 KiBカーネルやGPUモジュールへの変更は未実施であり、安易に変更しない。
 
 ## 引き継ぎ・管理用ドキュメント
 

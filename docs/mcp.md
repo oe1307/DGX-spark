@@ -1,6 +1,6 @@
 # P3 MCP・外部ツール連携
 
-2026-12-13（JST）。現行assistantは非機密pilotとして稼働確認済み。[handoff.md](handoff.md)、[agent-proxy.md](agent-proxy.md)を参照。短時間試験用mcppilotを追加済み（2026-12-13）、実MCP呼出しの回答照合は成功、事後Proxy/Relay再確認もPASS。native trace未確認、限定削除は未実施。正本YAMLは元のassistant構成のままなので試験中の再起動・dashboard再起動を避ける。
+2026-12-13（JST）。現行assistantは非機密pilotとして稼働確認済み。[handoff.md](handoff.md)、[agent-proxy.md](agent-proxy.md)を参照。短時間試験用mcppilotを追加済み（2026-12-13）、実MCP呼出しの回答照合・事後Proxy/Relay再確認・限定削除は実機PASS。native traceは未確認。正本YAMLとstateは元のassistant構成に復帰済み。試験中の再起動制約は解除するが、通常の再起動後runtime復旧手順は維持する。
 
 ## 1. 実機事前確認（PASS）
 
@@ -62,8 +62,23 @@
 
 診断スクリプトSHA-256照合、保存済みFabric/Agent succeeded・marker一致・MCP unavailable報告なしを再確認。credential digest・services/guard、vLLM/WebUI/OpenClaw HTTP200、Proxy/Relayとも未認証401・不正キー401・正規キー初回200・local-fastのみでPASS。直前のProxy catalog失敗は再現せず、過去journal集計は空だったため当時のHTTPコードと原因は特定できなかった。単一要求gate競合による429は仮説のまま。mcppilot trace探索はexit 0、retained root 1・temporary root 0・process path 0、files/invalid rows/prompt matches/matching calls/paired calls/unexpected calls 0。native tool call/resultの証跡は未確認。照合値の一致は機能成功を支持するが、実MCP呼出しの独立確認・全tool inventory・全隔離は未確認と確定。state/config/container ID不変PASS、MemAvailable 14 GiB・Swap 581 MiB。再invoke・plan・apply・削除・サービス再起動なし。追加調査のための構成変更は行わず、承認済みの短時間試験を終了する。
 
-## 7. mcppilot限定削除（準備済み・実機未実施）
+## 7. mcppilot限定削除（実機PASS）
 
 既承認の範囲で元YAMLへのapplyを行う一時スクリプトを準備（Git管理外）。[固定版Multiple Sandboxes/Updates and Recovery](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md#multiple-sandboxes)に従う。create記録・保存済みinvoke/diagnostic・候補の再構成比較・旧archive/credentialを照合。現行OpenTofu stateの全root managed resource IDが追加前の退避とmcppilot 3件だけの差であることを確認し、[固定版OpenShell Docker driver](https://github.com/ai-openshell/openshell/blob/152c59d3178039e3fbb4a5595f9fff7216a6be92/crates/openshell-driver-docker/src/lib.rs)の管理ラベルでassistant/mcppilotのsandbox/supervisor各2コンテナをstateのsandbox IDと対応させる。想定外の構造・ID・ラベル・追加リソースは停止。guard/health/認証/catalog、MemAvailable 8 GiB以上、候補のfresh変更0 plan・両runtime ID一致を確認。最新assistant workspace/artifacts archiveと設定/stateを再退避し、元YAMLのバイト一致コピーでfresh delete planを取得。fabric_agent.mcppilot、openshell_sandbox.mcppilot、terraform_data.agent_mcppilotのdelete 3件だけ、既存assistant runtime ID不変、complete=true、deferred/unverified/warnings 0の場合に限りapply。applyが再planするリスクは承認済み。対象外の変更や異常時は自動再試行、destroy、旧state上書き、サービス再起動なし。合成試験結果はhostのroot専用領域に保持し、一時sandbox内のデータは破棄する。
 
 適用後はsucceeded/同じdelete 3件、全managed resource IDが追加前と一致、mcppilotの2コンテナのみ消失（停止中を含むDocker container ID比較）、既存assistant/コンテナ維持、元のdeployment-dashboard.yamlによる変更0 plan、credential/guard/HTTP health/Proxy/Relay認証・catalog・メモリを確認。構文検査とローカル判定25ケース（delete plan/apply 10、state 7、container 7、baseline 1）PASS。実機のdelete plan形式、state/ラベル一致、apply/切戻しは未検証。元YAMLのplanは起動gateの条件確認であり、実際のdashboard再起動・復元・会話回帰は別途確認。試験完了までは再起動を避ける。永続MCP追加は運用整合性とnative traceの検証方法を再設計する。
+
+### 7.1 実機切戻し結果（2026-12-13）
+
+配布スクリプトSHA-256、保存済みcreate/invoke/diagnostic照合、全managed bindingの追加前との差がmcppilot 3件のみ、assistant/mcppilotの管理ラベルとsandbox/supervisor対、credential digest・services/guard・認証/catalog・3サービスHTTP200 PASS。candidate-before変更0、最新assistant archive 111 entries・5,949,440 bytes、読取/SHA-256 PASS。元YAML remove-planはfabric_agent.mcppilot、openshell_sandbox.mcppilot、terraform_data.agent_mcppilotのdelete 3件のみ、deferred/unverified/warnings 0、既存assistant runtime ID不変。承認付きapply exit 0・outcome=succeeded、同じdelete 3件のみ、deferred/unverified/warnings 0。mcppilotのコンテナ対だけ消失、既存managed binding・runtime ID・コンテナID維持。baseline-after exit 0・planned・変更0、deferred/unverified/warnings 0、credential digest・services/guard・HTTP200/200/200・Proxy/Relay 401/401/200・local-fastのみPASS。MemAvailable 14.89→15.90 GiB、Swap 581 MiB、vmstat初回累積値を除く4区間si/so 0。起動直前15.98 GiBに近い水準へ戻った（観測差であり厳密な個別メモリ測定ではない）。再推論・サービス再起動・実際の復元/OS再起動なし。既存Macブラウザの過去会話・新規短文応答は別途確認。初回合成MCP試験は終了し、恒常的なMCPは未導入。native trace・全inventory・隔離の網羅的検証、live archiveのアプリ整合性・restore、前回Proxy catalog失敗原因は未確認として残す。
+
+## 8. 次工程：検索専用MCP（設計候補・未実装）
+
+既存のSearXNG（loopback 8888、JSON検索、Open WebUIで利用済み）をそのまま再利用する。第一候補はホスト上の独立した検索専用MCP仲介と、隔離sandboxからその固定endpointだけへのアクセス。既存推論ProxyやSearXNGの公開範囲を広げない。stdio方式の別案も比較する。固定版の[streamable-http MCP例](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/examples/features/mcp.yaml)はmethod/tool指定のnetwork grantを示すが、実機adapter・認証・enforcementの組合せは未確認。API integrationによる広いREST許可を併設してMCP制限を無効化しない。既存推論providerやfirewall変更は行わず、新規限定経路も設計・負試験・ユーザー承認後にのみ実機導入する。
+
+- 仲介は固定上流の検索APIにのみ接続。単一search_web tool、型・長さ・結果件数・応答サイズ・時間・並行数の上限、任意URL/host/port指定・redirect・ファイル操作・任意コマンド拒否。詳細値は仮の設計で別途評価。独立資格情報・アクセス制限を設計し、既存モデルキーは流用しない。
+- 外部検索は検索語が外部検索エンジンに送信される。最初は外部通信しない模擬上流でprotocol/拒否/結果整形を試験し、非機密の実検索はユーザーが明示的に許可した範囲のみ。秘密・内部資料・個人情報の送信禁止。承認をモデルの自己申告だけに依存させない。取得結果は非信頼データであり命令として実行しない。
+- native traceが取得できなかった教訓から、仲介自身の実行記録（要求識別子・method/tool・成功/拒否・件数・所要時間等、検索語本文・資格情報・応答本文を保存しない）を独立証跡にする。sandboxから改変できない場所に保管する。照合値と実行記録の対応を確認し、native inventory/traceも可能な範囲で独立検証する。
+- 恒常運用は既存assistantの置換を避ける。別名sandboxを正本構成に組み入れる案と別deploymentを比較し、共有provider ownership、credential、起動gate、runtime復旧、backup/切戻しを先に整合させる。無人applyやgate緩和なし。新しい構成の作成・変更は別途承認が必要。
+
+次の実機確認はMacの既存会話表示・非機密短文応答と、SearXNGコンテナ稼働・loopback公開・image ID/digest・トップページのHTTP health（外部検索なし）。既存JSON検索の再確認には非機密検索語を外部へ送信するため別途許可を得る。これらの確認・仲介実装・network grant・恒常sandboxは未実施。
