@@ -1,0 +1,108 @@
+# 実機検証と性能評価
+
+記録日2026-12-13。実測値は構築時のターミナル出力に基づく。単一環境の少数試行であり、統一ベンチマークではない。
+
+## 1. 測定結果
+
+| 項目 | 実測値 |
+|---|---|
+| Qwen環境 | vLLM + B12X、QAD NVFP4/MXFP8、FP8 KV、64K |
+| 直接API Health | HTTP 200 |
+| 日本語チャット | prompt 64、completion 1106、total 1170、reasoning 75（completion内数）、stop |
+| 安定生成区間 | 38.8、38.9 tokens/s（10秒区間ログ） |
+| 他の区間 | 4.7、28.2、0 tokens/s（開始終了・アイドルを含む） |
+| MTP draft acceptance rate | 35.0～57.5% |
+| MTP平均acceptance length | 2.40～3.30 |
+| Verification depth | 4.00/4、各位置coverage 1.000 |
+| KV cache usage | 短い回答実行中4.1%、終了後0.0% |
+| Engine初期化 | 649.37秒（profile、KV作成、warmup） |
+| Tool Calling（直接） | 2.02秒＋3.07秒＝5.09秒、PASS |
+| Tool Calling（LiteLLM） | 1.88秒＋3.23秒＝5.11秒、PASS |
+| LiteLLM経由チャット | prompt 67、completion 124、total 191、reasoning 114、stop |
+| SearXNG | ホスト25件（エンジンエラーなし）、UIコンテナ28件 |
+| Native Web検索 | 複数検索・直接URL取得・回答生成を画面確認 |
+
+生成ログ（速度は平均区間値）：
+
+| 区間 | 生成速度 | Draft acceptance |
+|---|---:|---:|
+| 14:35:27 JST | 4.7 | 46.9% |
+| 14:35:37 | 38.8 | 36.0% |
+| 14:35:47 | 38.9 | 35.0% |
+| 14:35:57 | 28.2 | 40.9% |
+| 14:36:07 | 0 | — |
+| 14:37:57（Tool Calling等） | 19.0 | 57.5% |
+
+約39 t/sは単一の短い日本語回答で観測された安定区間。長いコンテキスト・並列負荷に一般化できない。Prefillの純粋な速度はこのログでは評価できない。
+
+メモリ（GiB、free -h）：
+
+| タイミング | total | used | free | buff/cache | available | swap used |
+|---|---:|---:|---:|---:|---:|---:|
+| 構築前 | 121 | 6.6 | 97 | 18 | 115 | 0 |
+| Qwen起動・Tool Calling後 | 121 | 106 | 12 | 4.1 | 15 | 4.6 |
+| LiteLLM・Open WebUI追加後 | 121 | 105 | 6.8 | 10 | 15 | 5.0 |
+
+QwenのDocker statsは4.744 GiB/121.7 GiB、CPU 3.09%、PIDS 240、Block I/O 80.8 GB/110 GB（単一時点）。GPU統合メモリ全体の消費を表していない可能性。SearXNG追加後の最新総合メモリ値とvmstatのsi/soは未採取。
+
+## 2. Tool Calling検証方法
+
+追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。
+
+1. get_order_status（注文番号）またはlookup_device（端末ID）の関数schemaをtoolsに設定、tool_choice=auto、temperature=0、max_tokens=2048。
+2. tool_callsが1つ、function.nameとJSON argumentsが期待値に一致することをassert。
+3. 疑似ツール結果としてランダムな8桁16進確認コードと状態を生成、assistantのtool_callsおよびrole=tool、tool_call_id付きメッセージを履歴へ追加。
+4. 再リクエストして最終contentに状態と確認コードが含まれることをassert。
+
+直接APIはget_order_status、LiteLLM経由はlookup_device。双方PASS。外部サービスは実行していない。毎回異なるコードのため結果参照を検証できるが、複数ツール・失敗回復・長時間処理は未測定。
+
+### 再現用リクエスト例
+
+Gatewayで基本ツール選択を確認（キー表示不要）。2段階テストは上記手順も行う。
+
+```bash
+source ~/local-ai/gateway/.env
+curl -fsS http://127.0.0.1:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model":"local-fast",
+    "messages":[{"role":"user","content":"ツールで端末TEST-001の状態を取得してください。"}],
+    "tools":[{"type":"function","function":{"name":"lookup_device","description":"端末の状態を取得","parameters":{"type":"object","properties":{"device_id":{"type":"string"}},"required":["device_id"]}}}],
+    "tool_choice":"auto","temperature":0,"max_tokens":2048
+  }' | python3 -m json.tool --no-ensure-ascii
+```
+
+期待：tool_callsのname=lookup_device、argumentsのdevice_id=TEST-001。JSON引数は文字列として返る場合がある。往復テスト所要時間はAPI2回の合計で、実ツールのネットワーク時間を含まない。
+
+## 3. Web検索
+
+[web-search.md](web-search.md) 参照。初回ツール未有効→コンテキスト超過→同じ質問で検索・再試行・公式ページ取得を経て回答生成成功。最新画面では確認できた候補と要確認・未確認項目を区別、URL提示。事実照合と全リンクの有効性は別途検証する。
+
+## 4. 今後の比較評価計画（未実施）
+
+| 評価 | 配点案 | 指標・候補 |
+|---|---:|---|
+| Tool Calling | 20% | BFCL、独自MCP、引数・tool ID・JSON |
+| タスク完遂 | 20% | τ-bench系、複数ステップ、失敗回復 |
+| 日本語 | 15% | 日常チャット・専門文書・指示遵守 |
+| コーディング | 15% | リポジトリ修正、隠しテスト、LiveCodeBench/SWE-bench |
+| Deep Research | 15% | 根拠URL・主張との一致・事実性・網羅性 |
+| 安全性 | 10% | Prompt injection、権限遵守、重複実行防止、承認 |
+| 速度 | 5% | TTFT、prefill、decode、タスク全体時間 |
+
+追加候補：AIME/HMMT（数学）、GPQA Diamond/CritPt（科学）、Terminal-Bench、ToolEvalBench、AgentDojo、ELYZA Tasks、32K/64K/128K長文理解、KL divergence・Perplexity・正答率による量子化評価。
+
+比較対象：
+- A：現用Qwen3.8-Flash-Next QAD NVFP4/vLLM B12X。
+- B：DeepSeek-V4.1-Flash-1017公式重み/spark-ds41f。
+- C：同DeepSeek EXL3 2.9bpw/Strata-DS。
+- D：GLM-5.3-Flash EXL3 2.5bpw/TensorFold。
+- E：GLM-5.3-Flash Maya-M/L/Project Maya（ARM64要確認）。
+- Qwenは同一重みのvLLM、TensorFold、Strata、Hibana Exactも比較。
+
+同一タスク、ツールschema・プロンプト・出力予算・サンプリング条件、エンジン・量子化・revisionを固定して複数試行。Reasoning tokens込みの時間、長文性能・並列性、RAM・SSD I/O・温度、ツール失敗からの復帰も記録する。
+
+量子化・KV精度・MTP・expert省略は個別変更して原因を切り分ける。公開ベンチマーク・KL divergence・次トークン一致率・速度のみでエージェント成功率は決まらない。各ステップ独立で成功率pならnステップ成功確率p^nという単純化は、再試行や相関のある実際の性能予測ではない。
+
+参考：16,000生成tokensなら39 t/sで約6.8分、13.48 t/sで約19.8分（生成のみ、prefill・ツール・切替除外）。

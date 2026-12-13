@@ -1,0 +1,136 @@
+# 今後の構築ロードマップ
+
+通常推論、チャットUI、API Gateway、Native Tool Calling、Web検索まで実機動作。次は専用エージェント、高精度モデルを追加。以下は未導入の計画を含む。
+
+## 1. 次の作業
+
+- [x] DGX Spark標準Docker/CUDA確認、ZeroBrew PATH問題回避
+- [x] Qwen + vLLM B12X、Compose化、64K動作確認
+- [x] LiteLLM / Open WebUI連携・永続化・自動起動設定
+- [x] LiteLLM経由Tool Calling往復テスト
+- [x] SearXNG、Native Web検索、コンテキスト超過後の回答再テスト
+- [ ] 最終Web検索設定値、画像・長文、メモリ・Swap、バージョン記録、再起動総合確認
+- [ ] OpenCode（コーディングエージェント）
+- [ ] NemoClaw/OpenClaw（汎用AI）、Hermes Agent比較
+- [ ] MCP・Playwright・隔離コード実行、権限制御・承認
+- [ ] DeepSeek公式重み + spark-ds41f、モデル排他制御
+- [ ] RAG、長期記憶、Deep Research、並列実行
+- [ ] 量子化・KV cache・エンジンの統一比較
+
+## 2. エージェントと共通ツール
+
+| 役割 | 採用候補 |
+|---|---|
+| 汎用個人AI | NVIDIA NemoClaw / OpenClaw（OpenShell sandbox） |
+| 個人AI比較 | Hermes Agent（永続記憶・スキル） |
+| コーディング | OpenCode |
+| 調査・状態機械 | LangGraph |
+| 定型自動化 | n8n（候補） |
+| MCP | GitHub、Filesystem、Googleサービス、ブラウザ等 |
+| Browser | Playwright、DOM操作優先、GUI画像入力は必要時 |
+| Search | SearXNG、必要に応じBrave等 |
+| Document | Docling、PyMuPDF |
+| 計算 | Python、NumPy/SciPy/SymPy |
+| 論文 | arXiv、Crossref、Semantic Scholar |
+| Memory | SQLite（会話・状態）＋Qdrant（知識検索） |
+| Retrieval | BGE-M3 + BGE-reranker-v2-m3、Dense/Sparse混合検索 |
+
+OpenCodeはGatewayの`http://127.0.0.1:4000/v1`、`local-fast`を利用（別ホストなら認証付きSSH転送等）。カスタムOpenAI互換provider、tools対応、64K context、最大出力初期案16384。設定schemaはインストール版公式docsで確認。キーは環境変数等で提供し実値は記録しない。コードエージェントの作業ディレクトリ・テスト・Git操作を限定。
+
+NemoClawはOpenShellで隔離、既存推論APIを選択。Express Installで不要なモデルを重複取得しない。OpenAI互換、local-fast、Chat Completions APIを優先し、sandboxからGatewayへの経路を設定。以前の調査ではNEMOCLAW_VLLM_PORT=4000が候補だったが現行のオンボーディング・OpenShell手順を確認する。ホストの127.0.0.1とsandbox内の127.0.0.1は同一とは限らない。
+
+参考：[NemoClaw Spark guide](https://build.nvidia.com/spark/nemoclaw/overview)、[Hermes Agent Spark guide](https://build.nvidia.com/spark/hermes-agent/instructions)、[OpenCode providers](https://opencode.ai/ja/docs/providers/)、[LangGraph](https://docs.langchain.com/oss/python/langgraph/overview)。
+
+## 3. 高精度モデル
+
+### DeepSeek-V4.1-Flash-1017 / spark-ds41f
+
+[モデル比較](model-research.md)の公式重み版を最優先候補。ただしカーネル・GPUモジュール変更は危険度が高い。現用4KiBを維持し、復旧イメージ・バックアップ・別カーネル起動手段・SSHアクセスを確保。現用ドライバとの互換性、64KiB化後のQwen/B12Xを検証。
+
+当時のリリース向け導入案（未実行。上流setupに従う必要があり完全インストーラーではない）：
+
+```bash
+mkdir -p ~/local-ai/inference/deepseek
+cd ~/local-ai/inference/deepseek
+git clone https://github.com/christopherowen/spark-ds41f.git
+cd spark-ds41f
+git checkout spark-ds41f-1209
+# 当時の調査revision。配布元と互換性を再確認してから取得
+hf download deepseek-ai/DeepSeek-V4.1-Flash-1017 \
+  --revision 1bae0e1088993b9b82de08f59de5be5a34e42170
+```
+
+setupで64KiB kernel、Memory Saver、SSH、node map、configを整備後：
+
+```bash
+bin/spark site shape tp1 --apply
+bin/spark doctor
+bin/spark build prepare
+bin/spark --cluster-config config/cluster.json build image --apply
+bin/spark --cluster-config config/cluster.json cluster sync --apply
+bin/spark --cluster-config config/cluster.json cluster start --apply
+bin/spark --cluster-config config/cluster.json doctor --live
+bin/spark bench
+```
+
+[setupリリース固定リンク](https://github.com/christopherowen/spark-ds41f/blob/spark-ds41f-1209/docs/setup.md)
+
+初期は公式checkpoint、expert省略なし、標準steering、context 64K、同時1、Reasoning High/Max、検証付きspeculative decoding想定。設定とAPI形式、モデル名は上流仕様・実機/v1/modelsを確認。RAM・SSD I/O・OOM・GPUドライバを監視。公開レシピ最小MemAvailable約4 GiBでは、UI・ブラウザ・Embedding等は必要に応じ停止・別PCへ配置する。
+
+### Model Manager
+
+大規模モデルは排他起動。LiteLLMにlocal-deep追加だけでは排他管理にならない。リクエスト単位ではなくタスク単位で切替（長時間エージェントを中断しない）。
+
+```mermaid
+flowchart TD
+    A["現在のモデル稼働中"] --> B["処理完了・状態保存・新規受付停止"]
+    B --> C["停止・メモリ解放確認"]
+    C --> D["別モデル起動"]
+    D --> E{"health / models / 試験推論"}
+    E -->|成功| F["タスク再開"]
+    E -->|失敗| G["停止・ログ・旧モデルへ復旧"]
+```
+
+実装案：systemd・Docker、flock排他、/proc/meminfo、PID、/v1/models、health・試験推論、journald。modelctl switch qwen/deepseek、status、stopは新規CLI案で未実装。自動再起動による二重起動も防ぐ。まず手動切替で時間・余裕を測る。エージェントにDocker socket/sudoを渡さず承認済みモデルの切替要求だけ許可。
+
+Gateway設定案（現用configには存在しない。実際のmodel ID/port確認後）：
+
+```yaml
+# model_listへの追加案
+- model_name: local-deep
+  litellm_params:
+    model: openai/deepseek-v4.1-flash
+    api_base: http://127.0.0.1:8000/v1
+    api_key: local
+    timeout: 3600
+```
+
+同じ8000番を排他利用する場合は要求モデルと稼働モデルの一致を確認。KV cacheは引き継がず履歴、ツール結果、作業状態、根拠を外部保存して再入力する。
+
+## 4. Deep ResearchとRAG
+
+質問分析 → 計画・検索 → ソース取得 → 関連部分抽出・重複排除 → 根拠評価 → 不足時再検索 → 独立レビュー → 引用付き回答。Qwenで探索、難しい統合・検証はDeepSeek候補。検索・取得上限、トークン予算、終了条件を設定。
+
+会話状態はSQLite等、長期記憶・知識はQdrant。BGE-M3・Rerankerは当初CPU上で必要時に実行し、GPU共有メモリを圧迫しない。原文ID・引用位置・取得日を保存し出典へ結び付ける。記憶の書き込みはユーザー設定と機密性に合わせ制御。
+
+用途別ツール（コーディング＝Git/FS/テスト、研究＝Web/PDF/計算、個人AI＝メール/カレンダー/メモ、PC操作＝ブラウザDOM/必要時画像）。外部送信・変更・削除・Git push等は承認制。
+
+## 5. ディスク計画と運用基準
+
+公称4 TBの予算案（必要容量・現在使用量ではない）：
+
+| 用途 | 予算 GB |
+|---|---:|
+| DeepSeek公式重み/変換 | 650 |
+| DeepSeek EXL3/Strata-DS | 700 |
+| Qwen/比較量子化 | 300 |
+| GLM/TensorFold | 250 |
+| Maya/その他実験 | 600 |
+| OS/Docker/RAG/logs | 500 |
+| 更新・作業用空き | 1000 |
+
+公称GBとGiB/TiBは異なる。初期空き3.5 TiBから構築で消費済み。df/duで確認。複数revisionの重複にも注意。
+
+通常チャット・Web検索・一般コーディング・ツール連携はQwen、複雑な設計・バグ解析・数学科学・高度調査統合・独立レビューはDeepSeek候補。速度と正答率の優劣は実機評価で決める。GLM/Strata/Maya等は比較対象として保持。
+
+[validation.md](validation.md) に従いコンテキスト長・並列数を段階的に増やす。現64KでWeb検索成功だが、長時間エージェントには要約・コンテキスト管理と失敗回復が必須。
