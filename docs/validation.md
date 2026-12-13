@@ -408,3 +408,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.27 MCP 2025-11-25候補の実機回帰（2026-12-13）
 
 ユーザー実機結果：配布SHA-256、元3 source/test hash、候補SHA-256 44523ba259f73077811288de19e4cd5dd6a42345efefbf05b7603e28d7c306fe 一致。専用Python3.12.3、Starlette1.10.0/httpx0.29.0/Uvicorn0.56.0/h110.16.0、ASGI 35/35（1.218秒）、合成上流実HTTP 7/7、revision固有5/5（0.133秒）、計47/47 PASS。元ファイル不変、一時listener/ファイル閉鎖、外部検索なし。専用venv追加installや実機配置差替えなし。OpenShell既定2025-11-25に合わせた限定候補の実機単体検証完了。実際のOpenShell policy・OpenClaw client、MCP全面準拠、恒常運用は未検証。[詳細](mcp.md)。
+
+### 5.28 独立HCL前提の読取とoffline schema準備（2026-12-13）
+
+ユーザー実機：bundle manifest Version0.1.0/OpenTofu1.13.10（OpenShell項目なし）、libexec/tofu root0700、openshell/fabric provider各0.1.0/linux_arm64存在。候補bridge IPv4/24とlocal route、14004非listen、MCP両unit inactive/static、独立nft table名非競合、MemAvailable15 GiB、swap581MiB。接続/許可は未検証。offline schema/validate用スクリプトのPython構文・合成7件PASS（schema正/欠損・nested field、mock workflow/cleanup、init失敗停止）。実機外にOpenTofu/providerなし、実HCL schema/validateは未実施。別net namespace/一時project/固定mirror/dummy inputsのみ、既存state/credential参照・plan/apply/外部検索・ネットワーク設定変更なし。[詳細](mcp.md)。

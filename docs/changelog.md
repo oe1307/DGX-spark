@@ -104,6 +104,7 @@
 | P3 限定egress導入・公開query一回の実検索承認 | 新規別UID/専用UDS/監査DB・MCP限定一時変更・mock合格後の固定query一回と外部送信・host-only復帰を承認。導入/二段階試験/停止・復元スクリプト、追加11件＋既存9件再試験、mock/real unit構文verify PASS。実機未実施。実egress OS宛先制限・恒常化未証明。[詳細](mcp.md) |
 | P3 実検索MCP経由1回成功・host-only復元・次期revision候補 | mock1件/real5件、両phase独立承認消費/各上流試行1回・監査/UDS別UID拒否・MCP隔離PASS。元unit/audit復元、全listener閉鎖、既存baseline比較PASS、MemAvailable15.95→15.83 GiB。実検索承認消費済み。固定OpenShell既定2025-11-25とbroker2025-06-18差を確認、別HCL workspace/認証MCP rule候補、revision一時コピー47件PASS。実機新revision/接続未検証、別承認。[詳細](mcp.md) |
 | P3 MCP 2025-11-25候補の実機回帰成功 | 配布/元3 hash・候補hash一致、専用Python3.12.3/固定依存で35+7+5=47件PASS（合成上流、task禁止）、一時ファイル/listener閉鎖・元不変、実検索なし。新revision未配置。次はbundle/mirror/bridge/候補portの読取確認と独立HCL/schema設計。[詳細](mcp.md) |
+| P3 独立HCL前提読取・offline schema準備 | bundle0.1.0/OpenTofu1.13.10（root0700）、openshell/fabric provider0.1.0 ARM64、候補bridge割当/14004非listen/独立guard名非競合、専用両unit停止、MemAvailable15 GiB。別net namespace・mirror限定・dummy HCL schema/validate用スクリプト構文/合成7件PASS。実provider検証未実施、plan/apply/既存変更なし。[詳細](mcp.md) |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
