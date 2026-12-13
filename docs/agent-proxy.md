@@ -1615,11 +1615,46 @@ PY
 
 固定版の[host reboot復旧手順](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/build-deploy/usage.md#recovering-after-a-host-reboot)はDocker gatewayの再起動後にplan/applyでruntimeを復旧する。ただしsandbox自体が終了している場合は置換によりファイル・履歴が消失する。[CLI仕様](https://github.com/NVIDIA/NemoClaw/blob/v0.1.0/docs/reference/cli.md)ではapplyが独自のchecked planを再計算し、事前planを固定して適用するCLI引数がない。無人applyがsandboxを置換しないことは保証できないため、現時点では自動applyをenableしない。まず事前状態の確認、必要データの保全、boot時のread-only planと復旧可否判定、明示承認付きruntime復旧、loopback forward復旧を設計する。初回再起動は別途承認・保守作業として実施する。管理gateway restart policyはunless-stoppedと実機確認済み。/run消失時のmaterial復元、実boot順序、runtime/forward自動復旧、隔離回帰は未検証。
 
-### 3.37 永続dashboard forwardと再起動前退避（次の作業・未実施）
+### 3.37 永続dashboard forwardと再起動前退避（実機成功）
+
+2026-12-13ユーザー実機出力：固定installer SHA-256 OK・bash構文確認、plan changes 0、Dashboard readiness PASS、ENABLE-DASHBOARD承認、Backup archive PASS・sandbox-data.tar SHA-256 OK、local-ai-pilot-dashboard.service active/enabled、127.0.0.1:18789のみListen、OpenClaw/vLLM HTTP200、Persistent dashboard forward PASS。applyなし。現行のYAML/state/rotation apply結果とsandbox archiveをboot-assets/dashboard-unit/pre-rebootへ退避済み。アプリ整合性・別媒体保全・復元・再起動後の動作は未検証。
 
 [installer](configs/agent-pilot-install-dashboard.sh)を固定commitとSHA-256で取得・構文確認後、既存WORKを引数にrootで実行する。現行のguard・永続推論unit・旧forwardを確認。root専用boot-assets/dashboard-unitに読み取りgateと永続local-ai-pilot-dashboard.serviceを準備する。gateは最大480秒の基準health待ち、gateway loopback/restart policy、relay 401/401/200・local-fast、guard一致、変更なし・completeなplan、runtime ID存在を要求する。planのstdout/stderrは毎回root専用ディレクトリに保存。planの変更・未解決・失敗時はforwardを開始せず、apply/destroy/stop runtimeは一切実行しない。HTTP 200でUI到達を検証するが、認証や推論の成功は別途確認する。
 
-現行forwardを維持したままgateを試行し、unit検証後、実行中taskがなく一時的なUI切断を許容する場合のみENABLE-DASHBOARDと入力する。現在のYAML/state/rotation apply結果とworkspace/artifactsをroot専用pre-rebootへ退避し、archive読取とSHA-256を確認してから旧forwardだけを停止し、新forwardをstart/enableする。稼働中tarはアプリ整合性・別媒体保全・復元成功を保証しない。失敗時は新unitのdisable/stopと旧一時forwardの復旧を試みる（未検証）。Qwen/LiteLLM/OpenClaw runtime・sandbox/gateway/guardは変更しない。再起動時にruntimeが停止してplanに変更が出た場合、forwardは開始しないため、公式手順に沿った手動確認・承認付き復旧が必要。復旧後に新unitをstartする。再起動と無人runtime applyは実施しない。実機未検証。
+現行forwardを維持したままgateを試行し、unit検証後、実行中taskがなく一時的なUI切断を許容する場合のみENABLE-DASHBOARDと入力する。現在のYAML/state/rotation apply結果とworkspace/artifactsをroot専用pre-rebootへ退避し、archive読取とSHA-256を確認してから旧forwardだけを停止し、新forwardをstart/enableする。稼働中tarはアプリ整合性・別媒体保全・復元成功を保証しない。失敗時は新unitのdisable/stopと旧一時forwardの復旧を試みる（未検証）。Qwen/LiteLLM/OpenClaw runtime・sandbox/gateway/guardは変更しない。再起動時にruntimeが停止してplanに変更が出た場合、forwardは開始しないため、公式手順に沿った手動確認・承認付き復旧が必要。復旧後に新unitをstartする。上記forwardの切替とenableは実機成功。再起動と無人runtime applyは未実施。
+
+### 3.38 初回OS再起動の総合検証（次の作業・未実施）
+
+全作業を保存し、OpenClaw・Open WebUI・他サービスに実行中taskがないことを確認。失いたくないデータは必要に応じ別の保護された場所にも保全する。3.37節の退避は同一ホスト内の稼働中archiveであり、復元成功を保証しない。管理者が再起動を明示的に選択でき、DGXのローカルコンソールまたはSSHの再接続手段がある場合だけ `sudo systemctl reboot` を実行する。カーネル・Docker・ネットワーク・モデル設定の変更は行わない。既存コンテナを手動停止するとunless-stoppedによる再起動を妨げるため、手動停止せず通常のsystemd再起動を使用する。
+
+再起動後、DGXにログインし以下を実行する。SSH muxが切断されている場合は既存forwardの復旧と切り分け、Macから `ssh -o ControlMaster=no -o ControlPath=none -o ClearAllForwardings=yes USER@SPARK_HOST` で管理用接続を試みる。秘密・ログ原本は共有しない。
+
+~~~bash
+uptime -s
+
+systemctl show docker.service litellm.service \
+  local-ai-pilot-guard.service local-ai-pilot-material.service \
+  local-ai-pilot-proxy.service local-ai-pilot-relay.socket \
+  local-ai-pilot-dashboard.service \
+  -p Id -p ActiveState -p SubState -p Result
+
+sudo /usr/bin/docker ps --format 'table {{.Names}}\t{{.Status}}'
+sudo /usr/sbin/nft list table inet local_ai_pilot_guard
+
+for endpoint in \
+  127.0.0.1:8000/health \
+  127.0.0.1:8080/ \
+  127.0.0.1:18789/ \
+  172.30.96.1:14001/v1/models
+do
+  /usr/bin/curl --noproxy '*' -sS --max-time 5 \
+    -o /dev/null -w "$endpoint HTTP %{http_code}\n" "http://$endpoint"
+done
+
+free -h
+~~~
+
+基準サービスがactive、既存3コンテナがrunning、guardの2ルールが復元され、vLLM/Open WebUI HTTP200、relayの未認証HTTP401が期待。初期化中のactivating/HTTP000等はロード完了後に再確認し、無条件restartをしない。dashboardは変更なしplanなら起動を試みるが、runtime停止を検知して変更ありplanとなればfailedでも設計どおりの安全停止である。最新のroot専用boot-assets/dashboard-plan-*/plan.jsonの変更概要を確認し、sandbox置換・削除・不明な変更を含む場合はapplyしない。runtime-only updateでも明示承認と現在の退避・状態確認が必要。guardまたはrelayの復旧失敗時は開放・強制起動しない。自動復旧成功を宣言するには別途認証・日本語推論・Tool Callingと隔離の回帰、MacからのUI再接続が必要。初回再起動・自動復旧・バックアップ復元は未実施。
 
 ## 4. 模擬試験結果（2026-12-13）
 

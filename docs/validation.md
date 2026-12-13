@@ -207,6 +207,10 @@ Mac OpenClaw UIで日本語会話成功、tool操作表示あり、外部通信�
 
 稼働gateway 1、127.0.0.1:17681、restart unless-stopped、guard/material/proxy/relay.socket active、plan exit 0・planned・complete true・deferred/unverified 0・changes空・runtime ID一致、Recovery preflight PASS。applyなし。実boot、runtime/forward復旧は未検証。
 
+### P2 永続dashboard forward（2026-12-13、ユーザー実機出力）
+
+固定installer SHA-256 OK、bash構文確認、plan変更0、Dashboard readiness PASS、ENABLE-DASHBOARD承認、Backup archive PASS・sandbox-data.tar SHA-256 OK、永続dashboard unit active/enabled、127.0.0.1:18789のみListen、OpenClaw/vLLM HTTP200、Persistent dashboard forward PASS。applyなし。実際のOS再起動、runtime停止時の手動復旧、archive復元・切戻しは未検証。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。
