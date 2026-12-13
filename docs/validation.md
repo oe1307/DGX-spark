@@ -199,6 +199,10 @@ proxy SHA-256 OK、Firewall snapshot PASS、agent.key/master.key encrypted round
 
 固定installer SHA-256 OK・bash -n、事前/事後proxy/relay 401/401/200・local-fast、CUTOVER-INFERENCE承認、新proxy/socket/relay active、vLLM/OpenClaw HTTP200、新socket enabled、Persistent inference cutover PASS。切戻しは発動せず未検証。新経路実推論、/run消失時の復元、再起動・runtime/forward復旧は未検証。
 
+### P2 永続推論経路のUI会話とgateway選択（2026-12-13、ユーザー実機出力）
+
+Mac OpenClaw UIで日本語会話成功、tool操作表示あり、外部通信はEACCESとagent報告。ファイル保存はagent報告で独立検証なし。初回runtime復旧preflightはUID labelの全コンテナ数2でplan前に停止。稼働中gatewayは127.0.0.1:17681公開、別のgateway-initializeはExited (0)。二重稼働ではない。修正版preflightのrestart policy・plan・runtime ID一致は未確認。
+
 ## 2. Tool Calling検証方法
 
 追加テストファイルは管理しない。構築時はPython標準ライブラリでchat/completionsを2回呼び出した。

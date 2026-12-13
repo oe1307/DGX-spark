@@ -62,6 +62,7 @@
 | P2 専用guard起動unit成功 | 独立namespace試験PASS、active/enabled、従来guard維持、vLLM HTTP200。次は[永続proxy/relay unit準備](agent-proxy.md)。切替・再起動未実施 |
 | P2 永続推論unit準備成功 | material active、暗号化credential読込・一致、OpenClaw/vLLM HTTP200。新proxy/relayはinactive、未enable。[承認付き切替スクリプト](configs/agent-pilot-cutover-inference.sh)を準備。切替・切戻し・再起動未実施 |
 | P2 永続推論経路切替成功 | 事前/事後認証401/401/200・local-fast、明示承認、新3 unit active、socket enabled、vLLM/OpenClaw HTTP200。次は[runtime復旧preflight](agent-proxy.md)。切戻し・実推論・再起動未検証 |
+| P2 新経路UI会話とgateway特定 | 日本語会話成功、外部通信拒否報告あり。初回preflightは正常終了済みinitializeを含め2件を数えたため停止。稼働gatewayに絞る修正版を準備。plan/apply・実機設定変更なし |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 

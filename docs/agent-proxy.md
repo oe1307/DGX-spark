@@ -1547,7 +1547,9 @@ systemd-analyze verify後に新規unitを配置し、daemon-reload、materialの
 
 旧relay socket/service、旧proxyのみを停止し、14001の空きとguardを確認して新relay.socketを起動する。新proxy/relayのHTTP認証・model catalog、guard、vLLM/OpenClaw HTTP、unit状態が成功した場合のみ新relay.socketをenable。guard/credential material/proxyは依存で起動する。OpenClaw runtime・sandbox・gateway・model・既存UIは停止・再applyしない。失敗・INT/TERM時には新socketをdisable、新unitを停止、guardとportを確認して旧一時unitの再起動・同じ設定での再生成を試みる。guard不一致・port競合・旧unit不整合等では中止する。切り戻し自体も実機未検証で、成功を保証しない。失敗時は再起動せず、途中成果を保持する。新経路でのOpenClaw実推論はブラウザで別途確認する。boot順序、/runからの復元、runtime/forward自動復旧、隔離回帰はまだ未検証。
 
-### 3.36 runtime復旧に向けたpreflight（次の作業・未実施）
+### 3.36 runtime復旧に向けたpreflight（UI実機成功・plan未実施）
+
+2026-12-13、永続推論経路切替後のMac OpenClaw UIで日本語会話を確認。UIにmemory search/get、コマンド・ページ取得等のtool操作表示があり、外部通信はEACCESと報告された。ファイル保存はagentの報告であり独立検証ではない。isolated tierの外部通信制限と整合し、天気取得のためにguardを緩和しない。初回preflightはUID labelを持つ全コンテナを数えたため2件で停止。実機一覧で稼働中gateway（loopback 17681公開）と正常終了済みgateway-initialize（exit 0）を確認。二重起動ではない。plan・mkdir・applyより前の停止であり、コンテナを削除・停止する必要はない。修正版は稼働中・同label・gateway名末尾で絞り、loopback portとrestart policyを確認する。
 
 現在の永続推論経路でMacのOpenClaw UIから非機密の短い日本語メッセージを送り、実応答を確認する。HTTP200・catalogだけでは実推論を証明しない。DGXでは現在の管理gateway restart policy、永続unit稼働、現在のdeployment-dashboard.yaml/stateでの変更なしplan、記録済みruntime ID一致を確認する。実機WORKへ置換。planのログはroot専用boot-assets/recovery-preflightに保存し、認証情報・runtime IDは出力しない。新規作成のみで、再実行しない。applyはしない。
 
@@ -1562,14 +1564,22 @@ from pathlib import Path
 os.umask(0o077)
 work = Path("/var/lib/local-ai-nemoclaw-pilot.REPLACE_ME")
 docker = "/usr/bin/docker"
-ids = subprocess.check_output(
-    [docker, "ps", "-aq", "--filter", "label=nemoclaw.nvidia.com/uid"], text=True
-).split()
-print("Managed gateway count:", len(ids), flush=True)
+rows = subprocess.check_output(
+    [docker, "ps", "--filter", "label=nemoclaw.nvidia.com/uid",
+     "--format", "{{.ID}} {{.Names}}"], text=True
+).splitlines()
+ids = [row.split()[0] for row in rows if row.split()[1].endswith("-gateway")]
+print("Running gateway count:", len(ids), flush=True)
 assert len(ids) == 1
-subprocess.run([docker, "inspect", "--format",
-    "Gateway restart={{.HostConfig.RestartPolicy.Name}} status={{.State.Status}}",
-    ids[0]], check=True)
+binding = subprocess.check_output(
+    [docker, "port", ids[0], "17681/tcp"], text=True).strip()
+print("Gateway port:", binding, flush=True)
+assert binding == "127.0.0.1:17681"
+restart = subprocess.check_output(
+    [docker, "inspect", "--format", "{{.HostConfig.RestartPolicy.Name}}",
+     ids[0]], text=True).strip()
+print("Gateway restart:", restart, flush=True)
+assert restart == "unless-stopped"
 subprocess.run(["systemctl", "is-active", "local-ai-pilot-guard.service",
     "local-ai-pilot-material.service", "local-ai-pilot-proxy.service",
     "local-ai-pilot-relay.socket"], check=True)
