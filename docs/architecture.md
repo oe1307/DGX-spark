@@ -99,7 +99,7 @@ Open WebUIとQwenはhost networking、SearXNGはbridge networking＋127.0.0.1:88
 | Gateway経由の画像入力、長文・並列・長時間運用 | 未検証 |
 | NemoClaw / OpenShell CLI | v0.1.0 / 0.1.10導入済み、配布元検証成功。gateway・assistant sandbox稼働、承認付き再起動後runtime復旧確認済み |
 | OpenClaw | 専用推論relay・dashboard・Mac SSHトンネル・日本語推論・ファイル読取回帰確認済み。[詳細](agent-proxy.md) |
-| MCP | 合成stdio用mcppilot一時追加・回答照合・限定削除成功、native trace未確認。恒常MCP未導入、元構成復帰済み。[詳細](mcp.md) |
+| MCP | 合成stdio用mcppilot一時追加・回答照合・限定削除成功、native trace未確認。独立検索MCPはsocket activation/PrivateNetwork/AF_UNIX限定の実機試験、別UID/専用UDS・二重承認によるSearXNG実検索1回（5件）・host-only復元成功。専用unit/socket停止・未enable、egress units退避。OpenShell検索接続・恒常運用未導入。[詳細](mcp.md) |
 | OpenCode、Hermes、RAG、DeepSeek | OpenCode保留、その他未導入 |
 
 ## 次の担当者へ

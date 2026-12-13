@@ -400,3 +400,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.25 限定egress実機試験の承認・準備（2026-12-13）
 
 新規専用UID/UDS/service/audit DB、MCP一時変更、mock合格後の公開query SearXNG documentation 一回の実検索・外部送信、停止/host-only復元をユーザー明示承認。実機外で追加11件PASS（固定transport制約/実版mock注入、実loopback TCPとUDS連結/両audit/replay、ログ漏洩拒否、unit/hash、停止順/起動失敗、mock失敗で実phase未到達、復元/active拒否）。既存egress9件再試験PASS、ExecStart置換した両phaseの4 unit systemd257 verify exit0。実機別UID/permission/systemd255/実検索/復元は未実施。mock egressもPrivateNetwork/AF_UNIX限定、実phaseのみegressのhost IPv4を許可（OS宛先制限未証明）、MCP隔離維持。各phase別DB/承認・実試行marker・no retry・元DB保全・停止/旧unit復元・既存比較を条件とする。[詳細](mcp.md)。
+
+### 5.26 実SearXNG一回検索とhost-only復元成功・次期revision試作（2026-12-13）
+
+ユーザー実機：配布SHA-256、-BPF_FRAMEWORK、host-only proof/元audit/停止/固定wheel/venv、別UID/state/unit、mock/realの両phaseでMCP隔離/認証/未許可UDS peer拒否・未承認拒否、独立approval2件消費・上流試行1回ずつ・MCP request ID照合、mock1件/real5件 PASS。exact host-only復元・egress units退避・全listener閉鎖・元audit/既存fresh baseline前後比較PASS、4サービス200/Proxy・Relay401/401/200 local-fast維持、MemAvailable15.95→15.83 GiB。承認済み実検索一回終了。検索品質/各検索エンジンの新規取得・egress OS宛先制限・全面AF_UNIX隔離・恒常化は未検証。OpenShell固定版既定revision2025-11-25とbroker2025-06-18の不整合を確認。実機外3.13.5/Starlette0.50.0/httpx0.28.1/Uvicorn0.48.0/h110.16.0で別revision一時コピー、35+7+5=47件PASS（task禁止、合成上流のみ、元hash不変、非root）。実機3.12新revision・OpenShell policy・native client接続未検証。新規HCL workspace/ネットワーク/資源作成未承認。[詳細](mcp.md)。

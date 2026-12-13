@@ -18,7 +18,7 @@
 | containerd.io | 2.2.5 |
 | NVIDIA Container Toolkit | 1.20.2 |
 | Host Python（シェルのpython3） | 3.15.3（2026-12-13採取。OS標準Python・Gateway venvの版とは区別） |
-| OS Python / systemd | /usr/bin/python3 3.12.3、venv/ensurepip moduleあり（同日一時venv作成・試験PASS）、systemd 255 (255.4-1ubuntu8.19)（2026-12-13実機preflight）。専用venv未導入 |
+| OS Python / systemd | /usr/bin/python3 3.12.3、venv/ensurepip moduleあり（同日一時venv作成・試験PASS）、systemd 255 (255.4-1ubuntu8.19)（2026-12-13実機preflight）。-BPF_FRAMEWORKを確認、専用venv導入・socket activation試験成功 |
 
 ## 2. 推論モデル・コンテナ
 
@@ -45,8 +45,8 @@ HF revisionはモデル取得時に明示固定していないため、今後の
 | 項目 | 確認値・状態 |
 |---|---|
 | LiteLLM | 1.113.4（Gateway venvのpip show、2026-12-13）。requirements.lock.txtの内容は未採取。Gateway venv Python 3.15.3（2026-12-13実機version出力） |
-| 検索MCP仲介試験の既存Gateway venv依存 | Starlette 1.10.0、httpx 0.29.0、Uvicorn 0.56.0、h11 0.16.0（2026-12-13実機wire試験時の出力）。同日preflightでanyio 4.16.0、httpcore 1.0.9、certifi 2026.11.20、idna 3.22、click 8.5.1採取。主要9依存のRequires-Pythonは3.12と整合、全推移依存・wheel解決・3.12動作は未検証。専用service/venv未導入、追加installなし |
-| 検索MCP専用一時venv | OS Python 3.12.3、上記9版＋typing-extensions 4.16.0（全10件py3-none-any wheel）。2026-12-13のstagingでhash lock/offline install、pip check、35+7回帰PASS。恒常専用venv/service未導入 |
+| 検索MCP仲介試験の既存Gateway venv依存 | Starlette 1.10.0、httpx 0.29.0、Uvicorn 0.56.0、h11 0.16.0（2026-12-13実機wire試験時の出力）。同日preflightでanyio 4.16.0、httpcore 1.0.9、certifi 2026.11.20、idna 3.22、click 8.5.1採取。主要9依存のRequires-Pythonは3.12と整合、後続専用3.12 venvで全10依存wheel解決・試験成功（次行）。既存Gateway venvは変更なし |
+| 検索MCP専用venv | OS Python 3.12.3、上記9版＋typing-extensions 4.16.0（全10件py3-none-any wheel）。2026-12-13のstagingでhash lock/offline install、pip check、35+7回帰PASS。固定hashで独立venv導入・root所有化、socket activationと一回実検索/host-only復元PASS。専用service/socket停止・未enable |
 | LiteLLM API | local-fast、Chat Completionsで動作確認 |
 | Open WebUI | ghcr.io/open-webui/open-webui:mainから取得、動作済みローカルタグlocal/open-webui:spark-verified |
 | Open WebUI version / digest / image ID | 0.14.0（/api/version）、image ID `sha256:e395a16445712837b23b3ac3a23b9c02040a06b0db9fb6a5b95e68893ee5ee6c`、上流RepoDigest `ghcr.io/open-webui/open-webui@sha256:e395a16445712837b23b3ac3a23b9c02040a06b0db9fb6a5b95e68893ee5ee6c`（2026-12-13）。ローカルタグはグローバルに解決できない |
@@ -55,6 +55,7 @@ HF revisionはモデル取得時に明示固定していないため、今後の
 | SearXNG digest / image ID | image ID `sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0`、RepoDigest `searxng/searxng@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0`（2026-12-13採取、同日sudo読取再確認で一致）。Composeへのdigest固定は未実施 |
 | OpenCode | 未導入・当面保留。候補MacはDarwin arm64、PATH上で未検出。再開時に版を再確認 |
 | NemoClaw / OpenShell | v0.1.0 / 0.1.10（2026-12-13実機version出力）。専用ディレクトリにbundle展開済み。公式checksum・両attestation検証成功。gateway・sandbox稼働、再起動後の承認付きruntime復旧確認済み。[詳細](nemoclaw.md) |
+| 検索MCP protocol | 実機host-only/egress pilotは2025-06-18限定。固定OpenShell既定2025-11-25と不整合、別revision一時候補のローカル47件PASS（2026-12-13）、実機新revision未適用 |
 | OpenClaw | イメージ取得・sandbox起動・UI/日本語推論確認済み。v0.1.0リリース指定イメージ ghcr.io/nvidia/nemoclaw/v1/openclaw@sha256:7f075e75b59e49120cc3fbb4cefbb8c6b4d70bf2d71f8693bbce4006119b4b6a（2026-12-13取得済み、OS=linux、Arch=arm64、Size=700445724 bytes。内部OpenClaw版は未取得） |
 | 現行OpenClaw sandbox内ランタイム | Node.js v26.14.0（`/usr/local/bin/node`）、Python 3.14.10（`/opt/fabric/bin/python3`）、OpenClaw/npm実行ファイルあり、mcporterはPATH上で未検出（2026-12-13実機確認）。MCP SDK・npm/OpenClaw版は未取得 |
 | Hermes / DeepSeek | 未導入。実際の導入時に版を記録 |
