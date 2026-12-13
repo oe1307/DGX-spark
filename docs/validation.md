@@ -404,3 +404,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.26 実SearXNG一回検索とhost-only復元成功・次期revision試作（2026-12-13）
 
 ユーザー実機：配布SHA-256、-BPF_FRAMEWORK、host-only proof/元audit/停止/固定wheel/venv、別UID/state/unit、mock/realの両phaseでMCP隔離/認証/未許可UDS peer拒否・未承認拒否、独立approval2件消費・上流試行1回ずつ・MCP request ID照合、mock1件/real5件 PASS。exact host-only復元・egress units退避・全listener閉鎖・元audit/既存fresh baseline前後比較PASS、4サービス200/Proxy・Relay401/401/200 local-fast維持、MemAvailable15.95→15.83 GiB。承認済み実検索一回終了。検索品質/各検索エンジンの新規取得・egress OS宛先制限・全面AF_UNIX隔離・恒常化は未検証。OpenShell固定版既定revision2025-11-25とbroker2025-06-18の不整合を確認。実機外3.13.5/Starlette0.50.0/httpx0.28.1/Uvicorn0.48.0/h110.16.0で別revision一時コピー、35+7+5=47件PASS（task禁止、合成上流のみ、元hash不変、非root）。実機3.12新revision・OpenShell policy・native client接続未検証。新規HCL workspace/ネットワーク/資源作成未承認。[詳細](mcp.md)。
+
+### 5.27 MCP 2025-11-25候補の実機回帰（2026-12-13）
+
+ユーザー実機結果：配布SHA-256、元3 source/test hash、候補SHA-256 44523ba259f73077811288de19e4cd5dd6a42345efefbf05b7603e28d7c306fe 一致。専用Python3.12.3、Starlette1.10.0/httpx0.29.0/Uvicorn0.56.0/h110.16.0、ASGI 35/35（1.218秒）、合成上流実HTTP 7/7、revision固有5/5（0.133秒）、計47/47 PASS。元ファイル不変、一時listener/ファイル閉鎖、外部検索なし。専用venv追加installや実機配置差替えなし。OpenShell既定2025-11-25に合わせた限定候補の実機単体検証完了。実際のOpenShell policy・OpenClaw client、MCP全面準拠、恒常運用は未検証。[詳細](mcp.md)。

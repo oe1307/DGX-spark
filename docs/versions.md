@@ -55,7 +55,7 @@ HF revisionはモデル取得時に明示固定していないため、今後の
 | SearXNG digest / image ID | image ID `sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0`、RepoDigest `searxng/searxng@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0`（2026-12-13採取、同日sudo読取再確認で一致）。Composeへのdigest固定は未実施 |
 | OpenCode | 未導入・当面保留。候補MacはDarwin arm64、PATH上で未検出。再開時に版を再確認 |
 | NemoClaw / OpenShell | v0.1.0 / 0.1.10（2026-12-13実機version出力）。専用ディレクトリにbundle展開済み。公式checksum・両attestation検証成功。gateway・sandbox稼働、再起動後の承認付きruntime復旧確認済み。[詳細](nemoclaw.md) |
-| 検索MCP protocol | 実機host-only/egress pilotは2025-06-18限定。固定OpenShell既定2025-11-25と不整合、別revision一時候補のローカル47件PASS（2026-12-13）、実機新revision未適用 |
+| 検索MCP protocol | 配置済みhost-only/egress pilotは2025-06-18限定。固定OpenShell既定2025-11-25に合わせた別revision一時候補でローカル・専用Python3.12.3実機47/47 PASS（2026-12-13、既存固定依存、候補hash一致）。元ファイル不変、新revision未配置、実OpenShell/native client未検証 |
 | OpenClaw | イメージ取得・sandbox起動・UI/日本語推論確認済み。v0.1.0リリース指定イメージ ghcr.io/nvidia/nemoclaw/v1/openclaw@sha256:7f075e75b59e49120cc3fbb4cefbb8c6b4d70bf2d71f8693bbce4006119b4b6a（2026-12-13取得済み、OS=linux、Arch=arm64、Size=700445724 bytes。内部OpenClaw版は未取得） |
 | 現行OpenClaw sandbox内ランタイム | Node.js v26.14.0（`/usr/local/bin/node`）、Python 3.14.10（`/opt/fabric/bin/python3`）、OpenClaw/npm実行ファイルあり、mcporterはPATH上で未検出（2026-12-13実機確認）。MCP SDK・npm/OpenClaw版は未取得 |
 | Hermes / DeepSeek | 未導入。実際の導入時に版を記録 |

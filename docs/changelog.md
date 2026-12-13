@@ -103,6 +103,7 @@
 | P3 socket activation実機成功・限定egress試作 | -BPF_FRAMEWORKでsocket bind制限ビルド時非対応確認。専用unit差替え、loopback/UID/net namespace/seccomp/MCP拒否/audit/両unit停止・既存baseline比較PASS、MemAvailable15.95→15.89 GiB。実上流無効のhost-only完了。別UID/専用UNIX socket/独立approvalの固定egress試作9件PASS（実UDS/子seccomp・合成上流）。実機egress/実検索/恒常化未承認・未実施。[詳細](mcp.md) |
 | P3 限定egress導入・公開query一回の実検索承認 | 新規別UID/専用UDS/監査DB・MCP限定一時変更・mock合格後の固定query一回と外部送信・host-only復帰を承認。導入/二段階試験/停止・復元スクリプト、追加11件＋既存9件再試験、mock/real unit構文verify PASS。実機未実施。実egress OS宛先制限・恒常化未証明。[詳細](mcp.md) |
 | P3 実検索MCP経由1回成功・host-only復元・次期revision候補 | mock1件/real5件、両phase独立承認消費/各上流試行1回・監査/UDS別UID拒否・MCP隔離PASS。元unit/audit復元、全listener閉鎖、既存baseline比較PASS、MemAvailable15.95→15.83 GiB。実検索承認消費済み。固定OpenShell既定2025-11-25とbroker2025-06-18差を確認、別HCL workspace/認証MCP rule候補、revision一時コピー47件PASS。実機新revision/接続未検証、別承認。[詳細](mcp.md) |
+| P3 MCP 2025-11-25候補の実機回帰成功 | 配布/元3 hash・候補hash一致、専用Python3.12.3/固定依存で35+7+5=47件PASS（合成上流、task禁止）、一時ファイル/listener閉鎖・元不変、実検索なし。新revision未配置。次はbundle/mirror/bridge/候補portの読取確認と独立HCL/schema設計。[詳細](mcp.md) |
 
 詳細な確認値は [versions.md](versions.md) と [validation.md](validation.md)、未完了作業は [handoff.md](handoff.md) を参照。
 
