@@ -384,3 +384,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 ### 5.21 host-only固定port拒否の強制失敗確認（2026-12-13）
 
 ユーザー実機のresume.log/journalでRuntimeError: Fixed positive port 14003 was not deniedを確認。非root transientの127.0.0.1:14003 bindが成功し、後続14002許可/IPv6拒否は未到達。本体MainPID0、loaded/inactive/static、14002非listen。cgroup2fs。固定port制限は当該probeで強制されなかった。ビルド時BPF_FRAMEWORK非対応・kernel/link等の直接原因は未確定。旧port0失敗を試験方法だけに帰した説明を訂正。次はPID1 Features・限定unit property・kernel BPF config・関連managerログの読取。IP egress、本体起動、OpenClaw連携、実検索未検証。代替socket activation/PrivateNetwork案は未実装・未承認。設定変更・再実行なし。[詳細](mcp.md)。
+
+### 5.22 BPF設定確認とsocket activation代替試作（2026-12-13）
+
+ユーザー実機読取：PID1 Version255.4-1ubuntu8.19、現unitのIP/SocketBind/AF制限property反映・NeedDaemonReload=no、kernel CONFIG_BPF/BPF_SYSCALL/BPF_JIT/CGROUP_BPF/DEBUG_INFO_BTF=y、Featuresは省略でBPF_FRAMEWORK符号未取得、関連journalは旧probeの起動記録。直接原因未確定。実機外Python3.13.5/Uvicorn0.48.0でsocket activation launcherの9判定PASS：単一listener/metadata/FD検証、不制限時停止、子processに実seccompを適用してAF_INET/AF_INET6の新規socket作成を拒否しながら継承loopback listenerでMCP auth/lifecycle/tool/未承認拒否/audit2件照合。fork DeprecationWarningあり。ExecStart置換の候補2unitをsystemd257 verify exit0。実機systemd255、PrivateNetwork/UID制限、実接続・恒常化は未検証。専用unit差替え/socket追加は別承認。既存実機設定変更なし。[詳細](mcp.md)。
