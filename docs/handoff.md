@@ -4,10 +4,10 @@
 
 ## リモートアクセスの現在地（2026-12-14）
 
-- Remote Desktop Commander：ユーザー実機で初回認証と読み取り専用ツールの実行を確認。systemdユーザーサービス `desktop-commander.service` をenable、`Linger=yes` を確認。Node.js 26.15.0（ZeroBrew）、Remote表示版0.3.6。
+- Remote Desktop Commander：ユーザー実機で初回認証と読み取り専用ツールの実行を確認。systemdユーザーサービス `desktop-commander.service` をenable、`Linger=yes` を確認。Node.js 26.15.0（ZeroBrew）、npm 11.21.3、Remote表示版・稼働npmパッケージ版とも0.3.6（起動ログ対応package.json）。`@latest` は維持。
 - 初回サービス起動のnpm `UNABLE_TO_GET_ISSUER_CERT_LOCALLY` は `NODE_USE_SYSTEM_CA=1` と `NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt` のdrop-in追加後に解消。保存済みセッション復元、Remote MCP接続、Onlineをログで確認。
-- 次回は `systemctl --user is-active desktop-commander.service`、`systemctl --user is-enabled desktop-commander.service`、`loginctl show-user "$USER" -p Linger`、最新journalと読み取り専用ツールで現在状態を確認。端末切断・ログアウト・OS再起動後の再接続、GUI操作、既存LLM回帰は未検証。既存推論・agentのタスクと復旧手順を確認するまで再起動しない。
-- 外部クライアントから一般ユーザー権限で操作できる独立経路。sandbox隔離の代替ではない。実効権限・承認設定を確認し、機密ログは公開しない。詳細は [Remote Desktop Commander](remote-access/desktop-commander.md)。
+- ユーザー提供の再確認でactive/enabled/Linger=yes、unitとCA設定維持、実行版確認。ChatGPTのプラグインで常駐化後Online、13:58:48 JSTに `hostname; uptime; uname -m` 実行PASS。vLLM health HTTP200、モデルID `nvidia/Qwen3.8-Flash-Next-FP4-Local` / max_model_len 65536 をRemote経由で確認。端末切断・ログアウト・OS再起動後の再接続、GUI操作、既存LLM全体の回帰は未検証。既存推論・agentのタスクと復旧手順を確認するまで再起動しない。
+- 外部クライアントから一般ユーザー権限で操作できる独立経路。sandbox隔離の代替ではない。ユーザー提供のホスト側設定で許可・拒否リストを確認済みだが、最小権限と実効的な制限・ChatGPT側の承認設定は要確認。詳細な権限設定や機密ログは公開しない。詳細は [Remote Desktop Commander](remote-access/desktop-commander.md)。
 
 ## 1. 目標と現在地
 

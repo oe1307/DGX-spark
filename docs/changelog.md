@@ -12,7 +12,11 @@
 | 13:22–13:24 | npmレジストリのTLS証明書エラー `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`。15秒後の再起動を確認し手動停止 |
 | 13:25 | CA関連の2環境変数をdrop-inに追加。daemon-reload、restart。npm取得・ローカルMCP接続・Remote MCP接続、保存済みセッション復元、Online成功 |
 
-OS再起動・ログアウト・端末切断後の再接続と常駐化後のツール実行、GUI操作、既存LLM回帰は未検証。個人情報・ログ原本は掲載しない。[再現手順](remote-access/desktop-commander.md)。
+| 13:58 | ChatGPTプラグインでOnline・常駐化後の読み取り専用コマンド実行PASS（端末切断の有無は未確認） |
+| 再確認 | ユーザー提供のactive/enabled/Linger=yes、unit/CA drop-in、Node.js 26.15.0、npm 11.21.3、npm実行版0.3.6、ホスト側許可・拒否リストを確認 |
+| vLLM接続 | Remote経由でloopback health HTTP200、モデルIDと65536 tokensの上限確認。設定変更・サービス再起動なし |
+
+OS再起動・ログアウト・端末切断後の再接続、GUI操作、既存LLM全体の回帰、権限の強制・ChatGPT側の承認設定は未検証。個人情報・ログ原本は掲載しない。[再現手順](remote-access/desktop-commander.md)。
 
 ## 2026-12-13
 

@@ -1,6 +1,6 @@
 # Remote Desktop Commander：リモート操作とsystemd常駐化
 
-最終確認：2026-12-14（JST）。DGX Spark（Ubuntu / ARM64）でユーザーが実行したログに基づく。以下は公開用に個人情報・ホスト固有値を一般化した再現手順であり、OS再起動後の再接続やGUI操作は未検証。
+最終確認：2026-12-14（JST）。DGX Spark（Ubuntu / ARM64）でユーザーが実行したログおよびChatGPTのRemote Desktop Commander経由の実機検証に基づく。以下は公開用に個人情報・ホスト固有値を一般化した再現手順であり、OS再起動後の再接続やGUI操作は未検証。
 
 [全体構成](../architecture.md) | [日常運用](../operations.md) | [セキュリティ](../security.md) | [設定テンプレート](../configs/guide.md)
 
@@ -21,12 +21,13 @@ flowchart LR
 | 項目 | 2026-12-14の確認値 |
 |---|---|
 | ホスト | DGX Spark / Ubuntu / ARM64 |
-| Node.js | ZeroBrew経由、26.15.0（起動ログ内の実行パス） |
+| Node.js | ZeroBrew経由、26.15.0（起動ログと `node --version` で一致） |
+| npm | 11.21.3（`npm --version`） |
 | Node.js / npx | `~/.local/share/zerobrew/prefix/bin/` |
-| npmパッケージ | `@wonderwhy-er/desktop-commander@latest`（npmパッケージの厳密な版は未採取） |
-| RemoteログのVersion | `0.3.6`（npmパッケージの版と同一とは限らない） |
+| npmパッケージ | `@wonderwhy-er/desktop-commander@latest`、実行版0.3.6（起動ログと対応するキャッシュ内package.json） |
+| RemoteログのVersion | `0.3.6`（今回のnpmパッケージ版と一致） |
 | リモート接続先 | `https://mcp.desktopcommander.app` |
-| サービス | `desktop-commander.service`（systemd user、enabled） |
+| サービス | `desktop-commander.service`（systemd user、active / enabledを再確認） |
 | Linger | `Linger=yes` |
 
 ## 2. 初回起動とデバイス認証
@@ -166,6 +167,12 @@ Status: Online
 
 2026-12-14の実機出力ではこれらを確認。過去のTLSエラーがjournalに残っていても、修正後の新しい起動ログを確認する。`journalctl -f` での監視は `Ctrl+C` で終了してよく、systemdサービス自体は停止しない。Remoteが出力する「Keep this Terminal running / Press Ctrl+C to disconnect」は対話起動時の案内である。
 
+### 常駐化後の接続再確認（2026-12-14）
+
+ユーザーの実機出力で `active` / `enabled` / `Linger=yes`、`systemctl --user cat` で起動コマンドとCAの2変数を再確認した。ChatGPTのプラグインでデバイスOnlineを確認し、13:58:48 JSTに `hostname; uptime; uname -m` を実行、対象端末・aarch64・終了を確認した。設定変更・書き込みなし。常駐化後のリモートコマンド実行はPASSだが、端末やSSH/RDPを実際に切断した状態かは未確認。
+
+同日、Remote Desktop Commander経由のホスト上のHTTPリクエストで `http://127.0.0.1:8000/health` がHTTP 200、`/v1/models` が `nvidia/Qwen3.8-Flash-Next-FP4-Local` / `max_model_len=65536` を返した。vLLMの内部APIへ到達可能であることを確認。追加のポート公開やサービス設定変更は行っていない。
+
 ## 6. 日常運用
 
 | 操作 | コマンド |
@@ -193,13 +200,26 @@ Status: Online
 ## 7. 障害対応と未検証事項
 
 - TLSエラーが再発する場合：`systemctl --user cat desktop-commander.service` でunitとdrop-inをローカル確認し、CAファイルの可読性、`node --version`、`npm config get cafile`、`npm config get strict-ssl`、`npm ping --fetch-retries=0` などで切り分ける。対話シェルでのnpm成功はsystemd側の成功を保証しない。環境変数・ログの全量やプロキシ認証情報を公開しない。
-- `@latest`、ネットワーク、npmレジストリへの依存：将来はnpmパッケージの実版・integrity・更新手順を確認して固定し、専用ローカル配置から起動する構成を検討する。未導入であり、RemoteログのVersionをそのままnpmの固定版にしない。
+- `@latest`、ネットワーク、npmレジストリへの依存：今回のnpm実行版は起動ログに対応するpackage.jsonから0.3.6、npm本体は11.21.3と確認。配布中の最新版・integrity・実更新の検証は未実施。将来は固定版・専用ローカル配置を検討する。
 - Node.js更新：ZeroBrewの安定パスのリンク先が有効か確認する。配置変更時はunitのPATH/ExecStartを確認する。
-- OS再起動、ログアウト、SSH/RDP切断後の実際の再接続、常駐後の読み取り専用ツール実行、GUI操作、ネットワーク障害からの復帰、既存ローカルLLMの回帰は未検証。OS再起動は既存推論・エージェントの復旧手順とタスクを確認し、別途承認後に実施する。
+- OS再起動、ログアウト、SSH/RDP切断後の実際の再接続、GUI操作、ネットワーク障害からの復帰、既存ローカルLLM全体の回帰は未検証。常駐化後の読み取り専用ツール実行とvLLM health/model一覧は確認済み。OS再起動は既存推論・エージェントの復旧手順とタスクを確認し、別途承認後に実施する。
+
+### 実行版の採取（読み取り専用）
+
+```bash
+node --version
+npm --version
+journalctl --user -u desktop-commander.service -b --no-pager -o cat \
+  | grep 'Connecting to Local Desktop Commander MCP using:' | tail -n 1
+```
+
+最新起動ログの `.../node_modules/@wonderwhy-er/desktop-commander/dist/index.js` と同じパッケージディレクトリの `package.json` のversionを `node -p 'require(process.argv[1]).version' /path/to/package.json` で取得する。キャッシュの識別子や絶対パスは公開しない。`systemctl --user cat desktop-commander.service` でunit/drop-inを確認し、現在の起動指定と実行版を区別する。今回、npmのレジストリ照会や更新、再起動は実施していない。
 
 ## 8. セキュリティ
 
 これは外部の認証済みクライアントからホストの一般ユーザー権限で操作できる経路であり、NemoClaw/OpenShellのsandboxによる隔離は適用されない。sudoで起動しないだけでは、ホーム内の秘密情報やユーザーがアクセス可能なDocker socket等の保護は保証できない。実効権限・ツール制限・承認設定・デバイス認証を確認し、許可した操作だけを実行する。無制限sudo・Docker socketの追加付与や保護の緩和は行わない。コマンド引数・ファイル内容・ツール結果が外部サービスへ渡り得るため、機密情報を扱わない。公開ポートを追加する必要は今回の記録ではなく、実際のlistener/通信先の網羅的な監査は未実施。
+
+2026-12-14、ユーザー提供の設定出力でディレクトリ許可リストとコマンド拒否リストの構成を確認した。厳密な最小権限・OSレベルの隔離・拒否動作やChatGPT側の承認設定は未確認であり、安全性の証明ではない。公開資料には実効的なアクセス範囲や拒否リストの詳細を掲載しない。確認のための設定変更や拒否コマンドの実行は行っていない。
 
 公開資料へ認証コード、デバイスID、メールアドレス、実ホスト名、セッションファイル、ログ原本を記録しない。不要時はサービス停止と認証取り消しを行う。詳細は [security.md](../security.md) を参照。
 

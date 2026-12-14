@@ -425,7 +425,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 
 ユーザー承認：合成HTTP例外設計、現用gatewayの管理方式による読取、独立HCL project/planのみ。固定managed Docker gatewayのloopback/認証不要local管理をソース確認、実機照合は未実施。既存キーを読まず、別14004 MCP/14005合成推論、独立5 createのみの候補。実機外Python構文と合成12件PASS（graph、create-only/不許可差分/遅延/owner/版/credential/gateway ref/旧network除外/コマンド拒否）。今回のHCL JSONの実validate・live plan・実機既存状態比較未実施。host networkで固定providerのローカルgateway/engine情報のみ読む設計、OS egress隔離なし。保存plan review専用、apply/サービス/guard変更・実検索は対象外。[詳細](mcp.md)。
 
-## 6. リモートアクセス（2026-12-14、ユーザー提供の実機ログ）
+## 6. リモートアクセス（2026-12-14、ユーザー提供の実機ログ・ChatGPTの実機検証）
 
 | 試験 | 結果 |
 |---|---|
@@ -434,7 +434,11 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 | systemdユーザーunitとlinger | PASS：enableのsymlink作成、Linger=yes、npxプロセス起動 |
 | 初回systemd接続 | FAIL：npm UNABLE_TO_GET_ISSUER_CERT_LOCALLY、15秒後の再起動を確認 |
 | CA drop-in追加後の再試験 | PASS：npm取得、ローカルMCPとRemote MCPへ接続、保存済みセッション復元、Device ready / Status: Online |
-| OS再起動・端末切断・ログアウト後の接続 / 常駐化後の読み取り専用ツール | 未検証 |
+| systemdの再確認・バージョン | PASS：active/enabled/Linger=yes、CA設定維持、Node.js 26.15.0、npm 11.21.3、実行版0.3.6 |
+| 常駐化後の読み取り専用ツール | PASS：13:58:48 JSTにOnline、hostname / uptime / uname -m 実行・対象端末・aarch64を確認。端末切断の有無は未確認 |
+| ホスト側アクセス制限の設定読取 | 確認済み：許可・拒否リストの設定。実効性・ChatGPT側の承認は未検証、詳細は非公開 |
+| vLLM内部APIへのRemote接続 | PASS：127.0.0.1:8000/health HTTP200、/v1/models のモデルID nvidia/Qwen3.8-Flash-Next-FP4-Local、max_model_len=65536 |
+| OS再起動・端末切断・ログアウト後の接続 | 未検証 |
 | GUI操作、実効権限・通信先の監査、既存LLMサービスの回帰 | 未検証 |
 
-根本的な証明書不一致の原因、2変数の個別効果、npmパッケージの実版・integrityは未取得。[詳細・再試験手順](remote-access/desktop-commander.md)。
+根本的な証明書不一致の原因、2変数の個別効果、npmパッケージのintegrityと配布中の最新版は未取得。[詳細・再試験手順](remote-access/desktop-commander.md)。

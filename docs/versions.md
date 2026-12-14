@@ -70,13 +70,15 @@ OpenCode v2.5.1は2026-12-13に公式リリースを確認した当時の導入�
 
 | 項目 | 確認値 |
 |---|---|
-| ホストNode.js | ZeroBrew 26.15.0（起動ログ内の実行パスから確認。sandbox Node.jsとは別） |
+| ホストNode.js | ZeroBrew 26.15.0（起動ログ内の実行パスと `node --version` で一致。sandbox Node.jsとは別） |
+| ホストnpm | 11.21.3（`npm --version`） |
 | Node.js / npxのシェルパス | `~/.local/share/zerobrew/prefix/bin/node` / `~/.local/share/zerobrew/prefix/bin/npx` |
 | Desktop Commander Remoteの表示Version | 0.3.6 |
-| npmパッケージの指定 | `@wonderwhy-er/desktop-commander@latest`、実際のnpmパッケージ版・integrityは未採取 |
+| npmパッケージの指定 | `@wonderwhy-er/desktop-commander@latest` |
+| npmパッケージの実行版 | 0.3.6（起動ログに対応するキャッシュ内package.jsonで確認。integrityと配布最新版は未採取） |
 | OS CA | `/etc/ssl/certs/ca-certificates.crt`、Node.jsの2変数をsystemd drop-inに指定して接続成功 |
 
-固定版・ローカル配置は今後の検討。Remote表示版とnpmパッケージ版を混同しない。[詳細](remote-access/desktop-commander.md)。
+固定版・ローカル配置は今後の検討。今回はRemote表示版とnpmパッケージ版の一致を確認したが、`@latest` による起動は固定版ではない。[詳細](remote-access/desktop-commander.md)。
 
 ## 4. 実機からの安全な採取手順
 
