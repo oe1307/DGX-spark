@@ -31,6 +31,12 @@ flowchart LR
 
 ## 2. 初回起動とデバイス認証
 
+### ChatGPT側の接続先
+
+今回使用したクライアントはChatGPTの [Remote Desktop Commanderプラグイン](https://chatgpt.com/plugins/plugin_asdk_app_6a057d268ebc81919918d37eec718425?category=featured)。このリンクは利用者が提示したものであり、DGX Spark側のRemote MCP接続先 `https://mcp.desktopcommander.app` やLinuxインストーラーとは区別する。ChatGPT側で当該プラグインを接続し、ホスト側のデバイス認証後に対象端末が利用可能になっていることを確認する。プラグインの接続画面や承認・権限設定の詳細は未採取。
+
+### DGX Spark側の初回起動
+
 既存の認証済みサービスがある場合は新規登録しない。一般ユーザーのターミナルで、Node.jsとnpxのパスを確認する。
 
 ```bash
