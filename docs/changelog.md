@@ -15,6 +15,7 @@
 | 13:58 | ChatGPTプラグインでOnline・常駐化後の読み取り専用コマンド実行PASS（端末切断の有無は未確認） |
 | 再確認 | ユーザー提供のactive/enabled/Linger=yes、unit/CA drop-in、Node.js 26.15.0、npm 11.21.3、npm実行版0.3.6、ホスト側許可・拒否リストを確認 |
 | vLLM接続 | Remote経由でloopback health HTTP200、モデルIDと65536 tokensの上限確認。設定変更・サービス再起動なし |
+| Remote経由推論 | 量子コンパイラの最適化課題に関する日本語質問をvLLMへ1回送信。応答取得・exit 0、78.24秒、prompt 67 / completion 3072 / reasoning 859、finish_reason=length。回答末尾は未完、GPT-6.2と定性比較。再試行・設定変更・導入・再起動なし |
 
 OS再起動・ログアウト・端末切断後の再接続、GUI操作、既存LLM全体の回帰、権限の強制・ChatGPT側の承認設定は未検証。個人情報・ログ原本は掲載しない。[再現手順](remote-access/desktop-commander.md)。
 

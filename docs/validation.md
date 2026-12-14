@@ -438,6 +438,7 @@ sudoによるDocker読取実機PASS：running、8080/tcp→127.0.0.1:8888のみ�
 | 常駐化後の読み取り専用ツール | PASS：13:58:48 JSTにOnline、hostname / uptime / uname -m 実行・対象端末・aarch64を確認。端末切断の有無は未確認 |
 | ホスト側アクセス制限の設定読取 | 確認済み：許可・拒否リストの設定。実効性・ChatGPT側の承認は未検証、詳細は非公開 |
 | vLLM内部APIへのRemote接続 | PASS：127.0.0.1:8000/health HTTP200、/v1/models のモデルID nvidia/Qwen3.8-Flash-Next-FP4-Local、max_model_len=65536 |
+| Remote経由vLLM実推論（日本語） | API応答取得PASS（exit 0）。1回、非ストリーミング、temperature 0.2、max_tokens 3072、Remoteプロセス実行時間78.24秒、prompt 67 / completion 3072 / total 3139 / reasoning 859（completion内数）。finish_reason=length、まとめの途中で終了し回答完結は未達。定性比較のみ、詳細は [再現手順](remote-access/desktop-commander.md) |
 | OS再起動・端末切断・ログアウト後の接続 | 未検証 |
 | GUI操作、実効権限・通信先の監査、既存LLMサービスの回帰 | 未検証 |
 

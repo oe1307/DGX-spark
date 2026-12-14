@@ -173,6 +173,33 @@ Status: Online
 
 同日、Remote Desktop Commander経由のホスト上のHTTPリクエストで `http://127.0.0.1:8000/health` がHTTP 200、`/v1/models` が `nvidia/Qwen3.8-Flash-Next-FP4-Local` / `max_model_len=65536` を返した。vLLMの内部APIへ到達可能であることを確認。追加のポート公開やサービス設定変更は行っていない。
 
+### Remote経由のローカルLLM推論（2026-12-14）
+
+ユーザー承認のもと、ChatGPTからRemote Desktop Commanderのコマンド実行を通じてホスト上のvLLM loopback APIに直接1回リクエストした。LiteLLM、Open WebUI、ローカルagentは経由していない。ネットワーク公開、実機設定変更、パッケージ導入、サービス再起動は実施していない。
+
+再現用のリクエスト例（実行時は他の推論タスクに配慮し、非機密の質問に限定する）：
+
+```bash
+curl --noproxy '*' --max-time 180 -sS --fail-with-body \
+  -H 'Content-Type: application/json' \
+  --data-binary '{"model":"nvidia/Qwen3.8-Flash-Next-FP4-Local","messages":[{"role":"user","content":"量子コンパイラにおける最適化の主要な課題を説明してください。"}],"max_tokens":3072,"temperature":0.2,"stream":false}' \
+  http://127.0.0.1:8000/v1/chat/completions
+```
+
+| 指標 | 実測 |
+|---|---|
+| コマンド終了コード | 0 |
+| Remoteプロセス実行時間 | 78.24 s（サーバー内部の生成時間とは異なる） |
+| prompt / completion / total tokens | 67 / 3072 / 3139 |
+| reasoning tokens | 859（completionに含まれる） |
+| finish_reason | length（設定したmax_tokensに到達） |
+| 推論APIからの応答取得 | PASS |
+| 回答の完結 | 未達：最後のまとめの途中で終了 |
+
+Qwenは計算量、マッピング、誤差モデル、多目的最適化、NISQと誤り耐性、等価性、ゲート分解、規模拡大、動的較正、中間測定・古典制御、クロスレイヤー最適化を説明した。同じ質問に対するGPT-6.2の回答との定性的な比較では、Qwenは計算量・動的回路を詳述し、GPT-6.2は光量子計算・MBQC、時空間コストにも明示的に言及した。QwenのNP-hardに関する一般化等には問題定義に応じた留保が必要。単一質問・異なる生成条件であり、優劣や研究能力の総合ベンチマークではない。
+
+ホスト上のloopback APIが外部リモート操作から利用可能であることを確認したもので、推論自体はローカルでも質問・生成結果は外部プラグイン経由で伝送される。機密データを送らないこと。APIの認証や隔離の回帰試験ではない。出力上限到達のため、再試行する場合は簡潔な回答指定またはリクエスト単位の上限見直しを検討する（今回、追加推論は行っていない）。
+
 ## 6. 日常運用
 
 | 操作 | コマンド |
@@ -202,7 +229,7 @@ Status: Online
 - TLSエラーが再発する場合：`systemctl --user cat desktop-commander.service` でunitとdrop-inをローカル確認し、CAファイルの可読性、`node --version`、`npm config get cafile`、`npm config get strict-ssl`、`npm ping --fetch-retries=0` などで切り分ける。対話シェルでのnpm成功はsystemd側の成功を保証しない。環境変数・ログの全量やプロキシ認証情報を公開しない。
 - `@latest`、ネットワーク、npmレジストリへの依存：今回のnpm実行版は起動ログに対応するpackage.jsonから0.3.6、npm本体は11.21.3と確認。配布中の最新版・integrity・実更新の検証は未実施。将来は固定版・専用ローカル配置を検討する。
 - Node.js更新：ZeroBrewの安定パスのリンク先が有効か確認する。配置変更時はunitのPATH/ExecStartを確認する。
-- OS再起動、ログアウト、SSH/RDP切断後の実際の再接続、GUI操作、ネットワーク障害からの復帰、既存ローカルLLM全体の回帰は未検証。常駐化後の読み取り専用ツール実行とvLLM health/model一覧は確認済み。OS再起動は既存推論・エージェントの復旧手順とタスクを確認し、別途承認後に実施する。
+- OS再起動、ログアウト、SSH/RDP切断後の実際の再接続、GUI操作、ネットワーク障害からの復帰、既存ローカルLLM全体の回帰は未検証。常駐化後の読み取り専用ツール実行、vLLM health/model一覧および単一の推論応答取得は確認済み（回答は出力上限到達）。OS再起動は既存推論・エージェントの復旧手順とタスクを確認し、別途承認後に実施する。
 
 ### 実行版の採取（読み取り専用）
 

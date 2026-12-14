@@ -28,7 +28,7 @@ loginctl show-user "$USER" -p Linger
 journalctl --user -u desktop-commander.service -b -n 50 --no-pager
 ```
 
-一般ユーザーのsystemdサービスであり、LiteLLM等のsystem serviceとは区別する。`active` に加え最新ログで `Device ready` / `Status: Online` を確認。ログ監視（`journalctl -f`）のCtrl+Cはサービス停止ではない。停止・再起動は別のSSH/ローカル端末から `systemctl --user stop` / `restart desktop-commander.service` で行う。npmのCAエラー、初回認証、linger、再現手順は [Remote Desktop Commander](remote-access/desktop-commander.md)。常駐化後の読み取り専用ツール実行・vLLM health/model一覧は2026-12-14に確認済み。端末切断、ログアウト、OS再起動後のOnlineは未検証。
+一般ユーザーのsystemdサービスであり、LiteLLM等のsystem serviceとは区別する。`active` に加え最新ログで `Device ready` / `Status: Online` を確認。ログ監視（`journalctl -f`）のCtrl+Cはサービス停止ではない。停止・再起動は別のSSH/ローカル端末から `systemctl --user stop` / `restart desktop-commander.service` で行う。npmのCAエラー、初回認証、linger、再現手順は [Remote Desktop Commander](remote-access/desktop-commander.md)。常駐化後の読み取り専用ツール実行・vLLM health/model一覧・単発の日本語推論応答取得は2026-12-14に確認済み（推論は出力上限到達）。端末切断、ログアウト、OS再起動後のOnlineは未検証。
 
 ## 2. 起動・停止・ログ
 
