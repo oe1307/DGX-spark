@@ -2,6 +2,45 @@
 
 [構成](architecture.md) | [推論](inference.md) | [検証](validation.md)
 
+## 再起動後の一括診断（読み取り専用）
+
+2026-12-14の運用・検証記録に合わせた [診断スクリプト](../scripts/post_reboot_check.py) を追加。DGX Spark上のDesktop Commanderを登録した通常ユーザーで実行する（スクリプト全体をsudoしない）。Python 3.12の標準ライブラリのみ。追加インストール不要。
+
+```bash
+python3 scripts/post_reboot_check.py
+# 通常ユーザーにDocker socketの読み取り権限がない場合のみ。
+# 既存のsudo認証・権限を利用し、対話入力や権限変更は行わない。
+python3 scripts/post_reboot_check.py --sudo-docker
+# NemoClaw pilotの永続unitとOpenClaw dashboardも含める場合。
+python3 scripts/post_reboot_check.py --sudo-docker --pilot
+```
+
+| 判定 | 意味 |
+|---|---|
+| PASS | 検査した範囲の期待状態 |
+| WAIT | 起動中またはHTTP応答待ち（猶予内）。時間をおいて手動で再実行 |
+| FAIL | 明示的な停止・異常・設定不一致・猶予超過等 |
+| UNKNOWN | 権限不足・情報不足等で判定不能 |
+| REVIEW | dashboard gateの安全停止の可能性。承認付き手動復旧手順を確認 |
+
+終了コード：0=PASS、1=FAIL、2=WAIT、3=UNKNOWN/REVIEW（優先順位はFAIL > UNKNOWN/REVIEW > WAIT > PASS）。一回のsnapshotであり、待機ループや自動復旧は行わない。
+
+- Desktop Commander：user unitのactive/enabled、linger、現bootかつ現プロセス起動以降のjournalのOnline/readyマーカーを確認。TLSエラー、Offline、再起動ループ、古いログを区別する。ログは最大300件をメモリ内で判定し、原文は出さない。Onlineはローカルログ上の証拠であり外部クライアントとの現在の往復疎通を保証しない。
+- Docker/LiteLLM：system unitのactive/enabledを確認。LiteLLMの未認証GET /v1/modelsは401を期待（200は異常）。キーは読み取らず、正規キー・local-fast登録・Gateway経由の実推論は別途確認する。
+- vLLM：qwen38の状態・health・restart policy、/health、/v1/modelsの基準モデルIDと65536上限を照合。Open WebUIとSearXNGは対応コンテナの状態・restart policy・トップページHTTP200を確認。SearXNGの実検索や認証付きUI、推論生成は実施しない。
+- 起動猶予はvLLM 45分（Composeの40分start_periodと実測649.37秒を考慮）、Desktop Commander/LiteLLM/SearXNG/pilot 3分、Docker 2分、Open WebUI 5分。45分は診断上の上限であり、実機の保証値ではない。停止、unhealthy、restart policyの逸脱等は猶予内でもFAIL。
+- 基準4ポートの非loopback listenをssで検査（pilot指定時は18789も）。Docker NATやfirewall、全通信経路・隔離を証明する検査ではない。
+- pilotは明示オプション。guard/material/proxy/relay.socket/dashboard unitの状態、必要なenable、dashboardがactiveの場合のOpenClaw HTTPを確認する。dashboardのFAILはREVIEWとして扱い、[手動復旧](agent-proxy.md)を確認する。guardの実ルール、relay認証、runtime/state、Mac側のトンネルは検査範囲外。plan/applyは行わない。
+- 標準Dockerの絶対パスとローカルUnix socketのみ使用。sudoオプションもinspectのみに限定し、認証できない場合はUNKNOWN。固定loopbackへのGETのみ、proxy/redirectを使わない。環境変数・.env・秘密鍵・Bearer・認証URL・識別子・HTTP本文・journal/inspectの生出力を表示しない。出力は定型文に限定。実行による通常のアクセスログ等はサービス側で発生し得るが、設定やデータの更新は行わない。
+
+実機外で構文確認・模擬単体テスト10件PASS。今後の回帰検証には以下を利用する（ホストのサービスやネットワークを操作しない）。
+
+```bash
+python3 -B -m unittest discover -s tests -v
+```
+
+実機への配置・実行、OS再起動後の診断結果は未確認。実際の状態は次の通常メンテナンス時に照合する。
+
 ## 1. 状態確認
 
 DGX Sparkのホスト側で実行。ZeroBrewのPodmanを避けるためDockerは絶対パス。

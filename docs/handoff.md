@@ -9,6 +9,10 @@
 - ユーザー提供の再確認でactive/enabled/Linger=yes、unitとCA設定維持、実行版確認。ChatGPTのプラグインで常駐化後Online、13:58:48 JSTに `hostname; uptime; uname -m` 実行PASS。vLLM health HTTP200、モデルID `nvidia/Qwen3.8-Flash-Next-FP4-Local` / max_model_len 65536 をRemote経由で確認。さらに同日のRemote経由vLLM chat completions単発試験で日本語応答を取得（exit 0、78.24秒、prompt 67 / completion 3072 / reasoning 859、finish_reason=length）。API推論はPASS、最終まとめは出力上限で未完。端末切断・ログアウト・OS再起動後の再接続、GUI操作、既存LLM全体の回帰は未検証。既存推論・agentのタスクと復旧手順を確認するまで再起動しない。
 - 外部クライアントから一般ユーザー権限で操作できる独立経路。sandbox隔離の代替ではない。ユーザー提供のホスト側設定で許可・拒否リストを確認済みだが、最小権限と実効的な制限・ChatGPT側の承認設定は要確認。詳細な権限設定や機密ログは公開しない。詳細は [Remote Desktop Commander](remote-access/desktop-commander.md)。
 
+### 再起動後の一括診断（2026-12-14）
+
+読み取り専用の [診断スクリプト](../scripts/post_reboot_check.py) と [回帰テスト](../tests/test_post_reboot_check.py) を追加。Desktop Commander、Docker、vLLM、LiteLLM、Open WebUI、SearXNG、loopback listenを一括確認し、任意でNemoClaw pilot/OpenClawの状態も検査する。起動猶予内のWAITとFAIL、権限不足等のUNKNOWN、dashboard安全停止の可能性（REVIEW）を分離する。実機外で構文・模擬10件PASS。実機変更・再起動・診断実行なし。次の通常メンテナンス時は [運用手順](operations.md) に従い通常ユーザーで実行する。正規キーでのGateway疎通、実推論、外部検索、外部クライアント接続は別途検証。
+
 ## 1. 目標と現在地
 
 DGX Spark 1台で高精度なローカルLLMと全用途対応エージェントを構築する。精度優先・導入難易度不問。通常モデルと高精度モデルをタスク単位で切り替える方針。現在は通常推論、チャット、Native Tool Calling、Native Web検索まで動作した段階。
