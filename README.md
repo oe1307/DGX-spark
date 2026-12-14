@@ -1,6 +1,10 @@
-# localLLM
+# DGX Spark
 
-NVIDIA DGX Spark 1台で、高精度なローカルLLMとAIエージェント基盤を構築するプロジェクト。日常チャット、Web調査、コーディング、個人アシスタント、PC操作、業務自動化を対象とし、将来的に通常モデルと高精度モデルをタスク単位で切り替える。
+NVIDIA DGX Spark 1台の構築・検証・運用記録。ローカルLLMとAIエージェント基盤に加え、リモートアクセスやホスト運用の手順を管理する。
+
+## ローカルLLM・AIエージェント基盤
+
+日常チャット、Web調査、コーディング、個人アシスタント、PC操作、業務自動化を対象とし、将来的に通常モデルと高精度モデルをタスク単位で切り替える。
 
 **2026-12-13時点：通常モデル・チャット・Native Tool Calling・Web検索まで実機で動作確認済み。高精度モデルと専用エージェントは未導入。**
 
@@ -49,7 +53,13 @@ flowchart TD
 | 汎用エージェント | NemoClaw / OpenClaw、Hermes Agent | 未導入 |
 | 調査・外部ツール | LangGraph、MCP、Playwright、RAG | 未導入 |
 
-## ドキュメント
+## リモートアクセス・ホスト運用
+
+- [Remote Desktop Commander：導入・systemd常駐化・TLS証明書エラー対処](docs/remote-access/desktop-commander.md) — 2026-12-14実機で保存済みセッション復元・Online確認済み。OS再起動後の再接続は未検証。ローカルLLMとは独立した外部MCP経路。
+- [日常運用・障害対応](docs/operations.md)
+- [セキュリティ・権限・信頼境界](docs/security.md)
+
+## ローカルLLMのドキュメント
 
 - [構成・環境・引き継ぎ時点](docs/architecture.md)
 - [Qwen推論環境の構築・再現](docs/inference.md)
@@ -59,5 +69,7 @@ flowchart TD
 - [実機検証・性能評価](docs/validation.md)
 - [モデル・推論エンジンの比較調査](docs/model-research.md)
 - [今後のエージェント基盤・ロードマップ](docs/roadmap.md)
+
+共通の引き継ぎは [docs/handoff.md](docs/handoff.md)、変更履歴は [docs/changelog.md](docs/changelog.md)、設定テンプレートは [docs/configs/guide.md](docs/configs/guide.md) を参照。
 
 このリポジトリは構築記録・引き継ぎ資料を管理する。実機の設定ファイル、秘密鍵、モデル重み、会話履歴、ログ原本は収録しない。設定例は実機で動作した構成を元にしたもので、環境固有値は置換が必要。

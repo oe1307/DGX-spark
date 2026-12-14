@@ -1,6 +1,6 @@
 # バージョン・モデルrevision・イメージ管理
 
-最終記録：2026-12-13（JST）。構築時の実機出力から確認できた値を記載し、未取得の値は明記する。イメージタグ、OCI digest、ローカルイメージID、モデル重みのrevisionは別の識別子である。
+最終記録：ローカルLLM・エージェント 2026-12-13、リモートアクセス 2026-12-14（JST）。構築時の実機出力から確認できた値を記載し、未取得の値は明記する。イメージタグ、OCI digest、ローカルイメージID、モデル重みのrevisionは別の識別子である。
 
 ## 1. ホスト
 
@@ -65,6 +65,18 @@ HF revisionはモデル取得時に明示固定していないため、今後の
 OpenCode v2.5.1は2026-12-13に公式リリースを確認した当時の導入候補であり、実機インストール済みではない。同日のユーザー判断でMac向け導入は保留。再開時は候補版を再評価する。配布ファイルとSHA-256は [opencode.md](opencode.md) を参照。
 
 検討時のspark-ds41f-1209等は [model-research.md](model-research.md) の調査記録であり、この環境のインストール済みバージョンではない。
+
+## リモートアクセス（2026-12-14）
+
+| 項目 | 確認値 |
+|---|---|
+| ホストNode.js | ZeroBrew 26.15.0（起動ログ内の実行パスから確認。sandbox Node.jsとは別） |
+| Node.js / npxのシェルパス | `~/.local/share/zerobrew/prefix/bin/node` / `~/.local/share/zerobrew/prefix/bin/npx` |
+| Desktop Commander Remoteの表示Version | 0.3.6 |
+| npmパッケージの指定 | `@wonderwhy-er/desktop-commander@latest`、実際のnpmパッケージ版・integrityは未採取 |
+| OS CA | `/etc/ssl/certs/ca-certificates.crt`、Node.jsの2変数をsystemd drop-inに指定して接続成功 |
+
+固定版・ローカル配置は今後の検討。Remote表示版とnpmパッケージ版を混同しない。[詳細](remote-access/desktop-commander.md)。
 
 ## 4. 実機からの安全な採取手順
 

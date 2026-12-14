@@ -1,6 +1,6 @@
 # 設定テンプレートの使用方法
 
-このディレクトリは、2026-12-13の構築記録にある設定例を独立ファイル化したもの。元のMarkdownに掲載されている構成を抽出し、秘密情報・ホスト固有パスは変数またはプレースホルダーで表現している。実機から直接エクスポートしたファイルではなく、テンプレート自体の実機適用・構文検証は未実施。稼働中の環境にはそのまま上書きしない。
+このディレクトリは、2026-12-13以降の構築記録にある設定例を独立ファイル化したもの。元のMarkdownに掲載されている構成を抽出し、秘密情報・ホスト固有パスは変数またはプレースホルダーで表現している。実機から直接エクスポートしたファイルではなく、テンプレート自体の実機適用・構文検証は未実施。稼働中の環境にはそのまま上書きしない。
 
 | ファイル | ホストでの配置先 | 備考 |
 |---|---|---|
@@ -27,6 +27,9 @@
 
 | [agent-pilot-recover-runtime.py](agent-pilot-recover-runtime.py) | 既存root専用WORKを引数にrootで実行 | 再起動後のruntime-only updateに限定した承認付き復旧。退避・最新plan・結果検証・dashboard起動。無人apply不可。実機復旧PASS、archive復元・再起動後UI実推論未検証。[3.39節](../agent-proxy.md) |
 
+| [remote-access/desktop-commander.service](remote-access/desktop-commander.service) | ~/.config/systemd/user/desktop-commander.service | ZeroBrewのNode.js/npxを使うユーザーunit、enable・linger。元の構成は実機Online確認済み。テンプレート直接適用は未検証 |
+| [remote-access/desktop-commander.service.d/override.conf](remote-access/desktop-commander.service.d/override.conf) | ~/.config/systemd/user/desktop-commander.service.d/override.conf | OS CAを使用。2変数の実機適用後に接続成功。既存drop-inを上書きしない |
+
 ## 1. 適用時の注意
 
 現在の実機では既に全サービスが動作している。設定の見直しや新しいホストでの再現時だけ使用する。まず [handoff.md](../handoff.md)、[operations.md](../operations.md)、[versions.md](../versions.md) を参照し、現在のファイルとの差分を確認する。
@@ -34,6 +37,7 @@
 リポジトリ内で直接Composeを起動せず、従来のホストディレクトリへ配置する。Composeのプロジェクト名、相対パス、volume名が変わると意図しないコンテナやデータ領域を作る可能性がある。現在のコンテナやvolume名を確認し、停止が必要な場合はタスク終了とバックアップを先に行う。旧UIコンテナとの二重起動を避ける。
 
 - Qwen：`HOST_HOME` を実際のホームの絶対パスに設定し、sudo実行時に/rootを誤って参照しない。新規ホストではキャッシュディレクトリと固定digestのイメージを準備する。[推論手順](../inference.md)
+- Remote Desktop Commander：一般ユーザーのunit。`command -v node` と `command -v npx` で実際のパスを確認し、CAファイルを確認。既存unit・drop-inを保全し、`systemd-analyze --user verify`、daemon-reload、enable/lingerとOnline確認を行う。実際の手順・停止・リスクは [Remote Desktop Commander](../remote-access/desktop-commander.md)。
 - LiteLLM：仮想環境、既存.env、正しいホストユーザーとグループを確認する。テンプレートのUSER_NAME/USER_GROUP/USER_HOMEを全て置換し、systemd unitはsystemd-analyze verifyで確認。[Gateway手順](../gateway-webui.md)
 - Open WebUI：実機のローカルタグlocal/open-webui:spark-verifiedとnamed volume open-webuiを参照するため、新規ホストでは厳密なイメージ参照の取得、タグ付け、volume作成またはバックアップ復元が必要。`external: true` を外して意図せず空volumeへ移行しない。
 - SearXNG：config/settings.ymlの場所と.envを確認する。latestは構築時の指定で、再現用のdigest固定は未実施。起動前に [versions.md](../versions.md) で確認する。

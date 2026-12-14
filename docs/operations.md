@@ -19,6 +19,17 @@ curl -sS -o /dev/null -w 'vLLM HTTP %{http_code}\n' http://127.0.0.1:8000/health
 
 期待するlistenアドレスはlocalhost（SearXNGはDockerの127.0.0.1:8888公開）。WebUI/Qwenはhealth statusも確認。GPU統合メモリ全体の判断にはDocker statsだけでなくfree -hを併用。
 
+## リモートアクセス（Remote Desktop Commander、2026-12-14）
+
+```bash
+systemctl --user is-active desktop-commander.service
+systemctl --user is-enabled desktop-commander.service
+loginctl show-user "$USER" -p Linger
+journalctl --user -u desktop-commander.service -b -n 50 --no-pager
+```
+
+一般ユーザーのsystemdサービスであり、LiteLLM等のsystem serviceとは区別する。`active` に加え最新ログで `Device ready` / `Status: Online` を確認。ログ監視（`journalctl -f`）のCtrl+Cはサービス停止ではない。停止・再起動は別のSSH/ローカル端末から `systemctl --user stop` / `restart desktop-commander.service` で行う。npmのCAエラー、初回認証、linger、再現手順は [Remote Desktop Commander](remote-access/desktop-commander.md)。再起動後のOnline・常駐化後のツール実行は未検証。
+
 ## 2. 起動・停止・ログ
 
 | 対象 | 管理コマンド |

@@ -46,6 +46,10 @@
 
 Open WebUIとQwenはhost networking、SearXNGはbridge networking＋127.0.0.1:8888→8080。LiteLLMはホストのPython仮想環境。Qwenの内部モデルIDは `nvidia/Qwen3.8-Flash-Next-FP4-Local`、LiteLLM側の公開名は `local-fast`。LiteLLMのBearerキーはローカルで管理する。
 
+## リモートアクセス（2026-12-14追記）
+
+ローカルLLMの推論・UI・sandboxとは独立した管理経路として、Remote Desktop Commanderを一般ユーザー権限で導入。DGX Spark側から外部Remote MCPへTLS接続し、認証済みクライアントからローカルMCPの操作を行う。systemdユーザーサービス `desktop-commander.service`、enable、lingerを設定。UbuntuのCA証明書をNode.jsへ追加して起動成功・保存済みセッション復元・Onlineを確認した。OS再起動後の接続・GUI操作・既存サービスの回帰は未検証。ローカルAPIの公開やsandbox設定の変更は今回の記録にない。[構築・運用手順](remote-access/desktop-commander.md) / [セキュリティ](security.md)。
+
 ## 実機ディレクトリ
 
 以下はホスト上の配置。リポジトリのファイル構造とは別である。

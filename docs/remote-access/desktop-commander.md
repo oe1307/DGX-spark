@@ -1,0 +1,205 @@
+# Remote Desktop Commander：リモート操作とsystemd常駐化
+
+最終確認：2026-12-14（JST）。DGX Spark（Ubuntu / ARM64）でユーザーが実行したログに基づく。以下は公開用に個人情報・ホスト固有値を一般化した再現手順であり、OS再起動後の再接続やGUI操作は未検証。
+
+[全体構成](../architecture.md) | [日常運用](../operations.md) | [セキュリティ](../security.md) | [設定テンプレート](../configs/guide.md)
+
+## 1. 目的と接続構成
+
+ChatGPT等の認証済みクライアントからDGX Spark上でファイルの参照やコマンド実行を行うためのリモート接続。ローカルLLM（vLLM、LiteLLM、Open WebUI）とは独立した、外部サービスを経由する管理・操作経路である。ローカル推論のAPIを公開したり、既存のNemoClaw/OpenShell sandboxに接続したりする設定ではない。
+
+```mermaid
+flowchart LR
+    Client["ChatGPT等の認証済みクライアント"] --- Relay["Desktop Commander Remote MCP / 外部サービス"]
+    Relay ---|"DGX SparkからのTLS接続"| Remote["Remote Desktop Commander / systemd user service"]
+    Remote --- Local["ローカルDesktop Commander MCP / OSユーザー権限"]
+    Local --> Host["許可されたファイル参照・コマンド実行"]
+```
+
+当初のフォアグラウンド起動ではターミナルを維持する必要があった。systemdユーザーサービスとlingerを使用し、端末切断、ユーザーのログアウト、OS起動時の再接続に備える。利用中の処理がある場合は停止・再起動の前に確認する。
+
+| 項目 | 2026-12-14の確認値 |
+|---|---|
+| ホスト | DGX Spark / Ubuntu / ARM64 |
+| Node.js | ZeroBrew経由、26.15.0（起動ログ内の実行パス） |
+| Node.js / npx | `~/.local/share/zerobrew/prefix/bin/` |
+| npmパッケージ | `@wonderwhy-er/desktop-commander@latest`（npmパッケージの厳密な版は未採取） |
+| RemoteログのVersion | `0.3.6`（npmパッケージの版と同一とは限らない） |
+| リモート接続先 | `https://mcp.desktopcommander.app` |
+| サービス | `desktop-commander.service`（systemd user、enabled） |
+| Linger | `Linger=yes` |
+
+## 2. 初回起動とデバイス認証
+
+既存の認証済みサービスがある場合は新規登録しない。一般ユーザーのターミナルで、Node.jsとnpxのパスを確認する。
+
+```bash
+command -v node
+command -v npx
+node --version
+```
+
+実機では公式Linuxインストーラー `curl -fsSL https://mcp.desktopcommander.app/install/remote-linux.sh | sh` で起動した。新規導入時には供給元とスクリプトの内容を確認してから実行することを推奨する（以下は確認しやすい分割例）。
+
+```bash
+installer=$(mktemp)
+curl -fsSL https://mcp.desktopcommander.app/install/remote-linux.sh -o "$installer"
+less "$installer"
+```
+
+内容を確認し、ダウンロードが正常終了した場合にのみ実行する。
+
+```bash
+sh "$installer"
+```
+
+表示されたデバイス認証URLを信頼できるブラウザで開き、本人のアカウントでコードを照合して認証する。コードは一時的な秘密として取り扱い、公開資料に転記しない。`Device ready`、`Status: Online` を確認。クライアントから読み取り専用の操作（例：許可されたディレクトリの一覧）で接続を確認する。
+
+初回起動ではChromeのダウンロードと依存パッケージのdeprecated警告も表示された。警告は今回の起動を妨げなかったが、脆弱性の有無を確認したものではない。使用したインストーラー・依存関係の完全なバージョン固定や署名検証は未実施。
+
+フォアグラウンドで実行したサービスは `Ctrl+C` で停止する。既にsystemdで実行中の場合は二重起動を避け、必要な場合のみ別のSSH/ローカル端末から停止する。認証済みの同一OSユーザーを使うことで、今回の移行時は保存済みセッションが復元された。
+
+## 3. systemdユーザーサービスの登録
+
+通常ユーザーとして作業する（`sudo systemctl` やrootでのDesktop Commander起動は行わない）。以下は実機で確認した構成の再現手順。Node.js/npxの実際のパスを取得する。既存unit/drop-inがある場合は内容を確認・バックアップし、新規作成コマンドで上書きしない。
+
+```bash
+mkdir -p ~/.config/systemd/user
+```
+
+新規unitの場合、同じシェルで以下を実行する。
+
+```bash
+cat > ~/.config/systemd/user/desktop-commander.service <<EOF
+[Unit]
+Description=Remote Desktop Commander
+
+[Service]
+Type=simple
+WorkingDirectory=%h
+Environment="HOME=%h"
+Environment="PATH=$(dirname "$(command -v node)"):$(dirname "$(command -v npx)"):/usr/local/bin:/usr/bin:/bin"
+ExecStart="$(command -v npx)" --yes @wonderwhy-er/desktop-commander@latest remote
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=default.target
+EOF
+```
+
+ZeroBrew環境向けの同等テンプレートは [desktop-commander.service](../configs/remote-access/desktop-commander.service)。`%h` を使用し、実際のホームディレクトリやユーザー名を埋め込んでいない。Node.jsの配置が異なる場合はPATHとExecStartを修正する。テンプレートの直接適用は未実施。
+
+`Restart=always` と `RestartSec=15` は異常終了等の後に再起動する。`systemctl --user stop` による明示的な停止は自動再起動の対象外。`WantedBy=default.target` とenableでユーザーマネージャー起動時に開始する。`@latest` は実機再現の指定で、起動時にnpmレジストリへの通信や版の更新が発生し得る。
+
+## 4. TLS証明書エラーの対処（初回から適用可能）
+
+最初のsystemd起動では、通常のシェルで起動できていたにもかかわらずnpmのレジストリ接続に失敗し、再起動が繰り返された。
+
+```text
+npm error code UNABLE_TO_GET_ISSUER_CERT_LOCALLY
+unable to get local issuer certificate
+Main process exited, code=exited, status=1/FAILURE
+```
+
+systemdは対話シェルの環境変数を必ずしも引き継がない。実機ではUbuntuのCA証明書をNode.jsから利用するため、次の2変数を追加したところnpm取得とRemote MCP接続が成功した。どちらの変数が単独で必要だったか、証明書チェーン不一致の根本原因（プロキシの有無など）は未検証。
+
+起動済みで失敗ループに入っている場合は、別端末から `systemctl --user stop desktop-commander.service` で一旦停止する。
+
+```bash
+test -r /etc/ssl/certs/ca-certificates.crt
+mkdir -p ~/.config/systemd/user/desktop-commander.service.d
+
+cat > ~/.config/systemd/user/desktop-commander.service.d/override.conf <<'EOF'
+[Service]
+Environment="NODE_USE_SYSTEM_CA=1"
+Environment="NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt"
+EOF
+```
+
+既存のoverride.confがある場合は上書きせず該当変数を追記・調整する。[CA設定テンプレート](../configs/remote-access/desktop-commander.service.d/override.conf)も参照。CAファイルが存在しない場合や管理組織のCAが必要な場合は、正規の配布経路で確認する。TLS検証を無効化する `npm config set strict-ssl false` や `NODE_TLS_REJECT_UNAUTHORIZED=0` は使用しない。
+
+## 5. Linger・自動起動・動作確認
+
+サービスをログアウト後も維持し、OS起動時にユーザーマネージャーを起動するため、管理者権限でlingerを有効化する。これは対象OSユーザーの他のユーザーサービスにも影響する。
+
+```bash
+sudo loginctl enable-linger "$USER"
+loginctl show-user "$USER" -p Linger
+```
+
+期待値：`Linger=yes`。unitを配置後に構文・パスの確認を行い、読み直して有効化する。
+
+```bash
+systemd-analyze --user verify "$HOME/.config/systemd/user/desktop-commander.service"
+systemctl --user daemon-reload
+systemctl --user enable --now desktop-commander.service
+```
+
+既にenable済みのunit/drop-inを変更した場合は `systemctl --user daemon-reload` の後、`systemctl --user restart desktop-commander.service` を実行する。
+
+```bash
+systemctl --user is-active desktop-commander.service
+systemctl --user is-enabled desktop-commander.service
+loginctl show-user "$USER" -p Linger
+journalctl --user -u desktop-commander.service -b -n 50 --no-pager
+```
+
+期待値は `active`、`enabled`、`Linger=yes`。ただしactiveだけではnpxの取得中や再起動直後と区別できないため、最新起動時刻のログで実際の接続を確認する。
+
+```text
+Connected to Desktop Commander MCP
+Connected to Remote MCP
+Session restored
+Channel subscribed
+Device marked as online
+Device ready
+Desktop Commander Remote is connected
+Status: Online
+```
+
+2026-12-14の実機出力ではこれらを確認。過去のTLSエラーがjournalに残っていても、修正後の新しい起動ログを確認する。`journalctl -f` での監視は `Ctrl+C` で終了してよく、systemdサービス自体は停止しない。Remoteが出力する「Keep this Terminal running / Press Ctrl+C to disconnect」は対話起動時の案内である。
+
+## 6. 日常運用
+
+| 操作 | コマンド |
+|---|---|
+| 状態 | `systemctl --user status desktop-commander.service` |
+| 起動 | `systemctl --user start desktop-commander.service` |
+| 停止 | `systemctl --user stop desktop-commander.service` |
+| 再起動 | `systemctl --user restart desktop-commander.service` |
+| ログ監視 | `journalctl --user -u desktop-commander.service -f` |
+| 現在のbootの直近ログ | `journalctl --user -u desktop-commander.service -b -n 50 --no-pager` |
+| 常駐と自動起動を解除 | `systemctl --user disable --now desktop-commander.service` |
+
+自身のリモート接続経由でサービスを停止すると、その接続も切れるため、停止・復旧は別のSSHセッションやローカル端末から行う。自動起動を解除しても認証情報の失効とは別である。利用終了時は公式管理画面やクライアント側でもデバイス認証・接続を取り消す。linger自体を無効化する場合は他のユーザーサービスへの影響を確認してから `sudo loginctl disable-linger "$USER"` を実行する。
+
+| 操作 | 設定上の挙動 | 実機確認 |
+|---|---|---|
+| `journalctl -f` の終了 / ターミナルを閉じる | systemd管理下のプロセスは継続 | ログ表示とサービスの独立性はsystemdの設計、実際の端末切断試験は未記録 |
+| SSH / RDP / VNC接続を切断する | サービスは独立して継続 | 切断後の再操作は未検証 |
+| OSユーザーからログアウトする | lingerによりユーザーサービスは継続する構成 | 未検証。GUI利用はセッション状態に依存 |
+| クライアントPCの電源を切る | Sparkの電源・ネットワーク・外部サービスが維持されればサービス継続 | 未検証 |
+| DGX Sparkを再起動する | enable + lingerにより自動起動する構成 | 再起動後のOnline・コマンド実行は未検証 |
+| 異常終了 | 15秒後に再起動（systemdの開始制限等に従う） | TLSエラー時の再起動ログを確認 |
+| DGX Sparkの電源を切る | 停止 | — |
+
+## 7. 障害対応と未検証事項
+
+- TLSエラーが再発する場合：`systemctl --user cat desktop-commander.service` でunitとdrop-inをローカル確認し、CAファイルの可読性、`node --version`、`npm config get cafile`、`npm config get strict-ssl`、`npm ping --fetch-retries=0` などで切り分ける。対話シェルでのnpm成功はsystemd側の成功を保証しない。環境変数・ログの全量やプロキシ認証情報を公開しない。
+- `@latest`、ネットワーク、npmレジストリへの依存：将来はnpmパッケージの実版・integrity・更新手順を確認して固定し、専用ローカル配置から起動する構成を検討する。未導入であり、RemoteログのVersionをそのままnpmの固定版にしない。
+- Node.js更新：ZeroBrewの安定パスのリンク先が有効か確認する。配置変更時はunitのPATH/ExecStartを確認する。
+- OS再起動、ログアウト、SSH/RDP切断後の実際の再接続、常駐後の読み取り専用ツール実行、GUI操作、ネットワーク障害からの復帰、既存ローカルLLMの回帰は未検証。OS再起動は既存推論・エージェントの復旧手順とタスクを確認し、別途承認後に実施する。
+
+## 8. セキュリティ
+
+これは外部の認証済みクライアントからホストの一般ユーザー権限で操作できる経路であり、NemoClaw/OpenShellのsandboxによる隔離は適用されない。sudoで起動しないだけでは、ホーム内の秘密情報やユーザーがアクセス可能なDocker socket等の保護は保証できない。実効権限・ツール制限・承認設定・デバイス認証を確認し、許可した操作だけを実行する。無制限sudo・Docker socketの追加付与や保護の緩和は行わない。コマンド引数・ファイル内容・ツール結果が外部サービスへ渡り得るため、機密情報を扱わない。公開ポートを追加する必要は今回の記録ではなく、実際のlistener/通信先の網羅的な監査は未実施。
+
+公開資料へ認証コード、デバイスID、メールアドレス、実ホスト名、セッションファイル、ログ原本を記録しない。不要時はサービス停止と認証取り消しを行う。詳細は [security.md](../security.md) を参照。
+
+## 参考
+
+- [Desktop Commander Remote](https://mcp.desktopcommander.app/)
+- [Desktop Commander公式リポジトリ](https://github.com/wonderwhy-er/DesktopCommanderMCP)
+- [Node.js CLI: environment variables](https://nodejs.org/api/cli.html#environment-variables)
+- [loginctl](https://www.freedesktop.org/software/systemd/man/latest/loginctl.html)

@@ -1,6 +1,13 @@
 # 作業引き継ぎ
 
-最終記録日：2026-12-13（JST）。このファイルは直近の再開地点を管理する。長期的な予定は [roadmap.md](roadmap.md)、履歴は [changelog.md](changelog.md) を参照。現時点の記録と実際のホスト状態は作業開始時に照合する。
+最終記録日：ローカルLLM・エージェント 2026-12-13、リモートアクセス 2026-12-14（JST）。このファイルは直近の再開地点を管理する。長期的な予定は [roadmap.md](roadmap.md)、履歴は [changelog.md](changelog.md) を参照。現時点の記録と実際のホスト状態は作業開始時に照合する。
+
+## リモートアクセスの現在地（2026-12-14）
+
+- Remote Desktop Commander：ユーザー実機で初回認証と読み取り専用ツールの実行を確認。systemdユーザーサービス `desktop-commander.service` をenable、`Linger=yes` を確認。Node.js 26.15.0（ZeroBrew）、Remote表示版0.3.6。
+- 初回サービス起動のnpm `UNABLE_TO_GET_ISSUER_CERT_LOCALLY` は `NODE_USE_SYSTEM_CA=1` と `NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt` のdrop-in追加後に解消。保存済みセッション復元、Remote MCP接続、Onlineをログで確認。
+- 次回は `systemctl --user is-active desktop-commander.service`、`systemctl --user is-enabled desktop-commander.service`、`loginctl show-user "$USER" -p Linger`、最新journalと読み取り専用ツールで現在状態を確認。端末切断・ログアウト・OS再起動後の再接続、GUI操作、既存LLM回帰は未検証。既存推論・agentのタスクと復旧手順を確認するまで再起動しない。
+- 外部クライアントから一般ユーザー権限で操作できる独立経路。sandbox隔離の代替ではない。実効権限・承認設定を確認し、機密ログは公開しない。詳細は [Remote Desktop Commander](remote-access/desktop-commander.md)。
 
 ## 1. 目標と現在地
 

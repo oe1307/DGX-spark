@@ -1,0 +1,14 @@
+[Unit]
+Description=Remote Desktop Commander
+
+[Service]
+Type=simple
+WorkingDirectory=%h
+Environment="HOME=%h"
+Environment="PATH=%h/.local/share/zerobrew/prefix/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=%h/.local/share/zerobrew/prefix/bin/npx --yes @wonderwhy-er/desktop-commander@latest remote
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=default.target
