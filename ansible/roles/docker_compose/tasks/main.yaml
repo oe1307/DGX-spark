@@ -14,7 +14,7 @@
 
 - name: Check for an existing Compose plugin
   ansible.builtin.command: docker compose version --short
-  register: docker_compose_probe
+  register: docker_compose_result
   changed_when: false
   failed_when: false
   check_mode: false
@@ -22,10 +22,11 @@
 # The root compose.yaml uses include. Keep compatible plugins, including newer majors.
 - name: Install or upgrade the Compose plugin when needed
   vars:
-    docker_compose_version: "{{ docker_compose_probe.stdout | regex_search('[0-9]+[.][0-9]+[.][0-9]+') }}"
-  when: >-
-    docker_compose_probe.rc != 0 or not docker_compose_version or
-    docker_compose_version is version('2.20.0', '<')
+    docker_compose_version: >-
+      {{ docker_compose_result.stdout | regex_search('[0-9]+[.][0-9]+[.][0-9]+') or '0.0.0' }}
+    docker_compose_incompatible: >-
+      {{ docker_compose_result.rc != 0 or docker_compose_version is version('2.20.0', '<') }}
+  when: docker_compose_incompatible
   block:
     - name: Identify the installed Docker distribution
       ansible.builtin.package_facts:
@@ -40,17 +41,13 @@
       ansible.builtin.apt:
         name: "{{ 'docker-compose-plugin' if 'docker-ce-cli' in ansible_facts.packages else 'docker-compose-v2' }}"
         state: latest
-        update_cache: true
         cache_valid_time: 3600
         fail_on_autoremove: true
         install_recommends: false
 
     - name: Verify the installed plugin supports Compose include
       ansible.builtin.command: docker compose version --short
-      register: docker_compose_installed
+      register: docker_compose_result
       changed_when: false
-      failed_when: >-
-        docker_compose_installed.rc != 0 or
-        (docker_compose_installed.stdout | regex_search('[0-9]+[.][0-9]+[.][0-9]+') or '0.0.0')
-        is version('2.20.0', '<')
+      failed_when: docker_compose_incompatible
       when: not ansible_check_mode
