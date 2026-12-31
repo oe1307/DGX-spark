@@ -36,8 +36,9 @@ case "${1:-}" in
             mkdir -p "$(dirname "$SOPS_AGE_KEY_FILE")"
             age-keygen -o "$SOPS_AGE_KEY_FILE"
         fi
-        chmod 600 "$SOPS_AGE_KEY_FILE"
+        [[ -f $SOPS_AGE_KEY_FILE ]] || fail "Expected a regular age identity file."
         check_config init
+        chmod 600 "$SOPS_AGE_KEY_FILE"
         echo "Back up $SOPS_AGE_KEY_FILE outside the repository."
         ;;
     set-tailscale)
