@@ -1,0 +1,9 @@
+# Keep plaintext, editor backups and temporary files out of Git.
+/secret/*
+!/secret/.gitkeep
+!/secret/*.enc.yaml
+.env
+.env.*
+!.env.example
+keys.txt
+*.agekey
