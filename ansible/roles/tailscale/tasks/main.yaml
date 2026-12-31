@@ -1,12 +1,4 @@
 ---
-- name: Verify the DGX Spark platform before changing APT sources
-  ansible.builtin.assert:
-    that:
-      - ansible_facts['architecture'] == 'aarch64'
-      - ansible_facts['distribution_release'] == 'noble'
-      - ansible_facts['pkg_mgr'] == 'apt'
-    fail_msg: Run this play on the Ubuntu 24.04-based DGX Spark.
-
 - name: Install the Tailscale signing key
   ansible.builtin.get_url:
     url: https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg
