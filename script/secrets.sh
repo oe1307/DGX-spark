@@ -49,8 +49,10 @@ case "${1:-}" in
         [[ $key =~ ^tskey-auth-[a-zA-Z0-9_-]+$ ]] || fail "Expected a Tailscale auth key."
         tmp=$(mktemp secret/.tailscale.XXXXXXXX)
         trap 'rm -f "$tmp"' EXIT
-        printf 'TS_AUTHKEY: %s\n' "$key" | sops encrypt --filename-override "$file" > "$tmp"
-        mv -f "$tmp" "$file"
+        # Inherited SOPS_CONFIG or recipient variables can override the checked rules.
+        printf 'TS_AUTHKEY: %s\n' "$key" |
+            env -i PATH="$PATH" HOME="$HOME" sops encrypt --filename-override "$file" > "$tmp"
+        mv -fT "$tmp" "$file"
         ;;
     run-tailscale)
         unset TS_AUTHKEY
