@@ -44,6 +44,7 @@ case "${1:-}" in
         ;;
     set-tailscale)
         check_config verify
+        unset key
         read -r -s -p 'Tailscale auth key: ' key
         echo >&2
         [[ $key =~ ^tskey-auth-[a-zA-Z0-9_-]+$ ]] || fail "Expected a Tailscale auth key."
