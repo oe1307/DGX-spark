@@ -1,15 +1,16 @@
 ---
-- name: Verify the preinstalled Docker CLI
-  ansible.builtin.command: docker --version
-  changed_when: false
-  check_mode: false
-
 - name: Check for an existing Compose plugin
   ansible.builtin.command: docker compose version --short
   register: docker_compose_result
   changed_when: false
   failed_when: false
   check_mode: false
+
+- name: Verify the preinstalled Docker CLI
+  ansible.builtin.command: docker --version
+  changed_when: false
+  check_mode: false
+  when: docker_compose_result.rc != 0
 
 # The root compose.yaml uses include. Keep compatible plugins, including newer majors.
 - name: Install or upgrade the Compose plugin when needed
