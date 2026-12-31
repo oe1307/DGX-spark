@@ -6,3 +6,5 @@
   roles:
     - role: tailscale
       tags: [tailscale]
+    - role: docker_compose
+      tags: [docker_compose]
