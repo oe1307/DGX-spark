@@ -1,0 +1,5 @@
+---
+dgx_spark:
+  hosts:
+    localhost:
+      ansible_connection: local

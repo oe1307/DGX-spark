@@ -1,0 +1,8 @@
+---
+# Run on the DGX Spark from ansible/ with ansible-playbook site.yaml -K
+- name: Provision DGX Spark
+  hosts: dgx_spark
+  become: true
+  roles:
+    - role: tailscale
+      tags: [tailscale]
