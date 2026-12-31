@@ -17,11 +17,13 @@ file=secret/tailscale.enc.yaml
 
 check_config() {
     local recipient expected
+    [[ -f $SOPS_AGE_KEY_FILE ]] || fail "Expected a regular age identity file."
     recipient=$(age-keygen -y "$SOPS_AGE_KEY_FILE")
     expected=$(sed "s/AGE_PUBLIC_KEY/$recipient/" .sops.yaml.example)
     if [[ $1 == init && ! -e .sops.yaml ]]; then
         (set -C; printf '%s\n' "$expected" > .sops.yaml)
     fi
+    [[ -f .sops.yaml ]] || fail "Expected a regular .sops.yaml file. Run init first."
     cmp -s .sops.yaml - <<< "$expected" ||
         fail "Unexpected SOPS configuration. Check the recipient and creation rules."
 }
@@ -36,13 +38,11 @@ case "${1:-}" in
             mkdir -p "$(dirname "$SOPS_AGE_KEY_FILE")"
             age-keygen -o "$SOPS_AGE_KEY_FILE"
         fi
-        [[ -f $SOPS_AGE_KEY_FILE ]] || fail "Expected a regular age identity file."
         check_config init
         chmod 600 "$SOPS_AGE_KEY_FILE"
         echo "Back up $SOPS_AGE_KEY_FILE outside the repository."
         ;;
     set-tailscale)
-        [[ -f .sops.yaml ]] || fail "Run init first."
         check_config verify
         read -r -s -p 'Tailscale auth key: ' key
         echo >&2
