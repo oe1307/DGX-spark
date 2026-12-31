@@ -50,8 +50,6 @@ The initial deployment will use a single model, [**Muse Glimmer 1.5 30B NVFP4**]
 
 ```
 # Install requirements
-git clone https://github.com/oe1307/DGX-spark.git
-cd DGX-spark
 bash script/bootstrap.sh
 
 # Build Tailscale
