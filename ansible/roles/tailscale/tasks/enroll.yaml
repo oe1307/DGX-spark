@@ -1,0 +1,40 @@
+---
+- name: Wait for tailscaled to report its state
+  ansible.builtin.command: tailscale status --json
+  register: tailscale_status
+  changed_when: false
+  no_log: true
+  retries: 10
+  delay: 2
+  until: >-
+    tailscale_status.rc in [0, 1] and
+    tailscale_status.stdout is match('^\\s*[{]') and
+    (tailscale_status.stdout | from_json).BackendState not in ['NoState', 'Starting']
+  failed_when: tailscale_status.rc not in [0, 1]
+
+- name: Handle the current Tailscale state
+  vars:
+    tailscale_state: "{{ (tailscale_status.stdout | from_json).BackendState }}"
+    tailscale_auth_key: "{{ lookup('ansible.builtin.env', 'TS_AUTHKEY') | trim }}"
+  block:
+    - name: Join the tailnet with a one-time key passed via stdin
+      ansible.builtin.command:
+        cmd: tailscale up --auth-key=file:/dev/stdin --timeout=60s
+        stdin: "{{ tailscale_auth_key }}"
+        stdin_add_newline: false
+      no_log: true
+      when:
+        - tailscale_state == 'NeedsLogin'
+        - tailscale_auth_key | length > 0
+
+    - name: Explain interactive login
+      ansible.builtin.debug:
+        msg: Run sudo tailscale up on the DGX Spark and open the printed URL to sign in.
+      when:
+        - tailscale_state == 'NeedsLogin'
+        - tailscale_auth_key | length == 0
+
+    - name: Preserve the current state of an existing node
+      ansible.builtin.debug:
+        msg: "Tailscale state is {{ tailscale_state }}. Check sudo tailscale status before reconnecting."
+      when: tailscale_state not in ['Running', 'NeedsLogin']

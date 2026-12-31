@@ -1,0 +1,41 @@
+---
+- name: Verify the DGX Spark platform before changing APT sources
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['architecture'] == 'aarch64'
+      - ansible_facts['distribution_release'] == 'noble'
+      - ansible_facts['pkg_mgr'] == 'apt'
+    fail_msg: Run this play on the Ubuntu 24.04-based DGX Spark.
+
+- name: Install the Tailscale signing key
+  ansible.builtin.get_url:
+    url: https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg
+    dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    mode: '0644'
+
+- name: Configure the stable Tailscale repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/tailscale.list
+    content: |
+      deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/ubuntu noble main
+    mode: '0644'
+  register: tailscale_source
+
+- name: Install Tailscale
+  ansible.builtin.apt:
+    name: tailscale
+    state: present
+    update_cache: true
+    cache_valid_time: "{{ 0 if tailscale_source.changed else 3600 }}"
+  when: not ansible_check_mode or not tailscale_source.changed
+
+- name: Enable and start tailscaled
+  ansible.builtin.systemd_service:
+    name: tailscaled
+    enabled: true
+    state: started
+  when: not ansible_check_mode
+
+- name: Check tailnet registration
+  ansible.builtin.include_tasks: enroll.yaml
+  when: not ansible_check_mode
