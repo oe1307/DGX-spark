@@ -52,9 +52,12 @@ The initial deployment will use a single model, [**Muse Glimmer 1.5 30B NVFP4**]
 # Install requirements
 bash script/bootstrap.sh
 
-# Build Tailscale
+# Set up Tailscale
 bash script/secrets.sh set-tailscale
 bash script/secrets.sh run-tailscale
+
+# Set up Docker Compose
+(cd ansible && ansible-playbook site.yaml --tags docker_compose -K)
 ```
 
 ## Roadmap
