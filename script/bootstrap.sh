@@ -1,13 +1,9 @@
 #!/usr/bin/env bash
-# 初期構築用
-# - AI自動構築専用ユーザの作成
-# - 管理者権限で実行可能な処理を定義(NOPASSWD)
-
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-if [[ $EUID == 0 || $(uname -m) != aarch64 ]]; then
-    echo "Run as the regular Ansible user on the ARM64 DGX Spark." >&2
+if [[ $EUID == 0 || $(uname -m) != aarch64 || $(. /etc/os-release && echo "$VERSION_CODENAME") != noble ]]; then
+    echo "Run as the regular Ansible user on the Ubuntu 24.04 ARM64 DGX Spark." >&2
     exit 1
 fi
 

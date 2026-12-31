@@ -9,10 +9,20 @@ fail() {
 }
 
 export SOPS_AGE_KEY_FILE="${SOPS_AGE_KEY_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/sops/age/keys.txt}"
+[[ $SOPS_AGE_KEY_FILE == /* ]] || fail "Use an absolute path for the age identity."
+SOPS_AGE_KEY_FILE=$(realpath -m -- "$SOPS_AGE_KEY_FILE")
+[[ $SOPS_AGE_KEY_FILE != "$(pwd -P)"/* ]] || fail "Keep the age identity outside the repository."
+
 file=secret/tailscale.enc.yaml
 
 check_config() {
-    sed "s/AGE_PUBLIC_KEY/$1/" .sops.yaml.example | cmp -s - .sops.yaml ||
+    local recipient expected
+    recipient=$(age-keygen -y "$SOPS_AGE_KEY_FILE")
+    expected=$(sed "s/AGE_PUBLIC_KEY/$recipient/" .sops.yaml.example)
+    if [[ $1 == init && ! -e .sops.yaml ]]; then
+        (set -C; printf '%s\n' "$expected" > .sops.yaml)
+    fi
+    cmp -s .sops.yaml - <<< "$expected" ||
         fail "Unexpected SOPS configuration. Check the recipient and creation rules."
 }
 
@@ -27,17 +37,12 @@ case "${1:-}" in
             age-keygen -o "$SOPS_AGE_KEY_FILE"
         fi
         chmod 600 "$SOPS_AGE_KEY_FILE"
-        recipient=$(age-keygen -y "$SOPS_AGE_KEY_FILE")
-        if [[ ! -e .sops.yaml ]]; then
-            (set -C; sed "s/AGE_PUBLIC_KEY/$recipient/" .sops.yaml.example > .sops.yaml)
-        fi
-        check_config "$recipient"
+        check_config init
         echo "Back up $SOPS_AGE_KEY_FILE outside the repository."
         ;;
     set-tailscale)
         [[ -f .sops.yaml ]] || fail "Run init first."
-        recipient=$(age-keygen -y "$SOPS_AGE_KEY_FILE")
-        check_config "$recipient"
+        check_config verify
         read -r -s -p 'Tailscale auth key: ' key
         echo >&2
         [[ $key =~ ^tskey-auth-[a-zA-Z0-9_-]+$ ]] || fail "Expected a Tailscale auth key."
@@ -47,10 +52,9 @@ case "${1:-}" in
         mv -f "$tmp" "$file"
         ;;
     run-tailscale)
-        [[ -f $file ]] || fail "Run set-tailscale first."
         unset TS_AUTHKEY
-        sops exec-env --same-process "$file" \
-            'cd ansible && exec ansible-playbook site.yaml --tags tailscale -K'
+        cd ansible
+        exec ansible-playbook site.yaml --tags tailscale -K -e tailscale_use_sops=true
         ;;
     *)
         fail "Usage: bash script/secrets.sh {init|set-tailscale|run-tailscale}"

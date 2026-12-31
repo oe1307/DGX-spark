@@ -15,8 +15,23 @@
 - name: Handle the current Tailscale state
   vars:
     tailscale_state: "{{ (tailscale_status.stdout | from_json).BackendState }}"
-    tailscale_auth_key: "{{ lookup('ansible.builtin.env', 'TS_AUTHKEY') | trim }}"
+    tailscale_auth_key: >-
+      {{ (tailscale_secret.stdout if tailscale_use_sops | default(false) | bool
+          else lookup('ansible.builtin.env', 'TS_AUTHKEY')) | trim }}
   block:
+    - name: Read only TS_AUTHKEY as the local Ansible user
+      become: false
+      ansible.builtin.command:
+        argv: [sops, decrypt, --extract, '["TS_AUTHKEY"]', ../secret/tailscale.enc.yaml]
+        chdir: "{{ playbook_dir }}"
+      register: tailscale_secret
+      changed_when: false
+      failed_when: tailscale_secret.rc != 0 or not (tailscale_secret.stdout is match('^tskey-auth-[A-Za-z0-9_-]+$'))
+      no_log: true
+      when:
+        - tailscale_state == 'NeedsLogin'
+        - tailscale_use_sops | default(false) | bool
+
     - name: Join the tailnet with a one-time key passed via stdin
       ansible.builtin.command:
         cmd: tailscale up --auth-key=file:/dev/stdin --timeout=60s
