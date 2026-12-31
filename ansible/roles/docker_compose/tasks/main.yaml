@@ -1,0 +1,56 @@
+---
+- name: Verify the DGX Spark platform
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['architecture'] == 'aarch64'
+      - ansible_facts['distribution_release'] == 'noble'
+      - ansible_facts['pkg_mgr'] == 'apt'
+    fail_msg: Run this play on the Ubuntu 24.04-based DGX Spark.
+
+- name: Verify the preinstalled Docker CLI
+  ansible.builtin.command: docker --version
+  changed_when: false
+  check_mode: false
+
+- name: Check for an existing Compose plugin
+  ansible.builtin.command: docker compose version --short
+  register: docker_compose_probe
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# The root compose.yaml uses include. Keep compatible plugins, including newer majors.
+- name: Install or upgrade the Compose plugin when needed
+  vars:
+    docker_compose_version: "{{ docker_compose_probe.stdout | regex_search('[0-9]+[.][0-9]+[.][0-9]+') }}"
+  when: >-
+    docker_compose_probe.rc != 0 or not docker_compose_version or
+    docker_compose_version is version('2.20.0', '<')
+  block:
+    - name: Identify the installed Docker distribution
+      ansible.builtin.package_facts:
+        manager: apt
+
+    - name: Require a known Docker package before changing the system
+      ansible.builtin.assert:
+        that: "'docker-ce-cli' in ansible_facts.packages or 'docker.io' in ansible_facts.packages"
+        fail_msg: Expected Docker CE or Ubuntu docker.io. Check the DGX OS Docker installation.
+
+    - name: Install Compose from the matching APT source without removing packages
+      ansible.builtin.apt:
+        name: "{{ 'docker-compose-plugin' if 'docker-ce-cli' in ansible_facts.packages else 'docker-compose-v2' }}"
+        state: latest
+        update_cache: true
+        cache_valid_time: 3600
+        fail_on_autoremove: true
+        install_recommends: false
+
+    - name: Verify the installed plugin supports Compose include
+      ansible.builtin.command: docker compose version --short
+      register: docker_compose_installed
+      changed_when: false
+      failed_when: >-
+        docker_compose_installed.rc != 0 or
+        (docker_compose_installed.stdout | regex_search('[0-9]+[.][0-9]+[.][0-9]+') or '0.0.0')
+        is version('2.20.0', '<')
+      when: not ansible_check_mode
