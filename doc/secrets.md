@@ -11,7 +11,7 @@ bash script/bootstrap.sh
 
 Ubuntu 24.04 ARM64 で age、Ansible、curl と CA 証明書を導入する。
 SOPS がない場合は v3.13.3 の ARM64 バイナリの SHA-256 を確認してインストールする。
-既存の SOPS を使う場合は `encrypt --filename-override` と `exec-env --same-process` が必要。
+既存の SOPS を使う場合は `encrypt --filename-override` と `decrypt --extract` が必要。
 
 ツールが揃っている場合は `bash script/secrets.sh init` だけでも初期化できる。
 初回は age 秘密鍵を作成し、公開鍵を .sops.yaml.example に差し込んで .sops.yaml を生成する。
@@ -36,7 +36,10 @@ sudo tailscale status
 
 最初のコマンドの入力欄にキーを貼り付ける。入力は表示されない。
 平文を標準入力で SOPS に渡し、暗号化に成功した場合だけ secret/tailscale.enc.yaml を置き換える。
-次のコマンドは SOPS で TS_AUTHKEY を Ansible の実行環境に渡す。
+`run-tailscale` は Tailscale がログインを必要とする場合（`NeedsLogin`）だけ、
+一般ユーザー権限で SOPS から `TS_AUTHKEY` を取り出し、`tailscale up` の標準入力に渡す。
+接続済み・停止中・端末承認待ちの場合は復号も再登録もしない。
+復号タスクで失敗した場合は、暗号化ファイルの有無と age 秘密鍵の保存先を確認する。
 BECOME password には sudo パスワードを入力する。端末承認を有効にしている場合は管理画面も確認する。
 
 使い捨てキーは登録後に失効する。再登録時は新しいキーで上記の手順を繰り返す。
