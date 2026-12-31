@@ -1,12 +1,4 @@
 ---
-- name: Verify the DGX Spark platform
-  ansible.builtin.assert:
-    that:
-      - ansible_facts['architecture'] == 'aarch64'
-      - ansible_facts['distribution_release'] == 'noble'
-      - ansible_facts['pkg_mgr'] == 'apt'
-    fail_msg: Run this play on the Ubuntu 24.04-based DGX Spark.
-
 - name: Verify the preinstalled Docker CLI
   ansible.builtin.command: docker --version
   changed_when: false

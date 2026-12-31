@@ -3,6 +3,15 @@
 - name: Provision DGX Spark
   hosts: dgx_spark
   become: true
+  pre_tasks:
+    - name: Verify the DGX Spark platform
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['architecture'] == 'aarch64'
+          - ansible_facts['distribution_release'] == 'noble'
+          - ansible_facts['pkg_mgr'] == 'apt'
+        fail_msg: Run this play on the Ubuntu 24.04-based DGX Spark.
+      tags: [always]
   roles:
     - role: tailscale
       tags: [tailscale]
