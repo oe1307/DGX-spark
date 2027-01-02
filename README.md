@@ -49,37 +49,20 @@ The initial deployment will use a single model, [**Muse Glimmer 1.5 30B NVFP4**]
 ## Setup
 
 ```sh
-# Install requirements
 bash script/bootstrap.sh
 
-# Set up Tailscale
 bash script/secrets.sh set-tailscale
 bash script/secrets.sh run-tailscale
 
-# Set up Docker Compose
 (cd ansible && ansible-playbook site.yaml --tags docker_compose -K)
-
-# Install ChatGPT Desktop and the Yomi MCP server
 (cd ansible && ansible-playbook site.yaml --tags chatgpt,yomi -K)
-```
 
-Run Ansible as your regular desktop user. Launch `chatgpt` and sign in, then run `~/.local/bin/yomi login` to authorize LINE. Yomi uses a private Node.js 24 runtime and requires separate registration in your MCP client. [Yomi](https://github.com/RikaiDev/yomi) is an unofficial LINE client and may put your account at risk.
+chatgpt &
+~/.local/bin/yomi login
 
-### Local inference and API gateway
-
-Run these commands from the repository root. If Ansible added you to the Docker group, log out and back in first.
-
-```sh
-# Initialize LiteLLM credentials once per machine
 bash script/litellm.sh init
-
-# Start LiteLLM and its dependencies (vLLM and PostgreSQL)
 docker compose up -d litellm
 ```
-
-For subsequent starts, run `docker compose up -d litellm`. To run vLLM alone, use `docker compose up -d vllm` without initializing LiteLLM.
-
-The initialization script creates or reuses `secret/litellm.enc.yaml` and writes plaintext credentials to `compose/litellm/.env` (mode `600`, ignored by Git). If the local `.env` file is missing, rerun `bash script/litellm.sh init` with the original encrypted file and age key.
 
 ## Roadmap
 
