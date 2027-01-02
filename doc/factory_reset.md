@@ -91,6 +91,10 @@ caffeinate -i python3 -m http.server 8080 --bind 192.168.99.1 --directory "$ROOT
    - Network Stack → Enabled
    - IPv4 PXE Support → Enabled
 4. `Esc` キーを押して Advanced に戻る
+   - `MAC:XXXXXXXXXXXX-IPv4 Network Configuration` が表示されない場合は、以下の操作を行ってから手順 5 に進む
+     1. Save & Exit → Save Changes and Reset を選択し、設定を保存して再起動する
+     2. 再起動直後から `Del` または `Esc` キーを押し続けて、再び UEFI 設定画面に入る
+     3. Advanced タブを開き、IPv4 の項目が表示されていることを確認する
 5. MAC:XXXXXXXXXXXX-IPv4 Network Configuration を開く
 6. Enable DHCP → Enabled に設定する
 7. Save Changes and Exit を選択し、`Enter` キーを押す
