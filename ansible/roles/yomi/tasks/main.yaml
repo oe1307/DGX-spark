@@ -1,9 +1,4 @@
 ---
-- name: Install tools for unpacking Node.js
-  ansible.builtin.apt:
-    name: xz-utils
-    state: present
-
 - name: Install the Yomi MCP server for the local Ansible user
   become: false
   vars:
@@ -26,6 +21,7 @@
     - name: Check for the private Node.js runtime
       ansible.builtin.stat:
         path: "{{ node_bin }}/node"
+        get_checksum: false
       register: yomi_node
 
     - name: Set up the pinned ARM64 runtime
