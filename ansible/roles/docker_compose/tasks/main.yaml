@@ -44,3 +44,15 @@
       changed_when: false
       failed_when: docker_compose_incompatible
       when: not ansible_check_mode
+
+- name: Add the local Ansible user to the docker group
+  ansible.builtin.user:
+    name: "{{ lookup('ansible.builtin.pipe', 'id -un') }}"
+    groups: docker
+    append: true
+  register: docker_group_membership
+
+- name: Explain how to activate Docker access
+  ansible.builtin.debug:
+    msg: Log out and log back in before running Docker without sudo.
+  when: docker_group_membership is changed and not ansible_check_mode
