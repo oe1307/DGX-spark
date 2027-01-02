@@ -1,0 +1,54 @@
+# Overlay for the root compose.yaml. Start with bash script/litellm.sh up.
+# Keep required credentials out of the standalone vLLM startup path.
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    restart: unless-stopped
+    depends_on:
+      vllm:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4000:4000"
+    networks: [default, litellm-db]
+    volumes:
+      - ./compose/litellm/config.yaml:/app/config.yaml:ro
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Missing LiteLLM master key}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?Missing LiteLLM salt}
+      DATABASE_URL: "postgresql://litellm:${LITELLM_DB_PASSWORD:?Missing database password}@postgres:5432/litellm"
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=5).close()"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 2m
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    networks: [litellm-db]
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_DB: litellm
+      POSTGRES_PASSWORD: ${LITELLM_DB_PASSWORD:?Missing database password}
+    volumes:
+      - litellm-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "litellm", "-d", "litellm"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+networks:
+  litellm-db:
+    internal: true
+
+volumes:
+  litellm-data:
