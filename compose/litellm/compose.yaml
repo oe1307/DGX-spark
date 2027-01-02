@@ -45,7 +45,7 @@ services:
         - CMD-SHELL
         - >-
           test "${LITELLM_MASTER_KEY:+1}${LITELLM_SALT_KEY:+1}${LITELLM_DB_PASSWORD:+1}" = 111
-          && pg_isready -h 127.0.0.1 -U litellm -d litellm
+          && PGPASSWORD="$POSTGRES_PASSWORD" psql -w -h 127.0.0.1 -U litellm -d litellm -c 'SELECT 1' >/dev/null
       interval: 5s
       timeout: 5s
       retries: 12
