@@ -1,82 +1,31 @@
-# Mac と Ethernet 直結で DGX Spark を工場出荷状態に戻す
+# Factory Reset
 
-NVIDIA DGX Spark Founders Edition 用。Mac から PXE で公式リカバリー環境を起動し、OS とファームウェアを復元する。USB メモリは不要。Mac は DHCP・TFTP・HTTP を担当し、Spark 本体では有線キーボードとディスプレイで UEFI と復旧画面を操作する。
+参考: https://docs.nvidia.com/dgx/dgx-spark/pxe.html
 
-> [!WARNING]
-> **内蔵 SSD の全データが消える。** GRUB で復旧を選ぶ前にバックアップを確認する。選択後に再確認が出るとは限らない。OEM 機にはメーカー指定のイメージを使う。
-
-[NVIDIA の PXE 手順](https://docs.nvidia.com/dgx/dgx-spark/pxe.html) を macOS 用に構成した例。実機未検証。以下は Mac の zsh で、特記のない限り同じターミナル A で実行する。エラーが出たらその段階で止める。
-
-## 1. SSH が使えるうちに退避する
-
-現在の SSH 接続先に置き換える。直結に切り替えると既存の SSH 接続が切れる場合がある。
+## 1. OS Install
 
 ```sh
-SPARK='user@spark-abcd.local'
-ssh "$SPARK" 'hostname; ip -br link; lsblk -o NAME,SIZE,MODEL,MOUNTPOINTS; df -h'
-ssh "$SPARK" 'docker volume ls; docker ps --format "{{.Names}}"'
-df -h "$HOME"
-```
-
-本体名・SSD・有線 NIC の MAC アドレスを控える。PostgreSQL はダンプを取得し、Open WebUI のデータ、Docker ボリューム、未 push の変更、SOPS の復号に必要な age 鍵なども確認する。ホームのコピーだけでは Docker の永続データは退避できない。
-
-必要なファイルを Mac にコピーする例。両端に rsync が必要。コピー元と容量を確認してから実行する。
-
-```sh
-BACKUP=$(mktemp -d "$HOME/spark-backup.XXXXXXXX")
-rsync -anv "$SPARK:./" "$BACKUP/"
-rsync -a --progress "$SPARK:./" "$BACKUP/"
-```
-
-コピーの終了ステータスと主要ファイルの内容、DB ダンプの復元可否を確認する。バックアップ先を以下の配信ディレクトリに入れない。
-
-## 2. Mac で配信ファイルを準備する
-
-Homebrew と Python 3 を使用する。Mac のインターネット接続は Wi-Fi で確保する。
-
-```sh
-brew install dnsmasq
-python3 --version
-networksetup -listnetworkserviceorder
-open https://www.nvidia.com/en-us/drivers/dgx-spark-recovery-software/
-```
-
-「Download Now」のリンク先をコピーして次の入力欄に貼る。ブラウザで取得済みの場合は curl の代わりに元の tar.gz を同じ配置先にコピーする。公開チェックサムがある場合は照合する。
-
-```sh
-ROOT=$(mktemp -d /private/tmp/dgx-pxe.XXXXXXXX)
-echo "$ROOT"
-mkdir -p "$ROOT"/{http/fastos,tftp/fastos,tftp/grub,extract}
-IMG="$ROOT/http/fastos/usb.customer.tar.gz"
-printf 'NVIDIA download URL > '
-read -r URL
-curl -fL --proto '=https' "$URL" -o "$IMG"
-shasum -a 256 "$IMG"
-```
-
-配信するアーカイブは圧縮したまま残す。起動用の 2 ファイルと ARM64 版 GRUB を TFTP に置く。
-
-```sh
-tar -xzf "$IMG" -C "$ROOT/extract"
-cp "$ROOT"/extract/usbimg.customer/usb/{vmlinuz,initrd} "$ROOT/tftp/fastos/"
+brew install dnsmasq &&
+networksetup -listnetworkserviceorder &&
+open https://www.nvidia.com/en-us/drivers/dgx-spark-recovery-software/ &&
+ROOT=$(mktemp -d /private/tmp/dgx-pxe.XXXXXXXX) &&
+mkdir -p "$ROOT"/{http/fastos,tftp/fastos,tftp/grub,extract} &&
+IMG="$ROOT/http/fastos/usb.customer.tar.gz" &&
+printf 'NVIDIA download URL > ' &&
+read -r URL &&
+curl -fL --proto '=https' "$URL" -o "$IMG" &&
+tar -xzf "$IMG" -C "$ROOT/extract" &&
+cp "$ROOT"/extract/usbimg.customer/usb/{vmlinuz,initrd} "$ROOT/tftp/fastos/" &&
 curl -fL https://ports.ubuntu.com/ubuntu-ports/dists/jammy/main/uefi/grub2-arm64/current/grubnetaa64.efi.signed \
-  -o "$ROOT/tftp/grubnetaa64.efi.signed"
-ls -lh "$ROOT/tftp/fastos/" "$ROOT/tftp/grubnetaa64.efi.signed"
-```
-
-ファイルが見つからない場合は `tar -tzf "$IMG" | grep -E '/(vmlinuz|initrd)$'` で構成を確認する。異なるバージョンのファイルを混ぜない。
-
-公式例の `noui` を省き、固定 IP 指定を使わず DHCP で取得する。HTTP は管理者権限が不要な 8080 番を使う。GRUB は手動選択まで待機する。
-
-```sh
-cat > "$ROOT/tftp/grub/grub.cfg" <<'GRUB'
+  -o "$ROOT/tftp/grubnetaa64.efi.signed" &&
+cat > "$ROOT/tftp/grub/grub.cfg" <<'GRUB' &&
 set timeout=-1
 menuentry "DGX Spark Recovery - ERASES INTERNAL SSD" {
     linux /fastos/vmlinuz nouveau.modeset=0 console=tty0 console=ttyS0,921600 sbsa_gwdt.action=1 pxeinstall=true fastos_usbimg_url=http://192.168.99.1:8080/fastos/usb.customer.tar.gz ip=dhcp
     initrd /fastos/initrd
 }
 GRUB
-chmod 711 "$ROOT"
+chmod 711 "$ROOT" &&
 chmod -R a+rX "$ROOT/tftp"
 ```
 
@@ -173,13 +122,13 @@ SSH のホスト鍵が変わった場合は、Spark 本体で `ssh-keygen -lf /e
 
 ## 起動しないとき
 
-| 症状 | 確認する箇所 |
-| --- | --- |
-| DHCP のログが出ない | ケーブル、NIC の MAC アドレス、IPv4 PXE、Mac の Device 名を確認する。別ターミナルで `sudo tcpdump -ni en7 'udp port 67 or udp port 68 or udp port 69'` を実際のポート名で実行する。 |
-| ポートが使用中 | インターネット共有や既存の dnsmasq を確認する。既存サービスを無断で停止しない。 |
-| TFTP が失敗する | A の要求パス、ファイルの読み取り権限、macOS の受信許可を確認する。GRUB プロンプトなら `configfile (tftp,192.168.99.1)/grub/grub.cfg` を試す。 |
-| HTTP に到達しない | 再度の DHCP 取得、B の待受アドレス、8080 番の受信許可と URL を確認する。ファイアウォール全体は無効にしない。 |
-| 起動引数やファイル構成が異なる | 使用中のイメージと公式手順を照合する。書き込み開始後は電源を切らず、エラーを記録する。 |
+| 症状                           | 確認する箇所                                                                                                                                                                        |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DHCP のログが出ない            | ケーブル、NIC の MAC アドレス、IPv4 PXE、Mac の Device 名を確認する。別ターミナルで `sudo tcpdump -ni en7 'udp port 67 or udp port 68 or udp port 69'` を実際のポート名で実行する。 |
+| ポートが使用中                 | インターネット共有や既存の dnsmasq を確認する。既存サービスを無断で停止しない。                                                                                                     |
+| TFTP が失敗する                | A の要求パス、ファイルの読み取り権限、macOS の受信許可を確認する。GRUB プロンプトなら `configfile (tftp,192.168.99.1)/grub/grub.cfg` を試す。                                       |
+| HTTP に到達しない              | 再度の DHCP 取得、B の待受アドレス、8080 番の受信許可と URL を確認する。ファイアウォール全体は無効にしない。                                                                        |
+| 起動引数やファイル構成が異なる | 使用中のイメージと公式手順を照合する。書き込み開始後は電源を切らず、エラーを記録する。                                                                                              |
 
 ## 公式資料
 
