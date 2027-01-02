@@ -17,3 +17,7 @@
       tags: [tailscale]
     - role: docker_compose
       tags: [docker_compose]
+    - role: chatgpt
+      tags: [chatgpt]
+    - role: yomi
+      tags: [yomi]
