@@ -6,7 +6,6 @@
 
 ```sh
 brew install dnsmasq &&
-networksetup -listnetworkserviceorder &&
 open https://www.nvidia.com/en-us/drivers/dgx-spark-recovery-software/ &&
 ROOT=$(mktemp -d /private/tmp/dgx-pxe.XXXXXXXX) &&
 mkdir -p "$ROOT"/{http/fastos,tftp/fastos,tftp/grub,extract} &&
@@ -29,53 +28,42 @@ chmod 711 "$ROOT" &&
 chmod -R a+rX "$ROOT/tftp"
 ```
 
-## 3. 専用の有線ポートだけに DHCP を設定する
+## 2. Set DHSP
 
-Spark の RJ45 ポートと Mac を LAN ケーブルで直接つなぐ。**社内 LAN やルーターにはつながない。** Mac のインターネット共有はオフにする。Wi-Fi や VPN が 192.168.99.0/24 を使用している場合は先に競合を解消する。
-
-`networksetup -listnetworkserviceorder` の同じ項目からサービス名と Device を転記する。下記は例。変更前の設定を保存する。
+Spark の RJ45 ポートと Mac を LAN ケーブルで直接つなぐ
 
 ```sh
-SERVICE='USB 10/100/1000 LAN'
-NIC=en7
-networksetup -getinfo "$SERVICE" | tee "$ROOT/network-before.txt"
-ifconfig "$NIC"
+networksetup -listnetworkserviceorder
 ```
 
-抜き差しで対象ポートを確認する。元の設定が手入力の場合はルーターやマスクも控える。
-
 ```sh
-sudo ipconfig set "$NIC" MANUAL 192.168.99.1 255.255.255.0
-ipconfig getifaddr "$NIC"
-```
-
-この IP は一時設定。接続し直した場合は再確認する。出力が `192.168.99.1` になったことを確認する。次の設定では DNS を停止し、指定したポートに限定して一時的に DHCP と TFTP を提供する。
-
-```sh
-DNSMASQ="$(brew --prefix dnsmasq)/sbin/dnsmasq"
-cat > "$ROOT/pxe.conf" <<EOF
+networksetup -listnetworkserviceorder &&
+printf 'Service name > ' &&
+read -r SERVICE &&
+printf 'Device name > ' &&
+read -r NIC &&
+DNSMASQ="$(brew --prefix dnsmasq)/sbin/dnsmasq" &&
+networksetup -getinfo "$SERVICE" > "$ROOT/network-before.txt" &&
+sudo ipconfig set "$NIC" MANUAL 192.168.99.1 255.255.255.0 &&
+[[ "$(ipconfig getifaddr "$NIC")" == 192.168.99.1 ]] &&
+cat > "$ROOT/pxe.conf" <<EOF &&
 port=0
 interface=$NIC
 bind-interfaces
 dhcp-range=192.168.99.2,192.168.99.10,255.255.255.0,1h
 dhcp-option=3
 dhcp-option=6
-dhcp-boot=grubnetaa64.efi.signed,,$(ipconfig getifaddr "$NIC")
+dhcp-boot=grubnetaa64.efi.signed,,192.168.99.1
 dhcp-leasefile=$ROOT/leases
 enable-tftp
 tftp-root=$ROOT/tftp
 log-dhcp
 EOF
-"$DNSMASQ" --version
-sudo "$DNSMASQ" --test -C "$ROOT/pxe.conf"
-echo "$ROOT"
-```
-
-DHCP と TFTP がビルドに含まれ、構文チェックが成功したら起動する。ターミナル A はそのまま開いておく。
-
-```sh
+echo "$ROOT" &&
 sudo "$DNSMASQ" --no-daemon -C "$ROOT/pxe.conf"
 ```
+
+ターミナル A はそのまま開いておく
 
 ## 4. HTTP を起動して転送を確認する
 
