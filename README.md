@@ -68,9 +68,25 @@ chatgpt &
 # Initialize LiteLLM credentials once per machine
 bash script/litellm.sh init
 
-# Start LiteLLM and its dependencies (vLLM and PostgreSQL)
-docker compose up -d litellm
+# Wait for LiteLLM, vLLM, and PostgreSQL to be ready
+docker compose up -d --wait litellm
+
+# Create or restore the Open WebUI API key for muse-glimmer
+bash script/open-webui.sh init
+
+# Start Open WebUI
+docker compose up -d --wait open-webui
 ```
+
+On the DGX Spark, open [Open WebUI](http://127.0.0.1:3000), create the first account, and send a test message to `muse-glimmer`.
+
+Open WebUI listens only on the DGX Spark's loopback interface. To access it from another machine, run the following command on that machine using your SSH username and the Spark's Tailscale hostname or IP address.
+
+```sh
+ssh -N -L 3000:127.0.0.1:3000 <user>@<spark-host>
+```
+
+Keep the SSH session open and visit [http://127.0.0.1:3000](http://127.0.0.1:3000) in your local browser.
 
 ## Roadmap
 
