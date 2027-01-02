@@ -75,13 +75,6 @@ bash script/litellm.sh init
 
 # Start LiteLLM and its dependencies (vLLM and PostgreSQL)
 docker compose up -d litellm
-docker compose ps
-```
-
-Once all three services are healthy, check that the OpenAI-compatible API at `http://127.0.0.1:4000/v1` lists `muse-glimmer`:
-
-```sh
-bash script/litellm.sh models
 ```
 
 For subsequent starts, run `docker compose up -d litellm`. To run vLLM alone, use `docker compose up -d vllm` without initializing LiteLLM.
