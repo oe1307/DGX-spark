@@ -75,17 +75,22 @@ read -r ROOT &&
 caffeinate -i python3 -m http.server 8080 --bind 192.168.99.1 --directory "$ROOT/http"
 ```
 
-## 5. Spark を一度だけ PXE 起動する
+## 4. DGX Spark を PXE 起動する
 
-1. 退避済みの外付けストレージを外し、ディスプレイと有線 USB キーボードを Spark に直接つなぐ。電源を安定させる。
-2. SSH がまだ使える場合は Mac の別ターミナルで `ssh -t user@spark-abcd.local 'sudo systemctl reboot --firmware-setup'` を実際の接続先で実行する。未対応なら本体で再起動し、起動直後から Esc または Del を押す。Mac 配列では Esc を使う。
-3. UEFI で元の設定を記録する。公式手順に従い、GRUB を信頼済みとして登録するか、隔離した直結環境で一時的に Security → Secure Boot を Disabled にする。
-4. Advanced → Network Stack Configuration で Network Stack と IPv4 PXE を有効にする。Advanced の NIC 設定でも控えた MAC アドレスの有線ポートを選び、IPv4 PXE を有効にする。
-5. Save & Exit で保存して再起動し、UEFI の起動メニューから該当 NIC の IPv4 PXE を一度だけ選ぶ。SSD より常時優先させない。
-6. A に DHCP の割り当てと TFTP の転送が出て、GRUB が表示されることを確認する。**ここが消去前の最終確認。** 対象とバックアップに問題がなければ復旧メニューを選び Enter。警告画面が出たら内容を確認し、続行する場合だけ START RECOVERY を選ぶ。
-7. B に `GET /fastos/usb.customer.tar.gz` が記録される。転送開始だけで完了と判断せず、本体に復旧完了が表示されるまで電源・ケーブル・配信を維持する。完了後は画面の指示で再起動する。
+1. DGX Spark を再起動し、起動直後から `Del` または `Esc` キーを押し続けて UEFI 設定画面に入る
+2. Security → Secure Boot を Disabled に設定する
+3. Advanced → Network Stack Configuration を開き、以下の項目を設定する
+   - Network Stack → Enabled
+   - IPv4 PXE Support → Enabled
+4. `Esc` キーを押して Advanced に戻る
+5. MAC:XXXXXXXXXXXX-IPv4 Network Configuration を開く
+6. Enable DHCP → Enabled に設定する
+7. Save Changes and Exit を選択し、`Enter` キーを押す
+8. Save & Exit → Save Changes and Reset を選択し、再起動する
+9. 再起動直後から `Del` または `Esc` キーを押し続けて再び UEFI 設定画面に入る
+10. Save & Exit → Boot Override から UEFI: PXE IPv4 Realtek PCIe 10 GBE Family Controller を選択し、`Enter` キーを押す
 
-## 6. 設定を戻す
+## 5. 設定を戻す
 
 - A と B をそれぞれ Ctrl+C で停止してから LAN ケーブルを外す。Spark の UEFI で Secure Boot、PXE、起動順を確認し、元の設定に戻す。内蔵 SSD から起動して初期セットアップを行う。
 - A で次を実行する。以下は元が DHCP の場合のみ実行する。手入力だった場合は代わりに `sudo ipconfig set "$NIC" MANUAL 元のIP 元のマスク` で戻し、再起動後に保存済みの設定と照合する。
@@ -99,20 +104,3 @@ networksetup -getinfo "$SERVICE"
 作業ディレクトリが不要になったら、A で `open "$ROOT"` を実行して対象を確認し、Finder で該当の一時フォルダだけを削除する。バックアップは復元確認まで保持する。
 
 SSH のホスト鍵が変わった場合は、Spark 本体で `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` を実行する。接続先と新しい指紋を照合してから Mac で該当ホストだけを `ssh-keygen -R spark-abcd.local` で更新し、再接続する。初期設定後に `nvidia-smi` と `lsblk` で GPU と SSD を確認する。
-
-## 起動しないとき
-
-| 症状                           | 確認する箇所                                                                                                                                                                        |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| DHCP のログが出ない            | ケーブル、NIC の MAC アドレス、IPv4 PXE、Mac の Device 名を確認する。別ターミナルで `sudo tcpdump -ni en7 'udp port 67 or udp port 68 or udp port 69'` を実際のポート名で実行する。 |
-| ポートが使用中                 | インターネット共有や既存の dnsmasq を確認する。既存サービスを無断で停止しない。                                                                                                     |
-| TFTP が失敗する                | A の要求パス、ファイルの読み取り権限、macOS の受信許可を確認する。GRUB プロンプトなら `configfile (tftp,192.168.99.1)/grub/grub.cfg` を試す。                                       |
-| HTTP に到達しない              | 再度の DHCP 取得、B の待受アドレス、8080 番の受信許可と URL を確認する。ファイアウォール全体は無効にしない。                                                                        |
-| 起動引数やファイル構成が異なる | 使用中のイメージと公式手順を照合する。書き込み開始後は電源を切らず、エラーを記録する。                                                                                              |
-
-## 公式資料
-
-- [PXE Boot Setup — PXE Server Configuration for Recovery Media](https://docs.nvidia.com/dgx/dgx-spark/pxe.html)
-- [UEFI Settings](https://docs.nvidia.com/dgx/dgx-spark/uefi-settings.html)
-- [System Recovery](https://docs.nvidia.com/dgx/dgx-spark/system-recovery.html)
-- [DGX Spark System Recovery Image](https://www.nvidia.com/en-us/drivers/dgx-spark-recovery-software/)
