@@ -1,0 +1,12 @@
+---
+- name: Check installed APT packages
+  ansible.builtin.package_facts:
+    manager: apt
+
+# The official deb registers OpenAI's signed APT repository for future updates.
+- name: Install ChatGPT Desktop for ARM64
+  ansible.builtin.apt:
+    deb: https://persistent.oaistatic.com/codex-app-prod/linux/deb/latest/chatgpt_arm64.deb
+    update_cache: true
+    cache_valid_time: 3600
+  when: "'chatgpt' not in ansible_facts.packages"

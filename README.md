@@ -59,9 +59,14 @@ bash script/secrets.sh run-tailscale
 # Set up Docker Compose
 (cd ansible && ansible-playbook site.yaml --tags docker_compose -K)
 
+# Install ChatGPT Desktop and the Yomi MCP server
+(cd ansible && ansible-playbook site.yaml --tags chatgpt,yomi -K)
+
 # Start vLLM
 docker compose up -d vllm
 ```
+
+Run Ansible as your regular desktop user. Launch `chatgpt` and sign in, then run `~/.local/bin/yomi login` to authorize LINE. Yomi uses a private Node.js 24 runtime and requires separate registration in your MCP client. [Yomi](https://github.com/RikaiDev/yomi) is an unofficial LINE client and may put your account at risk.
 
 ## Roadmap
 

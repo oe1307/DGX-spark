@@ -1,0 +1,68 @@
+---
+- name: Install tools for unpacking Node.js
+  ansible.builtin.apt:
+    name: xz-utils
+    state: present
+
+- name: Install the Yomi MCP server for the local Ansible user
+  become: false
+  vars:
+    user_home: "{{ lookup('ansible.builtin.env', 'HOME') }}"
+    yomi_root: "{{ user_home }}/.local/share/yomi"
+    yomi_version: '0.8.1'
+    node_version: '24.24.0'
+    node_dist: "node-v{{ node_version }}-linux-arm64"
+    node_bin: "{{ yomi_root }}/{{ node_dist }}/bin"
+    yomi_prefix: "{{ yomi_root }}/{{ yomi_version }}"
+  block:
+    - name: Create local application directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+      loop:
+        - "{{ user_home }}/.local/bin"
+        - "{{ yomi_root }}"
+
+    - name: Check for the private Node.js runtime
+      ansible.builtin.stat:
+        path: "{{ node_bin }}/node"
+      register: yomi_node
+
+    - name: Set up the pinned ARM64 runtime
+      when: not yomi_node.stat.exists and not ansible_check_mode
+      block:
+        - name: Download and verify Node.js
+          ansible.builtin.get_url:
+            url: "https://nodejs.org/dist/v{{ node_version }}/{{ node_dist }}.tar.xz"
+            dest: "{{ yomi_root }}/{{ node_dist }}.tar.xz"
+            checksum: sha256:1d72b6c0f94bed300f455af7a57c373b1b899cf6768c51176b336a200db5de31
+            mode: '0644'
+
+        - name: Extract Node.js
+          ansible.builtin.unarchive:
+            src: "{{ yomi_root }}/{{ node_dist }}.tar.xz"
+            dest: "{{ yomi_root }}"
+            remote_src: true
+
+    - name: Install the pinned Yomi package
+      ansible.builtin.command:
+        cmd: >-
+          {{ (node_bin ~ "/npm") | quote }} install --global --prefix {{ yomi_prefix | quote }}
+          --no-audit --no-fund @rikaidev/yomi@{{ yomi_version }}
+        creates: "{{ yomi_prefix }}/bin/yomi"
+      environment:
+        PATH: "{{ node_bin }}:{{ lookup('ansible.builtin.env', 'PATH') }}"
+
+    - name: Provide a launcher using the private Node.js runtime
+      ansible.builtin.copy:
+        dest: "{{ user_home }}/.local/bin/yomi"
+        mode: '0755'
+        content: |
+          #!/bin/sh
+          export PATH={{ node_bin | quote }}:"$PATH"
+          exec {{ (yomi_prefix ~ '/bin/yomi') | quote }} "$@"
+
+    - name: Verify that Yomi starts without LINE authentication
+      ansible.builtin.command: '"{{ user_home }}/.local/bin/yomi" version'
+      changed_when: false
+      when: not ansible_check_mode
