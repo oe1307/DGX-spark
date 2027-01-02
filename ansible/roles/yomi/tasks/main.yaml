@@ -7,6 +7,7 @@
     yomi_version: '0.8.1'
     node_version: '24.24.0'
     node_dist: "node-v{{ node_version }}-linux-arm64"
+    node_archive: "{{ yomi_root }}/{{ node_dist }}.tar.xz"
     node_bin: "{{ yomi_root }}/{{ node_dist }}/bin"
     yomi_prefix: "{{ yomi_root }}/{{ yomi_version }}"
   block:
@@ -30,15 +31,20 @@
         - name: Download and verify Node.js
           ansible.builtin.get_url:
             url: "https://nodejs.org/dist/v{{ node_version }}/{{ node_dist }}.tar.xz"
-            dest: "{{ yomi_root }}/{{ node_dist }}.tar.xz"
+            dest: "{{ node_archive }}"
             checksum: sha256:1d72b6c0f94bed300f455af7a57c373b1b899cf6768c51176b336a200db5de31
             mode: '0644'
 
         - name: Extract Node.js
           ansible.builtin.unarchive:
-            src: "{{ yomi_root }}/{{ node_dist }}.tar.xz"
+            src: "{{ node_archive }}"
             dest: "{{ yomi_root }}"
             remote_src: true
+
+    - name: Remove the Node.js archive after extraction
+      ansible.builtin.file:
+        path: "{{ node_archive }}"
+        state: absent
 
     - name: Install the pinned Yomi package
       ansible.builtin.command:
