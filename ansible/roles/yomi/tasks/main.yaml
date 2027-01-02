@@ -10,6 +10,7 @@
     node_archive: "{{ yomi_root }}/{{ node_dist }}.tar.xz"
     node_bin: "{{ yomi_root }}/{{ node_dist }}/bin"
     yomi_prefix: "{{ yomi_root }}/{{ yomi_version }}"
+    yomi_cli: "{{ yomi_prefix }}/bin/yomi"
   block:
     - name: Create local application directories
       ansible.builtin.file:
@@ -19,18 +20,10 @@
         - "{{ user_home }}/.local/bin"
         - "{{ yomi_root }}"
 
-    - name: Check for the private Node.js and npm executables
-      ansible.builtin.stat:
-        path: "{{ node_bin }}/{{ item }}"
-        follow: true
-        get_checksum: false
-      loop: [node, npm]
-      register: yomi_runtime
-
     - name: Set up the pinned ARM64 runtime
       when:
         - not ansible_check_mode
-        - false in yomi_runtime.results | map(attribute='stat.exists')
+        - (node_bin ~ '/node') is not file or (node_bin ~ '/npm') is not file
       block:
         - name: Download and verify Node.js
           ansible.builtin.get_url:
@@ -55,7 +48,7 @@
         cmd: >-
           {{ (node_bin ~ "/npm") | quote }} install --global --prefix {{ yomi_prefix | quote }}
           --no-audit --no-fund @rikaidev/yomi@{{ yomi_version }}
-        creates: "{{ yomi_prefix }}/bin/yomi"
+        creates: "{{ yomi_cli | realpath }}"
       environment:
         PATH: "{{ node_bin }}:{{ lookup('ansible.builtin.env', 'PATH') }}"
 
@@ -66,7 +59,7 @@
         content: |
           #!/bin/sh
           export PATH={{ node_bin | quote }}:"$PATH"
-          exec {{ (yomi_prefix ~ '/bin/yomi') | quote }} "$@"
+          exec {{ yomi_cli | quote }} "$@"
 
     - name: Verify that Yomi starts without LINE authentication
       ansible.builtin.command: '"{{ user_home }}/.local/bin/yomi" version'
