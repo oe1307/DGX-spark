@@ -19,14 +19,18 @@
         - "{{ user_home }}/.local/bin"
         - "{{ yomi_root }}"
 
-    - name: Check for the private Node.js runtime
+    - name: Check for the private Node.js and npm executables
       ansible.builtin.stat:
-        path: "{{ node_bin }}/node"
+        path: "{{ node_bin }}/{{ item }}"
+        follow: true
         get_checksum: false
-      register: yomi_node
+      loop: [node, npm]
+      register: yomi_runtime
 
     - name: Set up the pinned ARM64 runtime
-      when: not yomi_node.stat.exists and not ansible_check_mode
+      when:
+        - not ansible_check_mode
+        - false in yomi_runtime.results | map(attribute='stat.exists')
       block:
         - name: Download and verify Node.js
           ansible.builtin.get_url:
