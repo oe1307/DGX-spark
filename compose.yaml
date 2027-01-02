@@ -2,6 +2,7 @@ name: dgx-spark
 
 include:
   - compose/vllm/compose.yaml
+  - compose/litellm/compose.yaml
   - compose/open-webui/compose.yaml
   - compose/hermes/compose.yaml
   - compose/searxng/compose.yaml
