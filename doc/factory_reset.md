@@ -32,6 +32,8 @@ chmod -R a+rX "$ROOT/tftp"
 
 Spark の RJ45 ポートと Mac を LAN ケーブルで直接つなぐ
 
+固定 IP アドレスの反映を最大 30 秒待つ。タイムアウトした場合は、ターミナル B に進まず、デバイス名と LAN ケーブルの接続を確認する。
+
 ```sh
 networksetup -listnetworkserviceorder &&
 printf 'Service name > ' &&
@@ -41,7 +43,17 @@ read -r NIC &&
 DNSMASQ="$(brew --prefix dnsmasq)/sbin/dnsmasq" &&
 networksetup -getinfo "$SERVICE" > "$ROOT/network-before.txt" &&
 sudo ipconfig set "$NIC" MANUAL 192.168.99.1 255.255.255.0 &&
-[[ "$(ipconfig getifaddr "$NIC")" == 192.168.99.1 ]] &&
+(
+  remaining=30
+  until [ "$(ipconfig getifaddr "$NIC" 2>/dev/null)" = "192.168.99.1" ]; do
+    if [ "$remaining" -eq 0 ]; then
+      echo "タイムアウト: $NIC に 192.168.99.1 が反映されませんでした。デバイス名と LAN 接続を確認してください。" >&2
+      exit 1
+    fi
+    sleep 1
+    remaining=$((remaining - 1))
+  done
+) &&
 cat > "$ROOT/pxe.conf" <<EOF &&
 port=0
 interface=$NIC
