@@ -1,0 +1,10 @@
+model_list:
+  - model_name: muse-glimmer
+    litellm_params:
+      model: hosted_vllm/meta-models/Muse-Glimmer-1.5-30B-NVFP4
+      api_base: http://vllm:8000/v1
+      api_key: EMPTY
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
