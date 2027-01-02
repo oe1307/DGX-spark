@@ -1,0 +1,35 @@
+# From the repository root, after bash script/litellm.sh init:
+#   docker compose up -d --wait litellm
+#   bash script/open-webui.sh init
+#   docker compose up -d open-webui
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.14.3
+    restart: unless-stopped
+    depends_on:
+      litellm:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:8080"
+    volumes:
+      - open-webui-data:/app/backend/data
+    environment:
+      WEBUI_AUTH: "true"
+      WEBUI_SECRET_KEY_FILE: /app/backend/data/.webui_secret_key
+      ENABLE_OLLAMA_API: "false"
+      ENABLE_OPENAI_API: "true"
+      OPENAI_API_BASE_URLS: http://litellm:4000/v1
+      OPENAI_API_KEYS: "${OPEN_WEBUI_LITELLM_KEY:-}"
+      DEFAULT_MODELS: muse-glimmer
+      # Apply key changes on recreation even with an existing database.
+      ENABLE_PERSISTENT_CONFIG: "false"
+    # Check at startup so unrelated Compose services still work before init.
+    command:
+      - bash
+      - -ec
+      - |
+        : "$${OPENAI_API_KEYS:?Run bash script/open-webui.sh init first}"
+        exec bash start.sh
+
+volumes:
+  open-webui-data:
