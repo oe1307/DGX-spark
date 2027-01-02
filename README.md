@@ -58,6 +58,9 @@ bash script/secrets.sh run-tailscale
 
 # Set up Docker Compose
 (cd ansible && ansible-playbook site.yaml --tags docker_compose -K)
+
+# Start vLLM
+docker compose up -d vllm
 ```
 
 ## Roadmap
