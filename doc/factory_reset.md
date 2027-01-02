@@ -92,15 +92,19 @@ caffeinate -i python3 -m http.server 8080 --bind 192.168.99.1 --directory "$ROOT
 
 ## 5. 設定を戻す
 
-- A と B をそれぞれ Ctrl+C で停止してから LAN ケーブルを外す。Spark の UEFI で Secure Boot、PXE、起動順を確認し、元の設定に戻す。内蔵 SSD から起動して初期セットアップを行う。
-- A で次を実行する。以下は元が DHCP の場合のみ実行する。手入力だった場合は代わりに `sudo ipconfig set "$NIC" MANUAL 元のIP 元のマスク` で戻し、再起動後に保存済みの設定と照合する。
+1. A と B をそれぞれ `Ctrl+C` で停止してから LAN ケーブルを外す
+2. DGX Spark を再起動し、起動直後から Del または Esc キーを押し続けて UEFI 設定画面に入る
+3. DGX Spark の UEFI 設定を戻す
+   - Security > Secure Boot > Secure Boot → Enabled
+   - Advanced > Network Stack Configuration > IPv4 PXE Support → Disabled
+   - Advanced > Network Stack Configuration > Network Stack → Disabled
+   - Boot > Boot Option Priorities > Boot Option #1 → ubuntu（内蔵 SSD）
+   - 既に Network Stack が Disabled の場合、IPv4 PXE Support の設定は不要
+4. Save & Exit → Save Changes and Reset を選択する
+5. 内蔵 SSD から起動し、初期セットアップ画面が表示されることを確認する
+6. Mac を再起動し、ネットワーク設定を元に戻す
+7. 作業ディレクトリを削除する
 
 ```sh
-cat "$ROOT/network-before.txt"
-sudo ipconfig set "$NIC" DHCP
-networksetup -getinfo "$SERVICE"
+command rm -rf /private/tmp/dgx-pxe.*
 ```
-
-作業ディレクトリが不要になったら、A で `open "$ROOT"` を実行して対象を確認し、Finder で該当の一時フォルダだけを削除する。バックアップは復元確認まで保持する。
-
-SSH のホスト鍵が変わった場合は、Spark 本体で `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` を実行する。接続先と新しい指紋を照合してから Mac で該当ホストだけを `ssh-keygen -R spark-abcd.local` で更新し、再接続する。初期設定後に `nvidia-smi` と `lsblk` で GPU と SSD を確認する。
