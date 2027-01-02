@@ -86,7 +86,16 @@ caffeinate -i python3 -m http.server 8080 --bind 192.168.99.1 --directory "$ROOT
 9. 再起動直後から `Del` または `Esc` キーを押し続けて再び UEFI 設定画面に入る
 10. Save & Exit → Boot Override から UEFI: PXE IPv4 Realtek PCIe 10 GBE Family Controller を選択し、`Enter` キーを押す
 
-## 5. 設定を戻す
+## 5. リカバリーを実行する
+
+1. GRUB メニューで `DGX Spark Recovery - ERASES INTERNAL SSD` を選択し、`Enter` キーを押す
+2. リカバリー画面が表示されるまで待つ
+3. Welcome 画面で `Enter` キーを押す
+4. 警告画面で `START RECOVERY` を選択する
+5. リカバリーが完了するまで待つ
+6. 工場出荷状態への復元が完了したことを確認する
+
+## 6. 設定を戻す
 
 1. A と B をそれぞれ `Ctrl+C` で停止してから LAN ケーブルを外す
 2. DGX Spark を再起動し、起動直後から Del または Esc キーを押し続けて UEFI 設定画面に入る
