@@ -65,23 +65,15 @@ sudo "$DNSMASQ" --no-daemon -C "$ROOT/pxe.conf"
 
 ターミナル A はそのまま開いておく
 
-## 4. HTTP を起動して転送を確認する
+## 3. HTTP サーバーを起動する
 
-**ターミナル B** で ROOT を A に表示された実際のパスに置き換える。復旧完了まで Mac を電源に接続し、ふたを閉じない。
+**ターミナル B** で以下を実行する
 
 ```sh
-ROOT='/private/tmp/dgx-pxe.XXXXXXXX'
+printf 'ROOT path > ' &&
+read -r ROOT &&
 caffeinate -i python3 -m http.server 8080 --bind 192.168.99.1 --directory "$ROOT/http"
 ```
-
-**ターミナル C** で HTTP の 200 OK と Content-Length、TFTP のメニュー内容を確認する。Mac 内での確認なので、実際の有線通信は次の起動ログでも確認する。
-
-```sh
-curl -fI http://192.168.99.1:8080/fastos/usb.customer.tar.gz
-curl -f tftp://192.168.99.1/grub/grub.cfg
-```
-
-curl が TFTP 非対応なら `tftp 192.168.99.1` を起動し、`get grub/grub.cfg /tmp/dgx-grub-check.cfg`、`quit` の順に入力して取得内容を確認する。
 
 ## 5. Spark を一度だけ PXE 起動する
 
