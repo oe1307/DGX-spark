@@ -2,7 +2,26 @@
 
 参考: https://docs.nvidia.com/dgx/dgx-spark/pxe.html
 
-## 1. OS Install
+> [!WARNING]
+> 工場出荷状態への復元で内蔵 SSD のデータが消去される。必要なデータを別の機器にバックアップし、外付けストレージを取り外しておく。
+
+## 検証環境
+
+| 項目 | 内容 |
+|---|---|
+| 検証日 | 2027年1月2日 |
+| 対象機器 | NVIDIA DGX Spark |
+| リカバリーイメージ | FastOS 1.155.49 |
+| PXE サーバー | macOS（dnsmasq、Python 3） |
+| 接続 | Mac の USB LAN アダプタと DGX Spark の RJ45 ポートを直接接続 |
+
+実機では `Restore Image` までの進行を確認した。内蔵 SSD 単独での起動と初期セットアップ画面の表示は未確認。
+
+## 1. リカバリーイメージと GRUB を準備する
+
+Mac の **ターミナル A** で実行する。NVIDIA のダウンロードページからリカバリーイメージの URL を取得して入力する。
+
+FastOS 1.155.49 では `noui` を指定すると、復元前に `/init_pxe_pre` がイメージを取得・展開する。この処理には `fastos_usbimg_url` と `static_ip` が必要。UEFI の PXE 起動には DHCP を使い、起動後のイメージ取得には DHCP 配布範囲外の固定 IP（DGX Spark は `192.168.99.20`、Mac は `192.168.99.1`）を使う。
 
 ```sh
 brew install dnsmasq &&
@@ -20,7 +39,7 @@ curl -fL https://ports.ubuntu.com/ubuntu-ports/dists/jammy/main/uefi/grub2-arm64
 cat > "$ROOT/tftp/grub/grub.cfg" <<'GRUB' &&
 set timeout=-1
 menuentry "DGX Spark Recovery - ERASES INTERNAL SSD" {
-    linux /fastos/vmlinuz nouveau.modeset=0 console=tty0 sbsa_gwdt.action=1 pxeinstall=true fastos_usbimg_url=http://192.168.99.1:8080/fastos/usb.customer.tar.gz ip=dhcp
+    linux /fastos/vmlinuz nouveau.modeset=0 console=tty0 sbsa_gwdt.action=1 noui pxeinstall=true fastos_usbimg_url=http://192.168.99.1:8080/fastos/usb.customer.tar.gz ip=dhcp static_ip=192.168.99.20:255.255.255.0:192.168.99.1
     initrd /fastos/initrd
 }
 GRUB
@@ -28,9 +47,9 @@ chmod 711 "$ROOT" &&
 chmod -R a+rX "$ROOT/tftp"
 ```
 
-## 2. Set DHSP
+## 2. DHCP・TFTP サーバーを起動する
 
-Spark の RJ45 ポートと Mac を LAN ケーブルで直接つなぐ
+LAN ケーブルを直結し、同じターミナル A で実行する。一覧から USB LAN アダプタのサービス名と対応するデバイス名を入力する。
 
 固定 IP アドレスの反映を最大 30 秒待つ。タイムアウトした場合は、ターミナル B に進まず、デバイス名と LAN ケーブルの接続を確認する。
 
@@ -75,7 +94,7 @@ sudo "$DNSMASQ" --no-daemon -C "$ROOT/pxe.conf"
 
 ## 3. HTTP サーバーを起動する
 
-**ターミナル B** で以下を実行する
+Mac の **ターミナル B** で実行し、A に表示された作業ディレクトリの絶対パス（`/private/tmp/dgx-pxe.` で始まるパス）を入力する。復元が終わるまで両方のターミナルを開いたままにする。
 
 ```sh
 printf 'ROOT path > ' &&
@@ -104,17 +123,27 @@ caffeinate -i python3 -m http.server 8080 --bind 192.168.99.1 --directory "$ROOT
 
 ## 5. リカバリーを実行する
 
-1. GRUB メニューで `DGX Spark Recovery - ERASES INTERNAL SSD` を選択し、`Enter` キーを押す
-2. リカバリー画面が表示されるまで待つ
-3. Welcome 画面で `Enter` キーを押す
-4. 警告画面で `START RECOVERY` を選択する
-5. リカバリーが完了するまで待つ
-6. 工場出荷状態への復元が完了したことを確認する
+> [!WARNING]
+> `noui` を指定しているため、GRUB で復元項目を選んで **Enter を押すと追加の確認なしに内蔵 SSD の消去が始まる可能性がある**。通信や展開だけを確認する場合は、Enter を押さずに [Troubleshooting](#troubleshooting) に進む。
 
-## 6. 設定を戻す
+1. GRUB で `DGX Spark Recovery - ERASES INTERNAL SSD` を選択し、`Enter` を押す。
+2. 復元中は電源と LAN ケーブルを接続したまま、以下のログを確認する。ファームウェア更新中も電源を切らない。
+3. 完了後に自動で再起動して GRUB に戻った場合は、復元項目を再度選択しない。
 
-1. A と B をそれぞれ `Ctrl+C` で停止してから LAN ケーブルを外す
-2. DGX Spark を再起動し、起動直後から Del または Esc キーを押し続けて UEFI 設定画面に入る
+### 復元ログの確認
+
+- [ ] `Download FastOS image` でダウンロードが完了した。
+- [ ] `Extract FastOS image` で展開が完了した。
+- [ ] `Restore EFI` で `efi.tar.xz` の復元に成功した。
+- [ ] `Restore Image` で OS イメージの書き込みが完了した。
+- [ ] 復元ログに `0 bytes copied`、`No such file or directory`、`nonexistent directory` などのエラーがない。
+
+`Recovery Completed` と表示されても、EFI の復元や OS の書き込みが失敗した事例がある。エラーがあればログを保存し、作業ディレクトリを残して [Troubleshooting](#troubleshooting) に進む。
+
+## 6. 設定を戻して起動を確認する
+
+1. 復元とファームウェア更新の終了を確認し、ターミナル A・B をそれぞれ `Ctrl+C` で停止して LAN ケーブルを外す。
+2. 自動再起動時、または画面の案内に従って再起動した直後から、本体に接続したキーボードの `Del` または `Esc` を押し続けて UEFI 設定画面に入る。
 3. DGX Spark の UEFI 設定を戻す
    - Security > Secure Boot > Secure Boot → Enabled
    - Advanced > Network Stack Configuration > IPv4 PXE Support → Disabled
@@ -122,10 +151,53 @@ caffeinate -i python3 -m http.server 8080 --bind 192.168.99.1 --directory "$ROOT
    - Boot > Boot Option Priorities > Boot Option #1 → ubuntu（内蔵 SSD）
    - 既に Network Stack が Disabled の場合、IPv4 PXE Support の設定は不要
 4. Save & Exit → Save Changes and Reset を選択する
-5. 内蔵 SSD から起動し、初期セットアップ画面が表示されることを確認する
-6. Mac を再起動し、ネットワーク設定を元に戻す
-7. 作業ディレクトリを削除する
+
+- [ ] PXE サーバーに接続せず、内蔵 SSD 単独で起動できた。
+- [ ] 以前のユーザーのログイン画面ではなく、初期セットアップ画面が表示された。
+
+両方を確認したら、Mac のターミナル A で `echo "$ROOT"` の出力が今回の作業ディレクトリであることを確認し、そのディレクトリだけを削除する。Mac を再起動してネットワーク設定を元に戻す。
+
+## Troubleshooting
+
+### DHCP・TFTP・HTTP の確認
+
+| 確認箇所 | 正常時の目安 |
+|---|---|
+| ターミナル A（DHCP） | DGX Spark の MAC アドレスに対して `DHCPACK` が出る。 |
+| ターミナル A（TFTP） | `grubnetaa64.efi.signed` と `grub/grub.cfg`、項目の起動後に `fastos/vmlinuz` と `fastos/initrd` の送信完了を示す `sent` が出る。 |
+| ターミナル B（HTTP） | 取得開始時に `192.168.99.20` からの `GET /fastos/usb.customer.tar.gz` に対して `200` が出る。 |
+
+Mac の別のターミナルで以下を実行し、`200 OK` とファイルサイズを確認する。Mac 自身からの `HEAD` 成功だけでは DGX Spark からの取得は確認できない。
 
 ```sh
-command rm -rf /private/tmp/dgx-pxe.*
+curl -I --max-time 5 http://192.168.99.1:8080/fastos/usb.customer.tar.gz
 ```
+
+### 復元前にダウンロードと展開だけを試す
+
+1. 手順 4 で PXE 起動し、GRUB の復元項目にカーソルを合わせて `e` を押す。
+2. `linux` 行の `noui` の直前に `usb.shell` と半角スペースを追加する。以下の並びを確認してから `Ctrl+X` で起動する。この編集は今回の起動にだけ適用される。
+
+   ```text
+   sbsa_gwdt.action=1 usb.shell noui pxeinstall=true
+   ```
+
+3. DGX Spark の診断用シェル（`#`）で以下を実行する。起動直後は LAN ドライバーが読み込まれておらず、`lo` だけが見える場合がある。
+
+   ```sh
+   cat /proc/cmdline
+   echo "$pxeinstall"
+   echo "$static_ip"
+   echo "$fastos_usbimg_url"
+   ```
+
+4. `usb.shell` があり、変数の値が順に `true`、`192.168.99.20:255.255.255.0:192.168.99.1`、`http://192.168.99.1:8080/fastos/usb.customer.tar.gz` であることを確認する。以下でネットワーク設定、取得、展開だけを行う。**診断中に `/init_mount` や `/init_restore` を実行しない。**
+
+   ```sh
+   /init_pxe_pre
+   ip addr
+   ls -l /mnt/usb/
+   ```
+
+5. `eth0` に `192.168.99.20/24` が設定され、`/mnt/usb/` に `efi.tar.xz`、`fastos.partaa`、`fastos.partab` がすべて 0 バイトより大きいサイズで存在することを確認する。取得・展開エラーやファイルの欠落があれば本番の復元に進まない。
+6. 診断後は診断用シェルから再起動する。本番の復元を行う場合だけ手順 4 から再度 PXE 起動し、`usb.shell` を追加せずに手順 5 に進む。イメージは再度ダウンロードされる。
