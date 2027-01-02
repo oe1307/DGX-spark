@@ -20,7 +20,7 @@ curl -fL https://ports.ubuntu.com/ubuntu-ports/dists/jammy/main/uefi/grub2-arm64
 cat > "$ROOT/tftp/grub/grub.cfg" <<'GRUB' &&
 set timeout=-1
 menuentry "DGX Spark Recovery - ERASES INTERNAL SSD" {
-    linux /fastos/vmlinuz nouveau.modeset=0 console=tty0 console=ttyS0,921600 sbsa_gwdt.action=1 pxeinstall=true fastos_usbimg_url=http://192.168.99.1:8080/fastos/usb.customer.tar.gz ip=dhcp
+    linux /fastos/vmlinuz nouveau.modeset=0 console=tty0 sbsa_gwdt.action=1 pxeinstall=true fastos_usbimg_url=http://192.168.99.1:8080/fastos/usb.customer.tar.gz ip=dhcp
     initrd /fastos/initrd
 }
 GRUB
