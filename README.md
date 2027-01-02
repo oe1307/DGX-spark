@@ -48,7 +48,7 @@ The initial deployment will use a single model, [**Muse Glimmer 1.5 30B NVFP4**]
 
 ## Setup
 
-```
+```sh
 # Install requirements
 bash script/bootstrap.sh
 
