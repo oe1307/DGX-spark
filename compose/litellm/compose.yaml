@@ -24,7 +24,7 @@ services:
         - CMD
         - python3
         - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=5).close()"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/readiness', timeout=5).close()"
       interval: 30s
       timeout: 10s
       retries: 5
@@ -36,7 +36,6 @@ services:
     networks: [litellm-db]
     environment:
       POSTGRES_USER: litellm
-      POSTGRES_DB: litellm
       POSTGRES_PASSWORD: "${LITELLM_DB_PASSWORD:-}"
     volumes:
       - litellm-data:/var/lib/postgresql/data
