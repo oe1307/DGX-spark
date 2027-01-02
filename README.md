@@ -49,18 +49,26 @@ The initial deployment will use a single model, [**Muse Glimmer 1.5 30B NVFP4**]
 ## Setup
 
 ```sh
+# Install requirements
 bash script/bootstrap.sh
 
+# Set up Tailscale
 bash script/secrets.sh set-tailscale
 bash script/secrets.sh run-tailscale
 
+# Set up Docker Compose
 (cd ansible && ansible-playbook site.yaml --tags docker_compose -K)
+
+# Install ChatGPT Desktop and the Yomi MCP server
 (cd ansible && ansible-playbook site.yaml --tags chatgpt,yomi -K)
 
 chatgpt &
 ~/.local/bin/yomi login
 
+# Initialize LiteLLM credentials once per machine
 bash script/litellm.sh init
+
+# Start LiteLLM and its dependencies (vLLM and PostgreSQL)
 docker compose up -d litellm
 ```
 
