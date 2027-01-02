@@ -12,6 +12,10 @@
           - ansible_facts['pkg_mgr'] == 'apt'
         fail_msg: Run this play on the Ubuntu 24.04-based DGX Spark.
       tags: [always]
+    - name: Install xz-utils for the ChatGPT deb and Node.js archive
+      ansible.builtin.apt:
+        name: xz-utils
+      tags: [chatgpt, yomi]
   roles:
     - role: tailscale
       tags: [tailscale]
