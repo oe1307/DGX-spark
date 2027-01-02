@@ -33,10 +33,6 @@ chmod -R a+rX "$ROOT/tftp"
 Spark の RJ45 ポートと Mac を LAN ケーブルで直接つなぐ
 
 ```sh
-networksetup -listnetworkserviceorder
-```
-
-```sh
 networksetup -listnetworkserviceorder &&
 printf 'Service name > ' &&
 read -r SERVICE &&
